@@ -1,0 +1,146 @@
+// Run: npm run check:sql — applies migrations + seed to an in-memory Postgres (PGlite)
+// with a small stand-in for Supabase's auth schema and roles, then checks RLS rules.
+import { PGlite } from '@electric-sql/pglite';
+import { pg_trgm } from '@electric-sql/pglite/contrib/pg_trgm';
+import fs from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import assert from 'node:assert/strict';
+
+const ROOT = fileURLToPath(new URL("..", import.meta.url));
+const db = new PGlite({ extensions: { pg_trgm } });
+
+// Minimal stand-in for what Supabase provides.
+await db.exec(`
+  create role anon nologin; create role authenticated nologin;
+  create schema extensions;
+  create schema auth;
+  create table auth.users (id uuid primary key default gen_random_uuid(), email text unique, raw_user_meta_data jsonb);
+  create function auth.uid() returns uuid language sql stable as $$ select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid $$;
+  grant usage on schema public, auth, extensions to anon, authenticated;
+  grant execute on function auth.uid() to anon, authenticated;
+  alter default privileges in schema public grant all on tables to anon, authenticated;
+  alter default privileges in schema public grant all on functions to anon, authenticated;
+`);
+
+for (const f of fs.readdirSync(`${ROOT}/migrations`).sort()) {
+  await db.exec(fs.readFileSync(`${ROOT}/migrations/${f}`, 'utf8'));
+  console.log('applied', f);
+}
+await db.exec(fs.readFileSync(`${ROOT}/seed.sql`, 'utf8'));
+console.log('seeded');
+
+const signup = (reg, email = `${reg.toLowerCase().replace(/\//g, '_')}@students.campusconnect.invalid`, extra = {}) =>
+  db.query(`insert into auth.users (email, raw_user_meta_data) values ($1, $2) returning id`, [
+    email, { full_name: 'Test ' + reg, reg_no: reg, course: 'BCA', year: 2, phone: '9876543210', block_place_id: '', ...extra },
+  ]).then((r) => r.rows[0].id);
+
+async function as(uid, sql, params = []) {
+  const role = uid ? 'authenticated' : 'anon';
+  await db.exec('begin');
+  try {
+    await db.query(`select set_config('request.jwt.claim.sub', $1, true)`, [uid ?? '']);
+    await db.exec(`set local role ${role}`);
+    const r = await db.query(sql, params);
+    await db.exec('commit');
+    return r.rows;
+  } catch (e) {
+    await db.exec('rollback');
+    throw e;
+  }
+}
+const denied = async (p, label) => {
+  try { await p; } catch (e) { console.log('  ok denied:', label, '-', e.message.split('\n')[0]); return; }
+  assert.fail(`expected denial: ${label}`);
+};
+
+const u1 = await signup('23BCA001', undefined, { role: 'admin' });
+const u2 = await signup('SGT/23/002');
+await denied(signup('23BCA003', 'someone@else.com'), 'email must match reg no');
+await denied(signup('23BCA001'), 'duplicate reg no');
+
+let r = await as(u1, 'select id, reg_no, phone, role from profiles');
+assert.equal(r.length, 1); assert.equal(r[0].role, 'student', 'metadata role ignored');
+assert.equal((await as(u2, 'select reg_no from profiles'))[0].reg_no, 'SGT/23/002');
+await denied(as(u1, `update profiles set role = 'admin'`), 'student cannot change own role');
+await denied(as(u1, `update profiles set phone = '9999999999'`), 'student cannot change phone');
+await as(u1, `update profiles set full_name = 'Renamed One'`);
+
+r = await as(u1, 'select name, recruitment_status, president_name, faculty_coordinator from clubs_public order by name');
+assert.equal(r.length, 22);
+const musicity = r.find((c) => c.name === 'Musicity');
+assert.equal(musicity.faculty_coordinator, null, 'faculty hidden when show_president = false');
+assert.equal(r.find((c) => c.name === 'Swarsidhhi').recruitment_status, 'open_all_year');
+
+await db.exec(`update clubs set recruitment_last_date = current_date - 2 where name = 'Swarsidhhi'`);
+r = await as(u1, `select recruitment_status from clubs_public where name = 'Swarsidhhi'`);
+assert.equal(r[0].recruitment_status, 'closed', 'auto-close after last date');
+
+await db.exec(`update clubs set show_president = true where name = 'Musicity'`);
+r = await as(u1, `select faculty_coordinator from clubs_public where name = 'Musicity'`);
+assert.equal(r[0].faculty_coordinator, 'Monika Nain Deshwal');
+await db.exec(`update clubs set show_president = false where name = 'Musicity'`);
+
+r = await as(u1, 'select title from announcements');
+assert.deepEqual(r.map((x) => x.title), ['Diwali']);
+const alankar = (await as(u1, `select id from clubs where name = 'Alankar'`))[0].id;
+const turing = (await as(u1, `select id from clubs where name = 'Turing'`))[0].id;
+await denied(as(u1, `insert into announcements (scope, club_id, title, body, created_by) values ('club', $1, 'Hi there', 'x', $2)`, [alankar, u1]), 'student cannot post');
+
+assert.equal((await as(u1, 'select * from faq_cards')).length, 5, 'samples visible with flag on');
+assert.equal((await as(u1, 'select * from faq_aliases')).length, 10);
+assert.equal((await as(null, 'select * from places')).length, 2, 'anon sees sample places with flag on');
+await db.exec('update app_settings set show_sample_data = false');
+assert.equal((await as(u1, 'select * from faq_cards')).length, 0, 'samples hidden with flag off');
+assert.equal((await as(u1, 'select * from faq_aliases')).length, 0);
+assert.equal((await as(null, 'select * from places')).length, 0);
+await db.exec('update app_settings set show_sample_data = true');
+
+await as(u1, `select report_unanswered($1)`, ['My number is 98765 43210, mail a.b@x.com, reg 23BCA001. Where is LIBRARY?']);
+await as(u2, `select report_unanswered($1)`, ['my number is 98765 43210, mail a.b@x.com, reg 23bca001.  where is library?']);
+r = (await db.query('select text_scrubbed, times_asked from unanswered_questions')).rows;
+console.log('  scrubbed:', r);
+assert.equal(r.length, 1); assert.equal(r[0].times_asked, 2);
+assert.ok(!/\d{5}|@|23bca/.test(r[0].text_scrubbed));
+assert.equal((await as(u1, 'select * from unanswered_questions')).length, 0, 'students cannot read');
+await denied(as(u1, `insert into unanswered_questions (text_scrubbed) values ('x')`), 'no direct insert');
+
+await as(u1, `insert into club_follows (club_id) values ($1)`, [alankar]);
+assert.equal((await as(u2, 'select * from club_follows')).length, 0, 'follows are private');
+
+await denied(as(u1, 'select * from admin_list_users()'), 'student cannot list users');
+
+// Make u1 admin the documented way.
+await db.exec(`update profiles set role = 'admin' where reg_no = '23BCA001'`);
+r = await as(u1, 'select * from admin_list_users()');
+assert.equal(r.length, 2); assert.ok(!('phone' in r[0]) && !('reg_no' in r[0]));
+assert.equal((await as(u1, 'select count(*)::int as n from profiles'))[0].n, 1, 'admin still cannot read others profiles directly');
+assert.equal((await as(u1, `select admin_link_club_head($1, ' sgt/23/002 ')`, [alankar]))[0].admin_link_club_head, 'Test SGT/23/002');
+
+assert.equal((await as(u2, 'select role from profiles'))[0].role, 'club_head');
+await as(u2, `insert into announcements (scope, club_id, title, body, created_by) values ('club', $1, 'Workshop', 'Body', $2)`, [alankar, u2]);
+await denied(as(u2, `insert into announcements (scope, club_id, title, body, created_by) values ('club', $1, 'Workshop', 'Body', $2)`, [turing, u2]), 'club head: other club');
+await denied(as(u2, `insert into announcements (scope, club_id, title, body, created_by, status) values ('club', $1, 'Workshop', 'Body', $2, 'approved')`, [alankar, u2]), 'club head: self-approve');
+await denied(as(u2, `insert into announcements (scope, title, body, created_by) values ('university', 'Uni', 'Body', $1)`, [u2]), 'club head: university notice');
+r = await as(u2, 'select title, status from announcements order by title');
+assert.deepEqual(r.map((x) => x.title), ['Diwali', 'Workshop'], 'club head sees own pending');
+assert.equal((await as(u1, `select count(*)::int as n from announcements where status = 'pending'`))[0].n, 1);
+assert.equal((await as(u1, 'select count(*)::int n from announcements'))[0].n, 2);
+
+await as(u2, `insert into club_edits (club_id, changes) values ($1, '{"time_commitment":"About 4 hours"}')`, [alankar]);
+await denied(as(u2, `insert into club_edits (club_id, changes) values ($1, '{}')`, [turing]), 'club edit: other club');
+await denied(as(u2, `update clubs set eligibility = 'x' where id = $1`, [alankar]).then((rows) => { throw new Error('should be no-op'); }).catch(async (e) => {
+  // RLS on update silently matches 0 rows; verify nothing changed.
+  const v = (await db.query('select eligibility from clubs where id = $1', [alankar])).rows[0].eligibility;
+  assert.equal(v, 'Open to anyone');
+  throw e;
+}), 'club head cannot edit clubs directly');
+
+await as(u1, `select admin_set_role($1, 'student')`, [u2]);
+assert.equal((await db.query('select count(*)::int n from club_admins')).rows[0].n, 0, 'demotion unlinks club');
+await denied(as(u1, `select admin_set_role($1, 'student')`, [u1]), 'admin cannot demote self');
+
+await as(u2, `insert into club_suggestions (text) values ('Chess club')`);
+assert.equal((await as(u2, 'select * from club_suggestions')).length, 0);
+assert.equal((await as(u1, 'select * from club_suggestions')).length, 1);
+
+console.log('ALL SQL CHECKS PASSED');

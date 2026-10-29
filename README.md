@@ -1,0 +1,115 @@
+# Campus Connect
+
+A student-built app for SGT University students: clubs, notices, places and a small help assistant in one place.
+Campus Connect is a student project. It is **not** an official university system and has no access to university student data.
+
+Stack: Expo SDK 58 (React Native, TypeScript, Expo Router) + Supabase (Postgres, Auth, Row Level Security). Runs in **Expo Go** on Android; no custom native build.
+
+## Setup
+
+### 1. Supabase project
+1. Create a free project at [supabase.com](https://supabase.com).
+2. **Authentication → Sign In / Providers → Email**: keep Email enabled and turn **Confirm email OFF**.
+   Accounts use an internal address that cannot receive mail (see [Why a synthetic email](#why-a-synthetic-email)).
+3. **SQL Editor**: run these files in order, each as a new query:
+   1. `supabase/migrations/0001_schema.sql`
+   2. `supabase/migrations/0002_functions.sql`
+   3. `supabase/migrations/0003_rls.sql`
+   4. `supabase/seed.sql`
+
+   (With the Supabase CLI you can instead run `npx supabase link` then `npx supabase db push`, and then run `seed.sql` in the SQL Editor.)
+
+### 2. App
+```bash
+cp .env.example .env      # then fill in the two values
+npm install
+npx expo start
+```
+Fill `.env` from **Project Settings → API**: the project URL and the **anon / publishable** key.
+Never put the service-role key in the app or in git. `.env` is git-ignored.
+
+Open Expo Go on your Android phone and scan the QR code. If you change `.env`, restart with `npx expo start -c`.
+
+### 3. Create the first admin (SQL Editor, not from the app)
+Sign up in the app first, then run:
+```sql
+update public.profiles set role = 'admin' where reg_no = 'YOUR-REG-NO';
+```
+Registration numbers are stored in upper case without spaces.
+
+## Checks
+```bash
+npm run typecheck   # TypeScript
+npm run lint        # ESLint (expo lint)
+npm run check       # validation + OTP limit self-check (plain Node)
+npm run check:sql   # applies migrations + seed to an in-memory Postgres and tests the RLS rules
+```
+
+## Sample data
+Sample rows (`is_sample = true`, names start with `[Sample]`) exist only for testing: 2 places and 5 FAQ cards.
+One switch hides or shows all of them:
+```sql
+update public.app_settings set show_sample_data = false;  -- turn this off before the pilot
+```
+
+## Resetting a student's password (pilot)
+Self-service reset is disabled in the pilot (see Decisions). An admin runs, in the SQL Editor:
+```sql
+update auth.users
+set encrypted_password = extensions.crypt('Temporary-Pass-1', extensions.gen_salt('bf'))
+where email = lower(replace('REG-NO', '/', '_')) || '@students.campusconnect.invalid';
+```
+Give the student the temporary password in person and ask them to change it from **Me → Change password**.
+
+## Why a synthetic email
+Students log in with **registration number + password**. Supabase Auth's password login is built around email, so each
+account gets an internal address `<reg no>@students.campusconnect.invalid` (lower case, `/` becomes `_`). `.invalid` is
+a reserved domain that can never receive mail, so nothing is ever sent there. Students never see it. A database trigger
+creates the profile and rejects any signup whose email does not match its registration number, so nobody can claim
+another student's registration number.
+
+## Writing new migrations
+Add numbered files (`0004_...sql`). Supabase grants new tables to `anon` and `authenticated` by default, so every
+new table must `revoke all ... from anon, authenticated`, enable RLS, then grant only what is needed.
+Re-run `npm run check:sql` after every change.
+
+## Decisions
+Choices made where the brief was open, or where it needed a safer alternative.
+
+1. **Forgot password is not self-service in the pilot.** With the test OTP (`123456`), a self-service reset would let
+   anyone reset anyone's password. Real resets also need the code checked on a server. The screen explains that
+   the team resets passwords, using the SQL above. When real SMS exists, add an Edge Function that verifies the code
+   server-side and updates the password.
+2. **The OTP check runs on the phone and is not a security control.** `DevOtpService` enforces every limit
+   (5-minute expiry, 3 sends per hour, 5 wrong attempts, 30-second resend), but only in the app. Someone using the API
+   directly could create an account without a code. That is acceptable for a small pilot. The fix is SMS sending plus
+   signup through an Edge Function. `SmsOtpService` documents this plan.
+3. **President and faculty names are in a separate `club_contacts` table**, not in `clubs`. RLS can then hide the whole
+   row from students when `show_president` is false. Students read clubs through the `clubs_public` view.
+4. **Recruitment auto-closes in `clubs_public`.** After `recruitment_last_date` (India time), `recruiting_now`,
+   `opens_soon` and `open_all_year` show as `closed`. `info_coming` is never changed.
+5. **Club heads never write to `clubs` directly.** Their edits go to `club_edits` as a JSON set of changes with status
+   `pending`. An admin applies or rejects them (stage 6). Announcements from club heads are always `pending`, never
+   pinned, and only for their own club.
+6. **Admins never see phone or registration numbers either.** Profiles are readable only by their owner. Admin screens
+   use RPCs (`admin_list_users`, `admin_set_role`, `admin_link_club_head`) that return only name, course, year and role.
+7. **The sample-data switch lives in the database** (`app_settings.show_sample_data`), so it hides sample rows for
+   every user at once without a new app build.
+8. **Session storage uses `expo-secure-store`**, as you asked. The Expo Supabase guide suggests `expo-sqlite`
+   localStorage instead. SecureStore is encrypted. The session is split into chunks because some iOS versions
+   limit one value to about 2 KB.
+9. **Routes live in root `/app`**, as you asked. The SDK 58 template uses `src/app`. Do not create `src/app`, because
+   it would take priority over `/app`.
+10. **Icons:** Feather from `@expo/vector-icons`, as you asked. Expo now says this package "will be deprecated". It still
+    works in Expo Go. Moving to `@react-native-vector-icons` later is a small change.
+11. **Course list** comes from the programme names on the SGT website menu and lives only in
+    `src/features/auth/options.ts`. Year is 1st to 6th.
+12. **Seed choices:** Musicity and Alankar keep `info_coming` status with their recruitment note, because the app does
+    not guess whether recruitment is open. No Shutterbugs president name was given, so none is stored. Alankar's Diwali
+    event is dated 30 October 2026. Faculty coordinators are shown only when `show_president` is true, as the brief
+    says, so they are hidden for now.
+13. **Additions to the brief's schema:** `club_contacts`, `club_edits`, `club_suggestions` (the "Know a club that is
+    missing?" form, which stores no user id), `app_settings`, `announcements.reject_reason`,
+    `faq_cards.is_most_asked` and `is_sample` on places and FAQ cards. `event_date` is a date with no time.
+14. **Published places are readable without login.** The optional block picker on signup needs them. They are public
+    campus information. The picker hides itself until real places are published.

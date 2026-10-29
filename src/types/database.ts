@@ -1,0 +1,107 @@
+// Hand-written to match supabase/migrations. Once a Supabase project exists you can
+// replace this file with: npx supabase gen types typescript --project-id <ref> > src/types/database.ts
+
+export type UserRole = 'student' | 'club_head' | 'admin';
+export type RecruitmentStatus = 'recruiting_now' | 'opens_soon' | 'open_all_year' | 'closed' | 'info_coming';
+export type DataLabel = 'confirmed_by_president' | 'university_list' | 'info_coming';
+export type AnnouncementScope = 'university' | 'club';
+export type ReviewStatus = 'pending' | 'approved' | 'rejected';
+export type QuestionStatus = 'new' | 'answered' | 'ignored';
+
+type Table<Row, Insert> = { Row: Row; Insert: Insert; Update: Partial<Insert>; Relationships: [] };
+
+export type Profile = {
+  id: string; full_name: string; reg_no: string; course: string; year: number;
+  block_place_id: string | null; phone: string; role: UserRole; created_at: string;
+};
+
+export type Place = {
+  id: string; name: string; category: string; block: string | null; floor: string | null; room: string | null;
+  directions_note: string | null; opening_hours: string | null; data_checked_at: string | null;
+  is_published: boolean; is_sample: boolean; created_at: string;
+};
+
+export type Club = {
+  id: string; name: string; category: string | null; short_description: string | null; what_you_do: string[] | null;
+  time_commitment: string | null; eligibility: string | null; selection_process: string | null;
+  recruitment_status: RecruitmentStatus; recruitment_note: string | null; recruitment_last_date: string | null;
+  instagram_url: string | null; register_url: string | null; place_id: string | null; show_president: boolean;
+  data_label: DataLabel; data_checked_at: string | null; logo_url: string | null; is_published: boolean; created_at: string;
+};
+
+export type ClubPublic = Omit<Club, 'show_president' | 'is_published' | 'created_at'> & {
+  president_name: string | null; faculty_coordinator: string | null;
+};
+
+export type ClubContact = { club_id: string; president_name: string | null; faculty_coordinator: string | null };
+export type ClubAdmin = { club_id: string; user_id: string };
+export type ClubFollow = { user_id: string; club_id: string; created_at: string };
+
+export type Announcement = {
+  id: string; scope: AnnouncementScope; club_id: string | null; title: string; body: string; image_url: string | null;
+  place_id: string | null; event_date: string | null; is_pinned: boolean; status: ReviewStatus; reject_reason: string | null;
+  created_by: string | null; approved_by: string | null; created_at: string; expires_at: string | null;
+};
+
+export type ClubEdit = {
+  id: string; club_id: string; changes: Record<string, unknown>; status: ReviewStatus; reject_reason: string | null;
+  submitted_by: string | null; reviewed_by: string | null; created_at: string; reviewed_at: string | null;
+};
+
+export type ClubSuggestion = { id: string; text: string; status: QuestionStatus; created_at: string };
+
+export type FaqCard = {
+  id: string; category: string; question_en: string; question_hi: string | null; question_hinglish: string | null;
+  answer: string; place_id: string | null; owner: string | null; data_checked_at: string | null;
+  is_published: boolean; is_most_asked: boolean; is_sample: boolean; created_at: string;
+};
+
+export type FaqAlias = { id: string; faq_id: string; text: string };
+
+export type UnansweredQuestion = {
+  id: string; text_scrubbed: string; times_asked: number; first_seen: string; last_seen: string; status: QuestionStatus;
+};
+
+type Opt<T, K extends keyof T> = Omit<T, K> & Partial<Pick<T, K>>;
+
+export type Database = {
+  public: {
+    Tables: {
+      app_settings: Table<{ id: boolean; show_sample_data: boolean }, { id?: boolean; show_sample_data?: boolean }>;
+      places: Table<Place, Opt<Place, 'id' | 'created_at' | 'is_published' | 'is_sample' | 'block' | 'floor' | 'room' | 'directions_note' | 'opening_hours' | 'data_checked_at'>>;
+      profiles: Table<Profile, Opt<Profile, 'role' | 'created_at' | 'block_place_id'>>;
+      clubs: Table<Club, Opt<Club, 'id' | 'created_at' | 'recruitment_status' | 'show_president' | 'data_label' | 'is_published'>>;
+      club_contacts: Table<ClubContact, ClubContact>;
+      club_admins: Table<ClubAdmin, ClubAdmin>;
+      club_follows: Table<ClubFollow, Opt<ClubFollow, 'user_id' | 'created_at'>>;
+      announcements: Table<Announcement, Opt<Announcement, 'id' | 'created_at' | 'is_pinned' | 'status' | 'reject_reason' | 'approved_by' | 'image_url' | 'place_id' | 'event_date' | 'expires_at' | 'club_id' | 'created_by'>>;
+      club_edits: Table<ClubEdit, Opt<ClubEdit, 'id' | 'created_at' | 'status' | 'reject_reason' | 'submitted_by' | 'reviewed_by' | 'reviewed_at'>>;
+      club_suggestions: Table<ClubSuggestion, Opt<ClubSuggestion, 'id' | 'created_at' | 'status'>>;
+      faq_cards: Table<FaqCard, Opt<FaqCard, 'id' | 'created_at' | 'is_published' | 'is_most_asked' | 'is_sample'>>;
+      faq_aliases: Table<FaqAlias, Opt<FaqAlias, 'id'>>;
+      unanswered_questions: Table<UnansweredQuestion, Opt<UnansweredQuestion, 'id' | 'times_asked' | 'first_seen' | 'last_seen' | 'status'>>;
+    };
+    Views: {
+      clubs_public: { Row: ClubPublic; Relationships: [] };
+    };
+    Functions: {
+      is_admin: { Args: Record<string, never>; Returns: boolean };
+      admin_list_users: {
+        Args: Record<string, never>;
+        Returns: { id: string; full_name: string; course: string; year: number; role: UserRole }[];
+      };
+      admin_set_role: { Args: { p_user: string; p_role: UserRole }; Returns: undefined };
+      admin_link_club_head: { Args: { p_club: string; p_reg_no: string }; Returns: string };
+      report_unanswered: { Args: { p_text: string }; Returns: undefined };
+    };
+    Enums: {
+      user_role: UserRole;
+      recruitment_status: RecruitmentStatus;
+      data_label: DataLabel;
+      announcement_scope: AnnouncementScope;
+      review_status: ReviewStatus;
+      question_status: QuestionStatus;
+    };
+    CompositeTypes: Record<string, never>;
+  };
+};

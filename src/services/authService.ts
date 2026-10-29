@@ -1,0 +1,75 @@
+import { regNoToEmail } from '@/features/auth/validation';
+import { supabase } from '@/lib/supabase';
+
+export type SignupDetails = {
+  fullName: string;
+  regNo: string;
+  course: string;
+  year: number;
+  blockPlaceId: string | null;
+  phone: string;
+  password: string;
+};
+
+// Held in memory only between the signup form and the OTP screen. Never persisted.
+let pendingSignup: SignupDetails | null = null;
+export const setPendingSignup = (d: SignupDetails | null) => { pendingSignup = d; };
+export const getPendingSignup = () => pendingSignup;
+
+export class AuthError extends Error {}
+
+// Supabase / Postgres messages are not shown to students; map them to plain English.
+function friendly(message: string): string {
+  const m = message.toLowerCase();
+  if (m.includes('already registered') || m.includes('duplicate key') || m.includes('already exists')) {
+    return 'An account with this registration number already exists. Try logging in.';
+  }
+  if (m.includes('invalid login credentials')) return 'Registration number or password is incorrect.';
+  if (m.includes('network') || m.includes('fetch')) return 'Could not reach the server. Check your internet connection and try again.';
+  if (m.includes('rate limit') || m.includes('too many')) return 'Too many attempts. Please wait a minute and try again.';
+  return 'Something went wrong. Please try again.';
+}
+
+export async function signUp(d: SignupDetails): Promise<{ signedIn: boolean }> {
+  const { data, error } = await supabase.auth.signUp({
+    email: regNoToEmail(d.regNo),
+    password: d.password,
+    options: {
+      data: {
+        full_name: d.fullName.trim(),
+        reg_no: d.regNo,
+        course: d.course,
+        year: d.year,
+        block_place_id: d.blockPlaceId ?? '',
+        phone: d.phone,
+      },
+    },
+  });
+  if (error) throw new AuthError(friendly(error.message));
+  // With "Confirm email" turned on in Supabase no session is returned (see README).
+  return { signedIn: !!data.session };
+}
+
+export async function signIn(regNo: string, password: string) {
+  const { error } = await supabase.auth.signInWithPassword({ email: regNoToEmail(regNo), password });
+  if (error) throw new AuthError(friendly(error.message));
+}
+
+export async function signOut() {
+  await supabase.auth.signOut();
+}
+
+export async function changePassword(newPassword: string) {
+  const { error } = await supabase.auth.updateUser({ password: newPassword });
+  if (error) throw new AuthError(friendly(error.message));
+}
+
+/** Published places for the optional block picker on signup (readable without login). */
+export async function listSignupBlocks() {
+  const { data } = await supabase
+    .from('places')
+    .select('id, name, block')
+    .eq('is_published', true)
+    .order('name');
+  return data ?? [];
+}
