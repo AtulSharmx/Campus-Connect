@@ -113,3 +113,12 @@ Choices made where the brief was open, or where it needed a safer alternative.
     `faq_cards.is_most_asked` and `is_sample` on places and FAQ cards. `event_date` is a date with no time.
 14. **Published places are readable without login.** The optional block picker on signup needs them. They are public
     campus information. The picker hides itself until real places are published.
+
+## Website (landing page)
+`website/` is a plain static site (HTML, CSS, JS, no build step) for sharing the app: what it does, install steps
+and the APK download. Preview it locally with `npx http-server website -p 5500` and open http://localhost:5500.
+Host it free on Netlify, Vercel or GitHub Pages by publishing the `website` folder.
+
+When the APK is ready, copy it into `website/` and set `APK_URL` at the top of `website/main.js`
+(for example `const APK_URL = 'campus-connect.apk';`). Until then, the Download buttons show a short
+"coming soon" message instead of downloading anything. Club notes on the page mirror `supabase/seed.sql`.
