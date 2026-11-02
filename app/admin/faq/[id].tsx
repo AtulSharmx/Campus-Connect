@@ -1,5 +1,5 @@
 import * as Haptics from 'expo-haptics';
-import { router, useLocalSearchParams } from 'expo-router';
+import { router, useLocalSearchParams, type Href } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
@@ -27,7 +27,7 @@ export default function AdminFaqScreen() {
   const { data, error, loading, retry } = useLoader(useCallback(async () => (isNew ? null : loadFaq(id)), [id, isNew]));
 
   return (
-    <FormScreen title={isNew ? 'Add an answer' : 'Edit answer'} back={{ label: 'Answers', fallback: '/me' }}>
+    <FormScreen title={isNew ? 'Add an answer' : 'Edit answer'} back={{ label: 'Answers', fallback: '/admin/faqs' as Href }}>
       {loading ? (
         <Skeleton height={320} round={radius.lg} />
       ) : error ? (

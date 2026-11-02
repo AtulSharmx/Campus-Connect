@@ -35,7 +35,7 @@ export default function AdminClubScreen() {
   const { data, error, loading, retry, reload } = useLoader(useCallback(async () => (isNew ? null : loadAdminClub(id)), [id, isNew]));
 
   return (
-    <FormScreen title={isNew ? 'Add a club' : data?.club.name ?? 'Club'} back={{ label: 'Clubs', fallback: '/me' }}>
+    <FormScreen title={isNew ? 'Add a club' : data?.club.name ?? 'Club'} back={{ label: 'Clubs', fallback: '/admin/clubs' as Href }}>
       {loading ? (
         <Skeleton height={400} round={radius.lg} />
       ) : error ? (

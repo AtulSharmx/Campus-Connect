@@ -1,3 +1,4 @@
+import type { Href } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { StyleSheet, TextInput, View } from 'react-native';
 
@@ -56,7 +57,7 @@ export default function UsersScreen() {
     <FormScreen
       title="Users"
       subtitle={data ? `${data.length} accounts` : undefined}
-      back={{ label: 'Admin', fallback: '/me' }}
+      back={{ label: 'Admin', fallback: '/admin' as Href }}
       refreshing={refreshing}
       onRefresh={refresh}>
       {!!actionError && <InlineNotice tone="error" text={actionError} />}

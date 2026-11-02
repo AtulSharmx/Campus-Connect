@@ -2,7 +2,7 @@ import * as Haptics from 'expo-haptics';
 import { Image } from 'expo-image';
 import { Link, router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { Platform, StyleSheet, View } from 'react-native';
 
 import { AppText } from '@/components/AppText';
 import { Button } from '@/components/Button';
@@ -12,6 +12,8 @@ import { TextField } from '@/components/TextField';
 import { normalizeRegNo, validateRegNo } from '@/features/auth/validation';
 import { AuthError, signIn } from '@/services/authService';
 import { colors, fonts, layout, space } from '@/theme';
+
+const isWeb = Platform.OS === 'web';
 
 export default function LoginScreen() {
   // Signup sends people here with their registration number when they already have an account.
@@ -77,6 +79,11 @@ export default function LoginScreen() {
         <Button label="Log in" onPress={submit} loading={busy} />
       </View>
 
+      {isWeb ? (
+        <AppText variant="small" color={colors.textMuted} style={styles.webNote}>
+          Admin panel for the Campus Connect team. Students use the phone app.
+        </AppText>
+      ) : (
       <View style={styles.footer}>
         <View style={styles.divider}>
           <View style={styles.line} />
@@ -85,11 +92,13 @@ export default function LoginScreen() {
         </View>
         <Button variant="secondary" label="Create an account" onPress={() => router.push('/signup')} />
       </View>
+      )}
     </Screen>
   );
 }
 
 const styles = StyleSheet.create({
+  webNote: { textAlign: 'center', marginTop: space.lg },
   brand: { alignItems: 'center', gap: space.md, marginTop: space.xxl, marginBottom: space.lg },
   logo: { width: 64, height: 77 },
   wordmark: { fontFamily: fonts.regular, fontSize: 30, lineHeight: 36, letterSpacing: -0.8, color: colors.navy, textAlign: 'center' },

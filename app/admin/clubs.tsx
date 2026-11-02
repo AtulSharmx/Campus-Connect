@@ -21,7 +21,7 @@ export default function AdminClubsScreen() {
     <FormScreen
       title="Clubs"
       subtitle={data ? `${data.length} clubs, ${data.filter((c) => c.is_published).length} published` : undefined}
-      back={{ label: 'Admin', fallback: '/me' }}
+      back={{ label: 'Admin', fallback: '/admin' as Href }}
       refreshing={refreshing}
       onRefresh={refresh}
       footer={<Button label="Add a club" onPress={() => openClub('new')} />}>

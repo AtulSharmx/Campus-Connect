@@ -45,7 +45,7 @@ export default function MeScreen() {
         <NavRow icon="users" title="Manage my club" subtitle="Club details, notices and their status" onPress={() => router.push('/manage' as Href)} />
       )}
       {profile?.role === 'admin' && (
-        <NavRow icon="shield" title="Admin panel" subtitle="Approvals, notices, clubs, places, FAQ and users" onPress={() => router.push('/admin' as Href)} />
+        <InlineNotice text="The admin panel is on the Campus Connect admin website. Log in there on a laptop with the same registration number and password." />
       )}
 
       {showPw ? <ChangePassword onDone={() => setShowPw(false)} /> : (

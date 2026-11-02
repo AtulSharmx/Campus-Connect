@@ -145,14 +145,24 @@ Choices made where the brief was open, or where it needed a safer alternative.
     in Latin letters = Hinglish). "Tell us this question" scrubs phone numbers, emails and registration-number-like
     codes on the phone and again in the database, and never stores who asked. All matching is in
     `src/services/askService.ts`, so a smarter model can replace it later without touching the screen.
-22. **Club portal and admin panel** (Me → Manage my club / Admin panel; screens are hidden unless your role allows
-    them, and RLS enforces the same on the server). Club heads send notices and club-detail changes for approval.
+22. **Admin panel is web-only; the phone app is for students and club heads.** The same code runs as a website
+    (`npx expo export --platform web`): on the web only login, the admin panel and a "team only" page exist, and
+    students who log in there are told to use the app. In the app, club heads get Me → Manage my club. RLS enforces
+    the same rules on the server. Club heads send notices and club-detail changes for approval.
     Approving a club change copies only the editable fields (`admin_apply_club_edit`, migration 0006) and marks the
     club "confirmed by president" with today's date. Admins publish university notices directly and can pin up to 2
     to Home. Rejections carry an optional reason the club head sees in My submissions.
 23. **Notice photos** are picked on the phone, resized to 1280 px wide and saved as JPEG at 70% quality, then
     uploaded to the public `notice-images` bucket (1 MB limit, images only; only admins and club heads can upload).
 24. **Sample data switch** is also in Admin panel → Show sample data. Turn it off before the pilot.
+
+## Admin website
+Run locally with `npx expo start --web`, or build it with:
+```bash
+npx expo export --platform web
+```
+and publish the `dist` folder on any static host (Netlify, Vercel, Cloudflare Pages). `public/_redirects` makes
+deep links like `/admin/clubs` work on Netlify. Admins log in with their registration number and password.
 
 ## Website (landing page)
 `website/` is a plain static site (HTML, CSS, JS, no build step) for sharing the app: what it does, install steps

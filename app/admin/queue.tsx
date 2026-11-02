@@ -1,3 +1,4 @@
+import type { Href } from 'expo-router';
 import { Image } from 'expo-image';
 import * as Haptics from 'expo-haptics';
 import { useState } from 'react';
@@ -67,7 +68,7 @@ export default function QueueScreen() {
   const empty = data && !data.notices.length && !data.edits.length;
 
   return (
-    <FormScreen title="Waiting for approval" back={{ label: 'Admin', fallback: '/me' }} refreshing={refreshing} onRefresh={refresh}>
+    <FormScreen title="Waiting for approval" back={{ label: 'Admin', fallback: '/admin' as Href }} refreshing={refreshing} onRefresh={refresh}>
       {!!actionError && <InlineNotice tone="error" text={actionError} />}
       {loading ? (
         [0, 1].map((i) => <Skeleton key={i} height={160} round={radius.lg} />)

@@ -3,6 +3,8 @@ import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { AppText } from '@/components/AppText';
+import { Button } from '@/components/Button';
+import { ConfirmDialog } from '@/components/ConfirmDialog';
 import { ErrorState } from '@/components/ErrorState';
 import { FormScreen } from '@/components/FormScreen';
 import { InlineNotice } from '@/components/InlineNotice';
@@ -10,6 +12,7 @@ import { NavRow } from '@/components/NavRow';
 import { SwitchRow } from '@/components/SwitchRow';
 import { friendlyError, useLoader, useReloadOnFocus } from '@/lib/useLoader';
 import { loadAdminHome, setShowSamples } from '@/services/adminService';
+import { signOut } from '@/services/authService';
 import { colors, radius, space } from '@/theme';
 
 const go = (path: string) => router.push(path as Href);
@@ -18,6 +21,7 @@ export default function AdminHomeScreen() {
   const { data, error, refreshing, refresh, retry, reload } = useLoader(loadAdminHome);
   const [samples, setSamples] = useState<boolean | null>(null);
   const [switchError, setSwitchError] = useState<string | null>(null);
+  const [confirmLogout, setConfirmLogout] = useState(false);
   useReloadOnFocus(reload);
 
   const showSamples = samples ?? data?.showSamples ?? false;
@@ -33,7 +37,12 @@ export default function AdminHomeScreen() {
   };
 
   return (
-    <FormScreen title="Admin panel" back={{ label: 'Me', fallback: '/me' }} refreshing={refreshing} onRefresh={refresh}>
+    <FormScreen
+      title="Admin panel"
+      subtitle="Campus Connect team"
+      headerRight={<View style={styles.logout}><Button variant="secondary" label="Log out" onPress={() => setConfirmLogout(true)} /></View>}
+      refreshing={refreshing}
+      onRefresh={refresh}>
       {error && !data && <ErrorState message={error} onRetry={retry} />}
       <NavRow icon="check-square" title="Waiting for approval" subtitle="Club notices and club detail changes" badge={data?.pending} onPress={() => go('/admin/queue')} />
       <NavRow icon="inbox" title="Inbox" subtitle="Unanswered Ask Me questions and missing-club suggestions" badge={data?.inbox} onPress={() => go('/admin/inbox')} />
@@ -56,11 +65,21 @@ export default function AdminHomeScreen() {
         />
         {!!switchError && <InlineNotice tone="error" text={switchError} />}
       </View>
+      <ConfirmDialog
+        visible={confirmLogout}
+        title="Log out?"
+        message="You will need to log in again to use the admin panel."
+        confirmLabel="Log out"
+        destructive
+        onCancel={() => setConfirmLogout(false)}
+        onConfirm={signOut}
+      />
     </FormScreen>
   );
 }
 
 const styles = StyleSheet.create({
   section: { marginTop: space.sm },
+  logout: { minWidth: 120 },
   card: { gap: space.sm, padding: space.md - 4, borderRadius: radius.lg, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border },
 });

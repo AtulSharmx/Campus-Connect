@@ -20,7 +20,7 @@ export default function AdminFaqsScreen() {
     <FormScreen
       title="Ask Me answers"
       subtitle="Ask Me only answers from these cards. Write answers you have checked."
-      back={{ label: 'Admin', fallback: '/me' }}
+      back={{ label: 'Admin', fallback: '/admin' as Href }}
       refreshing={refreshing}
       onRefresh={refresh}
       footer={<Button label="Add an answer" onPress={() => openFaq('new')} />}>

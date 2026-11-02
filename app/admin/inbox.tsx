@@ -33,7 +33,7 @@ export default function InboxScreen() {
   };
 
   return (
-    <FormScreen title="Inbox" back={{ label: 'Admin', fallback: '/me' }} refreshing={refreshing} onRefresh={refresh}>
+    <FormScreen title="Inbox" back={{ label: 'Admin', fallback: '/admin' as Href }} refreshing={refreshing} onRefresh={refresh}>
       {!!actionError && <InlineNotice tone="error" text={actionError} />}
       {loading ? (
         [0, 1].map((i) => <Skeleton key={i} height={110} round={radius.lg} />)

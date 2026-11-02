@@ -21,7 +21,7 @@ export default function AdminPlacesScreen() {
     <FormScreen
       title="Places"
       subtitle="Add a place only after someone from the team has checked it in person."
-      back={{ label: 'Admin', fallback: '/me' }}
+      back={{ label: 'Admin', fallback: '/admin' as Href }}
       refreshing={refreshing}
       onRefresh={refresh}
       footer={<Button label="Add a place" onPress={() => openPlace('new')} />}>

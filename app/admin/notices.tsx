@@ -41,7 +41,7 @@ export default function AdminNoticesScreen() {
   return (
     <FormScreen
       title="Notices"
-      back={{ label: 'Admin', fallback: '/me' }}
+      back={{ label: 'Admin', fallback: '/admin' as Href }}
       refreshing={refreshing}
       onRefresh={refresh}
       footer={<Button label="New university notice" onPress={() => router.push('/admin/notice-new' as Href)} />}>

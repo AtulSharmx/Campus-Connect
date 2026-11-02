@@ -1,9 +1,9 @@
 import { useFonts } from 'expo-font';
-import { Stack } from 'expo-router';
+import { Stack, type Href } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { ActivityIndicator, Platform, StyleSheet, View } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { AppText } from '@/components/AppText';
@@ -34,6 +34,13 @@ function RootNavigator() {
   const { ready, session, profile } = useAuth();
   const isAdmin = profile?.role === 'admin';
   const isClubHead = profile?.role === 'club_head' || isAdmin;
+  // The phone app is for students and club heads; the website is only the admin panel.
+  const isWeb = Platform.OS === 'web';
+  const app = !!session && !isWeb;
+  const adminWeb = !!session && isWeb && isAdmin;
+  const teamOnly = !!session && isWeb && !!profile && !isAdmin;
+  // Where a blocked screen sends you. Explicit paths, because group names like "(auth)" are not URLs on the web.
+  const home: Href = !session ? '/login' : !isWeb ? '/' : isAdmin ? ('/admin' as Href) : ('/team-only' as Href);
   const [opening, setOpening] = useState(true);
 
   useEffect(() => {
@@ -41,12 +48,16 @@ function RootNavigator() {
   }, [ready]);
 
   if (!isSupabaseConfigured) return <SetupMissing />;
+  // On the web we need the role before choosing a screen.
+  if (isWeb && ready && session && !profile) {
+    return <View style={[styles.fill, styles.center]}><ActivityIndicator color={colors.navy} /></View>;
+  }
 
   return (
     <View style={styles.fill}>
       {ready && (
         <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.background } }}>
-          <Stack.Protected guard={!!session}>
+          <Stack.Protected guard={app} redirectTo={home}>
             <Stack.Screen name="(tabs)" />
             <Stack.Screen name="club/[id]" />
             <Stack.Screen name="notice/[id]" />
@@ -55,11 +66,14 @@ function RootNavigator() {
             <Stack.Protected guard={isClubHead}>
               <Stack.Screen name="manage" />
             </Stack.Protected>
-            <Stack.Protected guard={isAdmin}>
-              <Stack.Screen name="admin" />
-            </Stack.Protected>
           </Stack.Protected>
-          <Stack.Protected guard={!session}>
+          <Stack.Protected guard={adminWeb} redirectTo={home}>
+            <Stack.Screen name="admin" />
+          </Stack.Protected>
+          <Stack.Protected guard={teamOnly} redirectTo={home}>
+            <Stack.Screen name="team-only" />
+          </Stack.Protected>
+          <Stack.Protected guard={!session} redirectTo={home}>
             <Stack.Screen name="(auth)" />
           </Stack.Protected>
         </Stack>
@@ -84,5 +98,6 @@ function SetupMissing() {
 
 const styles = StyleSheet.create({
   fill: { flex: 1, backgroundColor: colors.background },
+  center: { alignItems: 'center', justifyContent: 'center' },
   setup: { flex: 1, justifyContent: 'center', padding: layout.screenPadding, gap: space.sm, backgroundColor: colors.background },
 });

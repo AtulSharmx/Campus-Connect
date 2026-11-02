@@ -34,5 +34,6 @@ const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: colors.background },
   fill: { flex: 1 },
   grow: { flexGrow: 1 },
-  content: { padding: layout.screenPadding, paddingBottom: space.xl, gap: space.md },
+  // Phones use the full width; on a laptop (admin website) forms stay a comfortable width.
+  content: { width: '100%', maxWidth: 480, alignSelf: 'center', padding: layout.screenPadding, paddingBottom: space.xl, gap: space.md },
 });

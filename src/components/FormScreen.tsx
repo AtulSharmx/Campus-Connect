@@ -10,7 +10,9 @@ import { BackBar } from './BackBar';
 type Props = {
   title: string;
   subtitle?: string;
-  back: { label: string; fallback: Href };
+  back?: { label: string; fallback: Href };
+  /** Shown at the right of the title, e.g. Log out on the admin home. */
+  headerRight?: ReactNode;
   children: ReactNode;
   /** Sticky area at the bottom, e.g. the Save button. */
   footer?: ReactNode;
@@ -19,18 +21,21 @@ type Props = {
 };
 
 /** Layout for admin and club-portal screens: back bar, title, scrolling body, optional sticky footer. */
-export function FormScreen({ title, subtitle, back, children, footer, refreshing, onRefresh }: Props) {
+export function FormScreen({ title, subtitle, back, headerRight, children, footer, refreshing, onRefresh }: Props) {
   return (
     <SafeAreaView edges={['top', 'bottom']} style={styles.root}>
-      <BackBar label={back.label} fallback={back.fallback} />
+      {back ? <BackBar label={back.label} fallback={back.fallback} /> : <View style={styles.noBack} />}
       <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
         <ScrollView
           contentContainerStyle={styles.body}
           keyboardShouldPersistTaps="handled"
           refreshControl={onRefresh ? <RefreshControl refreshing={!!refreshing} onRefresh={onRefresh} tintColor={colors.navy} colors={[colors.navy]} /> : undefined}>
-          <View style={styles.head}>
-            <AppText variant="display" accessibilityRole="header">{title}</AppText>
-            {!!subtitle && <AppText color={colors.textMuted}>{subtitle}</AppText>}
+          <View style={styles.headRow}>
+            <View style={styles.head}>
+              <AppText variant="display" accessibilityRole="header">{title}</AppText>
+              {!!subtitle && <AppText color={colors.textMuted}>{subtitle}</AppText>}
+            </View>
+            {headerRight}
           </View>
           {children}
         </ScrollView>
@@ -43,7 +48,10 @@ export function FormScreen({ title, subtitle, back, children, footer, refreshing
 const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: colors.background },
   flex: { flex: 1 },
-  body: { paddingHorizontal: layout.screenPadding, paddingBottom: space.xl, gap: space.md },
-  head: { gap: space.xs, marginBottom: space.xs },
-  footer: { gap: space.sm, paddingHorizontal: layout.screenPadding, paddingVertical: space.sm + 2, borderTopWidth: 1, borderTopColor: colors.border, backgroundColor: colors.surface },
+  // On a laptop the content stays a readable width, centred.
+  body: { width: '100%', maxWidth: 760, alignSelf: 'center', paddingHorizontal: layout.screenPadding, paddingBottom: space.xl, gap: space.md },
+  headRow: { flexDirection: 'row', alignItems: 'flex-start', gap: space.md, marginBottom: space.xs },
+  head: { flex: 1, gap: space.xs },
+  noBack: { height: space.lg },
+  footer: { width: '100%', maxWidth: 760, alignSelf: 'center', gap: space.sm, paddingHorizontal: layout.screenPadding, paddingVertical: space.sm + 2, borderTopWidth: 1, borderTopColor: colors.border, backgroundColor: colors.surface },
 });

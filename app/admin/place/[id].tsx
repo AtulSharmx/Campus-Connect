@@ -1,5 +1,5 @@
 import * as Haptics from 'expo-haptics';
-import { router, useLocalSearchParams } from 'expo-router';
+import { router, useLocalSearchParams, type Href } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
@@ -24,7 +24,7 @@ export default function AdminPlaceScreen() {
   const { data, error, loading, retry } = useLoader(useCallback(async () => (isNew ? null : loadAdminPlace(id)), [id, isNew]));
 
   return (
-    <FormScreen title={isNew ? 'Add a place' : data?.name ?? 'Place'} back={{ label: 'Places', fallback: '/me' }}>
+    <FormScreen title={isNew ? 'Add a place' : data?.name ?? 'Place'} back={{ label: 'Places', fallback: '/admin/places' as Href }}>
       {loading ? <Skeleton height={300} round={radius.lg} /> : error ? <ErrorState message={error} onRetry={retry} /> : <PlaceEditor place={data} />}
     </FormScreen>
   );
