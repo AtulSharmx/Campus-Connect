@@ -31,7 +31,9 @@ export default function RootLayout() {
 }
 
 function RootNavigator() {
-  const { ready, session } = useAuth();
+  const { ready, session, profile } = useAuth();
+  const isAdmin = profile?.role === 'admin';
+  const isClubHead = profile?.role === 'club_head' || isAdmin;
   const [opening, setOpening] = useState(true);
 
   useEffect(() => {
@@ -50,6 +52,12 @@ function RootNavigator() {
             <Stack.Screen name="notice/[id]" />
             <Stack.Screen name="places/index" />
             <Stack.Screen name="place/[id]" />
+            <Stack.Protected guard={isClubHead}>
+              <Stack.Screen name="manage" />
+            </Stack.Protected>
+            <Stack.Protected guard={isAdmin}>
+              <Stack.Screen name="admin" />
+            </Stack.Protected>
           </Stack.Protected>
           <Stack.Protected guard={!session}>
             <Stack.Screen name="(auth)" />

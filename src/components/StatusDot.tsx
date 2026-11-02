@@ -12,6 +12,8 @@ export const statusLabel: Record<RecruitmentStatus, string> = {
   info_coming: 'Info coming',
 };
 
+export const statusOptions = (Object.keys(statusLabel) as RecruitmentStatus[]).map((s) => ({ value: s, label: statusLabel[s] }));
+
 export function StatusDot({ status }: { status: RecruitmentStatus }) {
   const c = colors.status[status];
   return (

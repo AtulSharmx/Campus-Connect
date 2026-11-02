@@ -1,5 +1,5 @@
 import * as Haptics from 'expo-haptics';
-import { useFocusEffect } from 'expo-router';
+import { router, useFocusEffect, type Href } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
@@ -7,6 +7,7 @@ import { AppText } from '@/components/AppText';
 import { Button } from '@/components/Button';
 import { ConfirmDialog } from '@/components/ConfirmDialog';
 import { InlineNotice } from '@/components/InlineNotice';
+import { NavRow } from '@/components/NavRow';
 import { Screen } from '@/components/Screen';
 import { TextField } from '@/components/TextField';
 import { useAuth } from '@/features/auth/AuthProvider';
@@ -38,6 +39,13 @@ export default function MeScreen() {
           </AppText>
           {profile.role !== 'student' && <AppText variant="smallMedium">{roleLabel[profile.role]}</AppText>}
         </View>
+      )}
+
+      {(profile?.role === 'club_head' || profile?.role === 'admin') && (
+        <NavRow icon="users" title="Manage my club" subtitle="Club details, notices and their status" onPress={() => router.push('/manage' as Href)} />
+      )}
+      {profile?.role === 'admin' && (
+        <NavRow icon="shield" title="Admin panel" subtitle="Approvals, notices, clubs, places, FAQ and users" onPress={() => router.push('/admin' as Href)} />
       )}
 
       {showPw ? <ChangePassword onDone={() => setShowPw(false)} /> : (

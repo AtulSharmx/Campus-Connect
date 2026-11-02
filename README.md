@@ -8,7 +8,7 @@ Stack: Expo SDK 58 (React Native, TypeScript, Expo Router) + Supabase (Postgres,
 ## Setup
 
 ### 1. Supabase project
-The team's project already exists: **campus-connect** (Mumbai, `ubrabvsbvtkwktegbvhd`), with migrations 0001-0005 and the seed applied on 2 Nov 2026. The steps below are for setting up a fresh one.
+The team's project already exists: **campus-connect** (Mumbai, `ubrabvsbvtkwktegbvhd`), with migrations 0001-0006 and the seed applied on 2 Nov 2026. The steps below are for setting up a fresh one.
 
 1. Create a free project at [supabase.com](https://supabase.com).
 2. **Authentication → Sign In / Providers → Email**: keep Email enabled and turn **Confirm email OFF**.
@@ -19,7 +19,8 @@ The team's project already exists: **campus-connect** (Mumbai, `ubrabvsbvtkwkteg
    3. `supabase/migrations/0003_rls.sql`
    4. `supabase/migrations/0004_club_events.sql`
    5. `supabase/migrations/0005_ask_search.sql`
-   6. `supabase/seed.sql`
+   6. `supabase/migrations/0006_admin_tools.sql`
+   7. `supabase/seed.sql`
 
    (With the Supabase CLI you can instead run `npx supabase link` then `npx supabase db push`, and then run `seed.sql` in the SQL Editor.)
 
@@ -73,7 +74,7 @@ creates the profile and rejects any signup whose email does not match its regist
 another student's registration number.
 
 ## Writing new migrations
-Add numbered files (`0006_...sql`). Supabase grants new tables to `anon` and `authenticated` by default, so every
+Add numbered files (`0007_...sql`). Supabase grants new tables to `anon` and `authenticated` by default, so every
 new table must `revoke all ... from anon, authenticated`, enable RLS, then grant only what is needed.
 Re-run `npm run check:sql` after every change.
 
@@ -144,6 +145,14 @@ Choices made where the brief was open, or where it needed a safer alternative.
     in Latin letters = Hinglish). "Tell us this question" scrubs phone numbers, emails and registration-number-like
     codes on the phone and again in the database, and never stores who asked. All matching is in
     `src/services/askService.ts`, so a smarter model can replace it later without touching the screen.
+22. **Club portal and admin panel** (Me → Manage my club / Admin panel; screens are hidden unless your role allows
+    them, and RLS enforces the same on the server). Club heads send notices and club-detail changes for approval.
+    Approving a club change copies only the editable fields (`admin_apply_club_edit`, migration 0006) and marks the
+    club "confirmed by president" with today's date. Admins publish university notices directly and can pin up to 2
+    to Home. Rejections carry an optional reason the club head sees in My submissions.
+23. **Notice photos** are picked on the phone, resized to 1280 px wide and saved as JPEG at 70% quality, then
+    uploaded to the public `notice-images` bucket (1 MB limit, images only; only admins and club heads can upload).
+24. **Sample data switch** is also in Admin panel → Show sample data. Turn it off before the pilot.
 
 ## Website (landing page)
 `website/` is a plain static site (HTML, CSS, JS, no build step) for sharing the app: what it does, install steps
