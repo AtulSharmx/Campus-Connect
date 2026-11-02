@@ -16,18 +16,28 @@ let pendingSignup: SignupDetails | null = null;
 export const setPendingSignup = (d: SignupDetails | null) => { pendingSignup = d; };
 export const getPendingSignup = () => pendingSignup;
 
-export class AuthError extends Error {}
+export type AuthErrorCode = 'exists' | 'credentials' | 'network' | 'rate_limit' | 'unknown';
+
+export class AuthError extends Error {
+  code: AuthErrorCode;
+  constructor(code: AuthErrorCode, message: string) {
+    super(message);
+    this.code = code;
+  }
+}
 
 // Supabase / Postgres messages are not shown to students; map them to plain English.
-function friendly(message: string): string {
+function toAuthError(message: string): AuthError {
   const m = message.toLowerCase();
   if (m.includes('already registered') || m.includes('duplicate key') || m.includes('already exists')) {
-    return 'An account with this registration number already exists. Try logging in.';
+    return new AuthError('exists', 'An account with this registration number already exists.');
   }
-  if (m.includes('invalid login credentials')) return 'Registration number or password is incorrect.';
-  if (m.includes('network') || m.includes('fetch')) return 'Could not reach the server. Check your internet connection and try again.';
-  if (m.includes('rate limit') || m.includes('too many')) return 'Too many attempts. Please wait a minute and try again.';
-  return 'Something went wrong. Please try again.';
+  if (m.includes('invalid login credentials')) return new AuthError('credentials', 'Registration number or password is incorrect.');
+  if (m.includes('network') || m.includes('fetch')) {
+    return new AuthError('network', 'Could not reach the server. Check your internet connection and try again.');
+  }
+  if (m.includes('rate limit') || m.includes('too many')) return new AuthError('rate_limit', 'Too many attempts. Please wait a minute and try again.');
+  return new AuthError('unknown', 'Something went wrong. Please try again.');
 }
 
 export async function signUp(d: SignupDetails): Promise<{ signedIn: boolean }> {
@@ -45,14 +55,14 @@ export async function signUp(d: SignupDetails): Promise<{ signedIn: boolean }> {
       },
     },
   });
-  if (error) throw new AuthError(friendly(error.message));
+  if (error) throw toAuthError(error.message);
   // With "Confirm email" turned on in Supabase no session is returned (see README).
   return { signedIn: !!data.session };
 }
 
 export async function signIn(regNo: string, password: string) {
   const { error } = await supabase.auth.signInWithPassword({ email: regNoToEmail(regNo), password });
-  if (error) throw new AuthError(friendly(error.message));
+  if (error) throw toAuthError(error.message);
 }
 
 export async function signOut() {
@@ -61,7 +71,7 @@ export async function signOut() {
 
 export async function changePassword(newPassword: string) {
   const { error } = await supabase.auth.updateUser({ password: newPassword });
-  if (error) throw new AuthError(friendly(error.message));
+  if (error) throw toAuthError(error.message);
 }
 
 /** Published places for the optional block picker on signup (readable without login). */

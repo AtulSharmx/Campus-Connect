@@ -1,9 +1,11 @@
 import * as Haptics from 'expo-haptics';
-import { useState } from 'react';
+import { useFocusEffect } from 'expo-router';
+import { useCallback, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { AppText } from '@/components/AppText';
 import { Button } from '@/components/Button';
+import { ConfirmDialog } from '@/components/ConfirmDialog';
 import { InlineNotice } from '@/components/InlineNotice';
 import { Screen } from '@/components/Screen';
 import { TextField } from '@/components/TextField';
@@ -18,6 +20,11 @@ const roleLabel = { student: 'Student', club_head: 'Club head', admin: 'Admin' }
 export default function MeScreen() {
   const { profile } = useAuth();
   const [showPw, setShowPw] = useState(false);
+  const [confirmLogout, setConfirmLogout] = useState(false);
+  const [loggingOut, setLoggingOut] = useState(false);
+
+  // Leaving the Me tab closes the change-password form, so it starts fresh next time.
+  useFocusEffect(useCallback(() => () => setShowPw(false), []));
 
   return (
     <Screen scroll>
@@ -30,7 +37,6 @@ export default function MeScreen() {
             {profile.course}, {yearLabel(profile.course, profile.year)}
           </AppText>
           {profile.role !== 'student' && <AppText variant="smallMedium">{roleLabel[profile.role]}</AppText>}
-          <AppText variant="caption" color={colors.textFaint}>Details provided by you.</AppText>
         </View>
       )}
 
@@ -46,7 +52,22 @@ export default function MeScreen() {
         </AppText>
       </View>
 
-      <Button variant="secondary" label="Log out" onPress={signOut} />
+      <Button variant="secondary" label="Log out" onPress={() => setConfirmLogout(true)} />
+
+      <ConfirmDialog
+        visible={confirmLogout}
+        title="Log out?"
+        message="You will need your registration number and password to log in again."
+        confirmLabel="Log out"
+        destructive
+        busy={loggingOut}
+        onCancel={() => setConfirmLogout(false)}
+        onConfirm={async () => {
+          setLoggingOut(true);
+          await signOut();
+          // The app switches to the login screen on its own once the session ends.
+        }}
+      />
     </Screen>
   );
 }

@@ -3,7 +3,7 @@ import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
 import { colors, layout, radius, space } from '@/theme';
 import { AppText } from './AppText';
 
-type Variant = 'primary' | 'secondary' | 'ghost';
+type Variant = 'primary' | 'secondary' | 'ghost' | 'danger';
 
 type Props = {
   label: string;
@@ -16,7 +16,7 @@ type Props = {
 
 export function Button({ label, onPress, variant = 'primary', loading, disabled, accessibilityHint }: Props) {
   const inactive = disabled || loading;
-  const fg = variant === 'primary' ? colors.onPrimary : colors.blueText;
+  const fg = variant === 'primary' || variant === 'danger' ? colors.onPrimary : variant === 'secondary' ? colors.navy : colors.blueText;
 
   return (
     <Pressable
@@ -53,5 +53,7 @@ const styles = StyleSheet.create({
   secondaryPressed: { backgroundColor: colors.surfaceMuted },
   ghost: { backgroundColor: 'transparent' },
   ghostPressed: { backgroundColor: colors.blueTint },
+  danger: { backgroundColor: colors.danger },
+  dangerPressed: { backgroundColor: colors.dangerPressed },
   inactive: { opacity: 0.5 },
 });

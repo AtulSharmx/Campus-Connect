@@ -22,6 +22,7 @@ export const colors = {
   skeleton: '#E7EBF0',
 
   danger: '#B42318',
+  dangerPressed: '#8F1C13',
   dangerTint: '#FDECEA',
   warningTint: '#FDF3DF',
   warningText: '#7A4E00',

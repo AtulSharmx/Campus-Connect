@@ -8,11 +8,13 @@ type Props = {
   children: ReactNode;
   scroll?: boolean;
   edges?: Edge[];
+  /** Scroll content fills the screen, so a footer can be pushed to the bottom. */
+  fill?: boolean;
 };
 
-export function Screen({ children, scroll, edges = ['top'] }: Props) {
+export function Screen({ children, scroll, edges = ['top'], fill }: Props) {
   const body = scroll ? (
-    <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+    <ScrollView contentContainerStyle={[styles.content, fill && styles.grow]} keyboardShouldPersistTaps="handled">
       {children}
     </ScrollView>
   ) : (
@@ -31,5 +33,6 @@ export function Screen({ children, scroll, edges = ['top'] }: Props) {
 const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: colors.background },
   fill: { flex: 1 },
+  grow: { flexGrow: 1 },
   content: { padding: layout.screenPadding, paddingBottom: space.xl, gap: space.md },
 });

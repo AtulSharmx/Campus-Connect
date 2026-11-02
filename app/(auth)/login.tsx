@@ -1,6 +1,6 @@
 import * as Haptics from 'expo-haptics';
 import { Image } from 'expo-image';
-import { Link } from 'expo-router';
+import { Link, router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
@@ -14,7 +14,9 @@ import { AuthError, signIn } from '@/services/authService';
 import { colors, fonts, layout, space } from '@/theme';
 
 export default function LoginScreen() {
-  const [regNo, setRegNo] = useState('');
+  // Signup sends people here with their registration number when they already have an account.
+  const params = useLocalSearchParams<{ regNo?: string }>();
+  const [regNo, setRegNo] = useState(params.regNo ?? '');
   const [password, setPassword] = useState('');
   const [errors, setErrors] = useState<{ regNo?: string; password?: string; form?: string }>({});
   const [busy, setBusy] = useState(false);
@@ -40,7 +42,7 @@ export default function LoginScreen() {
   };
 
   return (
-    <Screen scroll>
+    <Screen scroll fill>
       <View style={styles.brand}>
         <Image source={require('../../assets/images/logo-mark.png')} style={styles.logo} contentFit="contain" accessibilityIgnoresInvertColors />
         <AppText style={styles.wordmark} accessibilityRole="header">
@@ -48,38 +50,40 @@ export default function LoginScreen() {
         </AppText>
       </View>
 
-      {!!errors.form && <InlineNotice tone="error" text={errors.form} />}
-
-      <TextField
-        label="Registration number"
-        value={regNo}
-        onChangeText={setRegNo}
-        autoCapitalize="characters"
-        autoCorrect={false}
-        autoComplete="username"
-        error={errors.regNo}
-      />
-      <TextField
-        label="Password"
-        value={password}
-        onChangeText={setPassword}
-        secret
-        autoComplete="current-password"
-        error={errors.password}
-        onSubmitEditing={submit}
-      />
-
-      <Button label="Log in" onPress={submit} loading={busy} />
-
-      <Link href="/forgot-password" style={styles.link}>
-        <AppText variant="bodyMedium" color={colors.blueText}>Forgot password?</AppText>
-      </Link>
+      <View style={styles.form}>
+        {!!errors.form && <InlineNotice tone="error" text={errors.form} />}
+        <TextField
+          label="Registration number"
+          value={regNo}
+          onChangeText={setRegNo}
+          autoCapitalize="characters"
+          autoCorrect={false}
+          autoComplete="username"
+          error={errors.regNo}
+        />
+        <TextField
+          label="Password"
+          value={password}
+          onChangeText={setPassword}
+          secret
+          autoComplete="current-password"
+          autoFocus={!!params.regNo}
+          error={errors.password}
+          onSubmitEditing={submit}
+        />
+        <Link href="/forgot-password" style={styles.forgot}>
+          <AppText variant="smallMedium" color={colors.blueText}>Forgot password?</AppText>
+        </Link>
+        <Button label="Log in" onPress={submit} loading={busy} />
+      </View>
 
       <View style={styles.footer}>
-        <AppText color={colors.textMuted}>New to Campus Connect?</AppText>
-        <Link href="/signup" style={styles.link}>
-          <AppText variant="bodyMedium" color={colors.blueText}>Create an account</AppText>
-        </Link>
+        <View style={styles.divider}>
+          <View style={styles.line} />
+          <AppText variant="small" color={colors.textMuted}>New to Campus Connect?</AppText>
+          <View style={styles.line} />
+        </View>
+        <Button variant="secondary" label="Create an account" onPress={() => router.push('/signup')} />
       </View>
     </Screen>
   );
@@ -90,6 +94,10 @@ const styles = StyleSheet.create({
   logo: { width: 64, height: 77 },
   wordmark: { fontFamily: fonts.regular, fontSize: 30, lineHeight: 36, letterSpacing: -0.8, color: colors.navy, textAlign: 'center' },
   wordmarkBold: { fontFamily: fonts.bold },
-  link: { minHeight: layout.minTouch, paddingVertical: space.sm + 4 },
-  footer: { marginTop: space.lg, borderTopWidth: 1, borderTopColor: colors.border, paddingTop: space.md },
+  form: { gap: space.md },
+  forgot: { alignSelf: 'flex-end', minHeight: layout.minTouch - 8, paddingVertical: space.sm, marginTop: -space.sm },
+  // Pushed to the bottom of the screen on tall phones; follows the form on short ones.
+  footer: { marginTop: 'auto', paddingTop: space.xl, gap: space.md },
+  divider: { flexDirection: 'row', alignItems: 'center', gap: space.md - 4 },
+  line: { flex: 1, height: 1, backgroundColor: colors.border },
 });

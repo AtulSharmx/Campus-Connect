@@ -7,6 +7,7 @@ import { AppText } from '@/components/AppText';
 import { AuthHeader } from '@/components/AuthHeader';
 import { Button } from '@/components/Button';
 import { InlineNotice } from '@/components/InlineNotice';
+import { MessageCard } from '@/components/MessageCard';
 import { Screen } from '@/components/Screen';
 import { TextField } from '@/components/TextField';
 import { maskPhone } from '@/features/auth/validation';
@@ -20,6 +21,7 @@ export default function OtpScreen() {
   const [error, setError] = useState<string | null>(null);
   const [info, setInfo] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [existingRegNo, setExistingRegNo] = useState<string | null>(null);
   const [resendAt, setResendAt] = useState(0);
   const [now, setNow] = useState(() => Date.now());
   const sentOnce = useRef(false);
@@ -70,6 +72,10 @@ export default function OtpScreen() {
       // Signed in: the root navigator switches to Home on its own.
       if (!signedIn) router.replace('/login');
     } catch (e) {
+      if (e instanceof AuthError && e.code === 'exists') {
+        setExistingRegNo(pending.regNo);
+        return;
+      }
       setError(e instanceof OtpError || e instanceof AuthError ? e.message : 'Something went wrong. Please try again.');
     } finally {
       setBusy(false);
@@ -77,6 +83,30 @@ export default function OtpScreen() {
   };
 
   const wait = Math.max(0, Math.ceil((resendAt - now) / 1000));
+
+  if (existingRegNo) {
+    return (
+      <Screen scroll>
+        <AuthHeader back title="Almost there" />
+        <MessageCard
+          icon="user-check"
+          title="You already have an account"
+          text={`Registration number ${existingRegNo} is already registered on Campus Connect. Log in with your password instead.`}>
+          <Button
+            label="Log in"
+            onPress={() => {
+              setPendingSignup(null);
+              router.replace({ pathname: '/login', params: { regNo: existingRegNo } });
+            }}
+          />
+          <Button variant="secondary" label="Use a different registration number" onPress={() => router.back()} />
+        </MessageCard>
+        <AppText variant="small" color={colors.textMuted} style={styles.center}>
+          Forgot your password? You can reset it from the login screen.
+        </AppText>
+      </Screen>
+    );
+  }
 
   return (
     <Screen scroll>
@@ -110,4 +140,5 @@ export default function OtpScreen() {
 
 const styles = StyleSheet.create({
   resend: { marginTop: space.sm, alignItems: 'flex-start' },
+  center: { textAlign: 'center' },
 });
