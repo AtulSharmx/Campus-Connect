@@ -113,6 +113,12 @@ Choices made where the brief was open, or where it needed a safer alternative.
     `faq_cards.is_most_asked` and `is_sample` on places and FAQ cards. `event_date` is a date with no time.
 14. **Published places are readable without login.** The optional block picker on signup needs them. They are public
     campus information. The picker hides itself until real places are published.
+15. **Font: General Sans** (Indian Type Foundry), the same face as the website. It is bundled in `assets/fonts`
+    under the ITF Free Font License (`assets/fonts/FFL.txt`), which allows embedding in apps but **not** sharing the
+    font files publicly. Keep this git repository private, or remove `assets/fonts` before making it public.
+16. **Home sections hide themselves when empty.** "Taking members" lists clubs that are recruiting now or open all
+    year. Notices from clubs you follow move to the top of "Latest notices". Until the club, notice and place screens
+    exist (stages 3 and 4), tapping an item on Home opens the matching tab.
 
 ## Website (landing page)
 `website/` is a plain static site (HTML, CSS, JS, no build step) for sharing the app: what it does, install steps

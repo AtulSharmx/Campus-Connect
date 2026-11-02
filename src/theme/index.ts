@@ -1,39 +1,50 @@
 // Single source for every visual value. Screens import from here; no hard-coded colours or sizes.
-// Light theme only in release 1.
+// Light theme only in release 1. Colours come from the logo and match the website.
 
 export const colors = {
-  // Brand (approximate, from the logo — adjust here only)
-  navy: '#103858',
-  navyPressed: '#0A2840',
-  blue: '#0090F8',
-  // #0090F8 is too light for text on our background; use this for links and text-on-light
-  blueText: '#0068B8',
-  blueTint: '#E5F3FE',
+  navy: '#133B5F', // logo navy: primary buttons, headings
+  navyPressed: '#0C2A45',
+  blue: '#0096FF', // logo blue: accents only, never body text
+  blueText: '#006FC7', // links and blue text on light backgrounds
+  blueTint: '#E3F1FF',
 
-  background: '#F6F5F2', // warm light grey, not pure white
+  background: '#F6F7F9',
   surface: '#FFFFFF',
-  surfaceMuted: '#EFEEEA',
-  border: '#E2E0DA',
-  borderStrong: '#C9C6BE',
+  surfaceMuted: '#EEF1F4',
+  border: '#E6EAEF',
+  borderStrong: '#CFD8E1',
 
-  text: '#0E2233', // near-black navy
-  textMuted: '#55616D',
-  textFaint: '#7A848D',
+  text: '#0B1F33',
+  textMuted: '#5B6B7B',
+  textFaint: '#8794A1',
   onPrimary: '#FFFFFF',
-  scrim: 'rgba(14,34,51,0.35)',
+  scrim: 'rgba(11,31,51,0.35)',
+  skeleton: '#E7EBF0',
 
   danger: '#B42318',
   dangerTint: '#FDECEA',
   warningTint: '#FDF3DF',
   warningText: '#7A4E00',
+  successText: '#17663A',
+  successTint: '#EAF6EE',
 
   status: {
-    recruiting_now: { bg: '#E3F3E7', fg: '#1B6532' },
-    opens_soon: { bg: '#FDF1DA', fg: '#7A4E00' },
-    open_all_year: { bg: '#E3F3E7', fg: '#1B6532' },
-    closed: { bg: '#ECEBE8', fg: '#555B60' },
-    info_coming: { bg: '#E6EDF2', fg: '#46607A' },
+    recruiting_now: { bg: '#DDF3E5', fg: '#17663A', dot: '#22A559' },
+    opens_soon: { bg: '#FDEFCF', fg: '#8A5600', dot: '#E0A11B' },
+    open_all_year: { bg: '#DDF3E5', fg: '#17663A', dot: '#22A559' },
+    closed: { bg: '#EEF1F4', fg: '#5B6B7B', dot: '#B4BEC8' },
+    info_coming: { bg: '#EEF1F4', fg: '#5B6B7B', dot: '#B4BEC8' },
   },
+
+  // Monogram tiles for clubs and notices (soft background + strong foreground).
+  hues: [
+    { bg: '#DDF3E5', fg: '#17663A' }, // green
+    { bg: '#FCE2E7', fg: '#A2324A' }, // pink
+    { bg: '#FDEFCF', fg: '#8A5600' }, // amber
+    { bg: '#DFEEFF', fg: '#0B5FA5' }, // blue
+    { bg: '#E1E8F0', fg: '#133B5F' }, // navy
+    { bg: '#D9F2F0', fg: '#0F6460' }, // teal
+  ],
 } as const;
 
 // 8-point scale
@@ -47,35 +58,56 @@ export const space = {
 } as const;
 
 export const layout = {
-  screenPadding: 16,
+  screenPadding: 18,
   minTouch: 48,
 } as const;
 
 export const radius = {
-  sm: 6,
-  md: 10,
-  lg: 14,
+  sm: 8,
+  md: 14,
+  lg: 18,
+  xl: 24,
   pill: 999,
 } as const;
 
+// General Sans (Indian Type Foundry, ITF Free Font License, see assets/fonts/FFL.txt)
 export const fonts = {
-  regular: 'IBMPlexSans_400Regular',
-  medium: 'IBMPlexSans_500Medium',
-  semibold: 'IBMPlexSans_600SemiBold',
+  regular: 'GeneralSans-Regular',
+  medium: 'GeneralSans-Medium',
+  semibold: 'GeneralSans-Semibold',
+  bold: 'GeneralSans-Bold',
 } as const;
 
 export const type = {
-  display: { fontFamily: fonts.semibold, fontSize: 28, lineHeight: 34 },
-  title: { fontFamily: fonts.semibold, fontSize: 22, lineHeight: 28 },
-  heading: { fontFamily: fonts.semibold, fontSize: 18, lineHeight: 24 },
-  body: { fontFamily: fonts.regular, fontSize: 16, lineHeight: 24 },
-  bodyMedium: { fontFamily: fonts.medium, fontSize: 16, lineHeight: 24 },
+  largeTitle: { fontFamily: fonts.semibold, fontSize: 30, lineHeight: 34, letterSpacing: -0.9 },
+  display: { fontFamily: fonts.semibold, fontSize: 28, lineHeight: 33, letterSpacing: -0.8 },
+  title: { fontFamily: fonts.semibold, fontSize: 22, lineHeight: 27, letterSpacing: -0.5 },
+  heading: { fontFamily: fonts.semibold, fontSize: 17, lineHeight: 22, letterSpacing: -0.3 },
+  body: { fontFamily: fonts.regular, fontSize: 16, lineHeight: 23 },
+  bodyMedium: { fontFamily: fonts.medium, fontSize: 16, lineHeight: 23 },
   small: { fontFamily: fonts.regular, fontSize: 14, lineHeight: 20 },
   smallMedium: { fontFamily: fonts.medium, fontSize: 14, lineHeight: 20 },
-  caption: { fontFamily: fonts.regular, fontSize: 12, lineHeight: 16 },
+  caption: { fontFamily: fonts.medium, fontSize: 12, lineHeight: 16 },
   label: { fontFamily: fonts.medium, fontSize: 14, lineHeight: 20 },
 } as const;
 
 export type TypeVariant = keyof typeof type;
 
+export const shadow = {
+  card: {
+    shadowColor: '#0B1F33',
+    shadowOpacity: 0.06,
+    shadowRadius: 10,
+    shadowOffset: { width: 0, height: 4 },
+    elevation: 1,
+  },
+} as const;
+
 export const borderWidth = 1;
+
+/** Stable hue for a name, so a club always gets the same monogram colour. */
+export function hueFor(name: string) {
+  let h = 0;
+  for (let i = 0; i < name.length; i++) h = (h * 31 + name.charCodeAt(i)) >>> 0;
+  return colors.hues[h % colors.hues.length];
+}

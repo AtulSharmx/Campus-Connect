@@ -5,6 +5,7 @@ import { DevOtpService, OTP_LIMITS } from '../src/services/otpService.ts';
 import {
   maskPhone, normalizePhone, normalizeRegNo, passwordStrength, regNoToEmail, validatePhone, validateRegNo,
 } from '../src/features/auth/validation.ts';
+import { addDays, greeting, relativeDay, shortDate, todayIST } from '../src/lib/dates.ts';
 
 // validation
 assert.equal(normalizeRegNo(' 23bca 001 '), '23BCA001');
@@ -44,5 +45,15 @@ t += OTP_LIMITS.resendDelayMs;
 await rejects(otp.send(phone), 'too_many_sends');
 t += 60 * 60 * 1000;
 await otp.send(phone);
+
+// dates (India time)
+assert.equal(todayIST(new Date('2026-11-01T20:00:00Z')), '2026-11-02'); // 1:30 am IST next day
+assert.equal(addDays('2026-12-30', 3), '2027-01-02');
+assert.equal(shortDate('2026-10-30'), '30 Oct');
+assert.equal(relativeDay('2026-11-02', '2026-11-02'), 'Today');
+assert.equal(relativeDay('2026-11-03', '2026-11-02'), 'Tomorrow');
+assert.equal(relativeDay('2026-11-07', '2026-11-02'), 'Sat, 7 Nov');
+assert.equal(greeting(new Date('2026-11-02T03:00:00Z')), 'Good morning'); // 8:30 am IST
+assert.equal(greeting(new Date('2026-11-02T14:00:00Z')), 'Good evening'); // 7:30 pm IST
 
 console.log('selfcheck ok');

@@ -1,25 +1,26 @@
-import {
-  IBMPlexSans_400Regular,
-  IBMPlexSans_500Medium,
-  IBMPlexSans_600SemiBold,
-  useFonts,
-} from '@expo-google-fonts/ibm-plex-sans';
+import { useFonts } from 'expo-font';
 import { Stack } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { AppText } from '@/components/AppText';
+import { OpeningAnimation } from '@/components/OpeningAnimation';
 import { AuthProvider, useAuth } from '@/features/auth/AuthProvider';
 import { isSupabaseConfigured } from '@/lib/supabase';
-import { colors, layout, space } from '@/theme';
+import { colors, fonts, layout, space } from '@/theme';
 
 SplashScreen.preventAutoHideAsync();
 
 export default function RootLayout() {
-  const [fontsLoaded] = useFonts({ IBMPlexSans_400Regular, IBMPlexSans_500Medium, IBMPlexSans_600SemiBold });
+  const [fontsLoaded] = useFonts({
+    [fonts.regular]: require('../assets/fonts/GeneralSans-Regular.otf'),
+    [fonts.medium]: require('../assets/fonts/GeneralSans-Medium.otf'),
+    [fonts.semibold]: require('../assets/fonts/GeneralSans-Semibold.otf'),
+    [fonts.bold]: require('../assets/fonts/GeneralSans-Bold.otf'),
+  });
 
   return (
     <SafeAreaProvider>
@@ -31,23 +32,29 @@ export default function RootLayout() {
 
 function RootNavigator() {
   const { ready, session } = useAuth();
+  const [opening, setOpening] = useState(true);
 
   useEffect(() => {
     if (ready) SplashScreen.hideAsync();
   }, [ready]);
 
   if (!isSupabaseConfigured) return <SetupMissing />;
-  if (!ready) return null;
 
   return (
-    <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.background } }}>
-      <Stack.Protected guard={!!session}>
-        <Stack.Screen name="(tabs)" />
-      </Stack.Protected>
-      <Stack.Protected guard={!session}>
-        <Stack.Screen name="(auth)" />
-      </Stack.Protected>
-    </Stack>
+    <View style={styles.fill}>
+      {ready && (
+        <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.background } }}>
+          <Stack.Protected guard={!!session}>
+            <Stack.Screen name="(tabs)" />
+          </Stack.Protected>
+          <Stack.Protected guard={!session}>
+            <Stack.Screen name="(auth)" />
+          </Stack.Protected>
+        </Stack>
+      )}
+      {/* Plays over the first screen; finishes only once the session check is done. */}
+      {opening && <OpeningAnimation ready={ready} onDone={() => setOpening(false)} />}
+    </View>
   );
 }
 
@@ -64,5 +71,6 @@ function SetupMissing() {
 }
 
 const styles = StyleSheet.create({
+  fill: { flex: 1, backgroundColor: colors.background },
   setup: { flex: 1, justifyContent: 'center', padding: layout.screenPadding, gap: space.sm, backgroundColor: colors.background },
 });
