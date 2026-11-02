@@ -7,6 +7,7 @@ import {
 } from '../src/features/auth/validation.ts';
 import { addDays, greeting, relativeDay, shortDate, todayIST } from '../src/lib/dates.ts';
 import { PROGRAMMES, yearLabel, yearOptionsFor } from '../src/features/auth/options.ts';
+import { detectLang, scrub } from '../src/features/ask/askText.ts';
 
 // validation
 assert.equal(normalizeRegNo(' 23bca 001 '), '23BCA001');
@@ -69,5 +70,13 @@ for (const p of PROGRAMMES) {
   assert.ok(p.name.length <= 60, p.name);
   assert.ok(yearOptionsFor(p.name).every((o) => o.value >= 1 && o.value <= 6), p.name);
 }
+
+// Ask Me language and scrubbing
+assert.equal(detectLang('Where is the library?'), 'en');
+assert.equal(detectLang('library kahan hai'), 'hinglish');
+assert.equal(detectLang('canteen kab khulti hai bhai'), 'hinglish');
+assert.equal(detectLang('लाइब्रेरी कहाँ है?'), 'hi');
+assert.equal(scrub('call me 98765 43210 or a.b@x.com, reg SGT/23/001  please'), 'call me [removed] or [removed] reg [removed] please');
+assert.equal(scrub('where is block c'), 'where is block c');
 
 console.log('selfcheck ok');

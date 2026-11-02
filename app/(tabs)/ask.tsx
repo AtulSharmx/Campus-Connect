@@ -1,5 +1,243 @@
-import { ComingInStage } from '@/components/ComingInStage';
+import Feather from '@expo/vector-icons/Feather';
+import * as Haptics from 'expo-haptics';
+import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
+import { useCallback, useRef, useState, type ComponentRef } from 'react';
+import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
+import Animated, { FadeInDown } from 'react-native-reanimated';
+import { SafeAreaView } from 'react-native-safe-area-context';
 
-export default function AskMeScreen() {
-  return <ComingInStage title="Ask Me" note="Ask Me arrives in stage 5." />;
+import { AppText } from '@/components/AppText';
+import { PressableScale } from '@/components/PressableScale';
+import { friendlyError, useLoader } from '@/lib/useLoader';
+import { ask, loadMostAsked, reportQuestion, type AskReply } from '@/services/askService';
+import { colors, layout, radius, space, type as typeScale } from '@/theme';
+
+type Message =
+  | { id: number; from: 'me'; text: string }
+  | { id: number; from: 'bot'; pending: true }
+  | { id: number; from: 'bot'; pending?: false; reply: AskReply; reported?: 'sending' | string }
+  | { id: number; from: 'bot'; pending?: false; error: string };
+
+export default function AskScreen() {
+  const { focus } = useLocalSearchParams<{ focus?: string }>();
+  const mostAsked = useLoader(loadMostAsked);
+  const [messages, setMessages] = useState<Message[]>([]);
+  const [draft, setDraft] = useState('');
+  const nextId = useRef(1);
+  const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
+  const input = useRef<ComponentRef<typeof TextInput>>(null);
+
+  // Opened from the Home search bar: put the cursor straight in the box.
+  useFocusEffect(
+    useCallback(() => {
+      if (focus) setTimeout(() => input.current?.focus(), 250);
+    }, [focus]),
+  );
+
+  const update = (id: number, m: Message) => setMessages((all) => all.map((x) => (x.id === id ? m : x)));
+
+  const send = async (text = draft) => {
+    const question = text.trim();
+    if (question.length < 2) return;
+    setDraft('');
+    Haptics.selectionAsync();
+    const me = nextId.current++;
+    const bot = nextId.current++;
+    setMessages((all) => [...all, { id: me, from: 'me', text: question }, { id: bot, from: 'bot', pending: true }]);
+    try {
+      update(bot, { id: bot, from: 'bot', reply: await ask(question) });
+    } catch (e) {
+      update(bot, { id: bot, from: 'bot', error: friendlyError(e) });
+    }
+  };
+
+  const report = async (m: Extract<Message, { reply: AskReply }>) => {
+    if (m.reply.kind !== 'unknown' || m.reported) return;
+    update(m.id, { ...m, reported: 'sending' });
+    try {
+      update(m.id, { ...m, reported: await reportQuestion(m.reply.question) });
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+    } catch (e) {
+      update(m.id, { ...m, reported: undefined });
+      setMessages((all) => [...all, { id: nextId.current++, from: 'bot', error: friendlyError(e) }]);
+    }
+  };
+
+  return (
+    <SafeAreaView edges={['top']} style={styles.root}>
+      <View style={styles.head}>
+        <AppText variant="largeTitle" accessibilityRole="header">Ask Me</AppText>
+        <View style={styles.headNote}>
+          <Feather name="shield" size={13} color={colors.successText} />
+          <AppText variant="caption" color={colors.textMuted}>Answers come only from checked information</AppText>
+        </View>
+      </View>
+
+      <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+        <ScrollView
+          ref={scroll}
+          style={styles.flex}
+          contentContainerStyle={styles.chat}
+          keyboardShouldPersistTaps="handled"
+          onContentSizeChange={() => scroll.current?.scrollToEnd({ animated: true })}>
+          {messages.length === 0 && (
+            <View style={styles.intro}>
+              <AppText color={colors.textMuted}>
+                Ask about campus in English, Hindi or Hinglish. For example: library kahan hai?
+              </AppText>
+              {!!mostAsked.data?.length && (
+                <>
+                  <AppText variant="heading" style={styles.mostAsked}>Most asked</AppText>
+                  <View style={styles.suggestions}>
+                    {mostAsked.data.map((q) => (
+                      <PressableScale key={q} onPress={() => send(q)} accessibilityLabel={`Ask: ${q}`} style={styles.suggestion}>
+                        <AppText variant="smallMedium" style={styles.flexShrink}>{q}</AppText>
+                        <Feather name="arrow-up-right" size={15} color={colors.blueText} />
+                      </PressableScale>
+                    ))}
+                  </View>
+                </>
+              )}
+            </View>
+          )}
+
+          {messages.map((m) => (
+            <Animated.View key={m.id} entering={FadeInDown.duration(220)} style={m.from === 'me' ? styles.rowMe : styles.rowBot}>
+              {m.from === 'me' ? (
+                <View style={[styles.bubble, styles.bubbleMe]}>
+                  <AppText color={colors.onPrimary}>{m.text}</AppText>
+                </View>
+              ) : 'pending' in m && m.pending ? (
+                <View style={[styles.bubble, styles.bubbleBot]} accessibilityLabel="Looking for an answer">
+                  <AppText color={colors.textMuted}>Looking…</AppText>
+                </View>
+              ) : 'error' in m ? (
+                <View style={[styles.bubble, styles.bubbleBot]}>
+                  <AppText color={colors.danger}>{m.error}</AppText>
+                </View>
+              ) : 'reply' in m ? (
+                <BotReply message={m} onReport={() => report(m)} />
+              ) : null}
+            </Animated.View>
+          ))}
+        </ScrollView>
+
+        <View style={styles.composerWrap}>
+          <View style={styles.composer}>
+            <TextInput
+              ref={input}
+              value={draft}
+              onChangeText={setDraft}
+              placeholder="Ask anything about campus"
+              placeholderTextColor={colors.textFaint}
+              accessibilityLabel="Your question"
+              multiline
+              maxLength={300}
+              style={styles.input}
+              onSubmitEditing={() => send()}
+              blurOnSubmit
+              returnKeyType="send"
+            />
+            <Pressable
+              onPress={() => send()}
+              disabled={draft.trim().length < 2}
+              accessibilityRole="button"
+              accessibilityLabel="Send question"
+              style={[styles.send, draft.trim().length < 2 && styles.sendOff]}>
+              <Feather name="arrow-up" size={20} color={colors.onPrimary} />
+            </Pressable>
+          </View>
+          <AppText variant="caption" color={colors.textMuted} style={styles.note}>
+            Answers come from information verified by the Campus Connect team. Questions are saved anonymously to improve answers.
+          </AppText>
+        </View>
+      </KeyboardAvoidingView>
+    </SafeAreaView>
+  );
 }
+
+function BotReply({ message, onReport }: { message: Extract<Message, { reply: AskReply }>; onReport: () => void }) {
+  const { reply, reported } = message;
+  return (
+    <View style={[styles.bubble, styles.bubbleBot]}>
+      {reply.kind === 'answer' ? (
+        <>
+          <AppText variant="smallMedium" color={colors.textMuted}>{reply.intro}</AppText>
+          <AppText>{reply.text}</AppText>
+          {reply.placeId && (
+            <Pressable
+              onPress={() => router.push({ pathname: '/place/[id]', params: { id: reply.placeId! } })}
+              accessibilityRole="link"
+              style={styles.action}>
+              <Feather name="map-pin" size={15} color={colors.blueText} />
+              <AppText variant="smallMedium" color={colors.blueText}>Show location</AppText>
+            </Pressable>
+          )}
+        </>
+      ) : (
+        <>
+          <AppText>{reply.text}</AppText>
+          {reported && reported !== 'sending' ? (
+            <AppText variant="small" color={colors.successText} style={styles.reported}>{reported}</AppText>
+          ) : (
+            <Pressable onPress={onReport} disabled={reported === 'sending'} accessibilityRole="button" style={styles.action}>
+              <Feather name="send" size={15} color={colors.blueText} />
+              <AppText variant="smallMedium" color={colors.blueText}>
+                {reported === 'sending' ? 'Sending…' : 'Tell us this question'}
+              </AppText>
+            </Pressable>
+          )}
+        </>
+      )}
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  root: { flex: 1, backgroundColor: colors.background },
+  flex: { flex: 1 },
+  flexShrink: { flexShrink: 1 },
+  head: { paddingHorizontal: layout.screenPadding, paddingTop: space.sm, paddingBottom: space.md - 4, gap: 2, borderBottomWidth: 1, borderBottomColor: colors.border },
+  headNote: { flexDirection: 'row', alignItems: 'center', gap: 5 },
+  chat: { padding: layout.screenPadding, gap: space.sm + 2, flexGrow: 1 },
+  intro: { gap: space.sm },
+  mostAsked: { marginTop: space.md },
+  suggestions: { gap: space.sm },
+  suggestion: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: space.sm,
+    minHeight: layout.minTouch,
+    paddingHorizontal: space.md - 2,
+    paddingVertical: space.sm,
+    borderRadius: radius.md,
+    backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.border,
+  },
+  rowMe: { alignItems: 'flex-end' },
+  rowBot: { alignItems: 'flex-start' },
+  bubble: { maxWidth: '86%', paddingHorizontal: space.md - 2, paddingVertical: space.sm + 2, gap: 4 },
+  bubbleMe: { backgroundColor: colors.navy, borderRadius: radius.lg, borderBottomRightRadius: 6 },
+  bubbleBot: { backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, borderRadius: radius.lg, borderBottomLeftRadius: 6 },
+  action: { flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 40, marginTop: 4, paddingTop: space.sm, borderTopWidth: 1, borderTopColor: colors.border },
+  reported: { marginTop: 4 },
+  composerWrap: { paddingHorizontal: layout.screenPadding, paddingTop: space.sm, paddingBottom: space.sm, gap: space.xs + 2, borderTopWidth: 1, borderTopColor: colors.border, backgroundColor: colors.background },
+  composer: {
+    flexDirection: 'row',
+    alignItems: 'flex-end',
+    gap: space.sm,
+    paddingLeft: space.md,
+    paddingRight: 5,
+    paddingVertical: 5,
+    borderRadius: 26,
+    backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.border,
+  },
+  input: { flex: 1, ...typeScale.body, color: colors.text, maxHeight: 110, paddingVertical: space.sm },
+  send: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.navy },
+  sendOff: { opacity: 0.35 },
+  note: { textAlign: 'center' },
+});

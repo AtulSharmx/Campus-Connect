@@ -8,7 +8,7 @@ Stack: Expo SDK 58 (React Native, TypeScript, Expo Router) + Supabase (Postgres,
 ## Setup
 
 ### 1. Supabase project
-The team's project already exists: **campus-connect** (Mumbai, `ubrabvsbvtkwktegbvhd`), with migrations 0001-0004 and the seed applied on 2 Nov 2026. The steps below are for setting up a fresh one.
+The team's project already exists: **campus-connect** (Mumbai, `ubrabvsbvtkwktegbvhd`), with migrations 0001-0005 and the seed applied on 2 Nov 2026. The steps below are for setting up a fresh one.
 
 1. Create a free project at [supabase.com](https://supabase.com).
 2. **Authentication → Sign In / Providers → Email**: keep Email enabled and turn **Confirm email OFF**.
@@ -18,7 +18,8 @@ The team's project already exists: **campus-connect** (Mumbai, `ubrabvsbvtkwkteg
    2. `supabase/migrations/0002_functions.sql`
    3. `supabase/migrations/0003_rls.sql`
    4. `supabase/migrations/0004_club_events.sql`
-   5. `supabase/seed.sql`
+   5. `supabase/migrations/0005_ask_search.sql`
+   6. `supabase/seed.sql`
 
    (With the Supabase CLI you can instead run `npx supabase link` then `npx supabase db push`, and then run `seed.sql` in the SQL Editor.)
 
@@ -72,7 +73,7 @@ creates the profile and rejects any signup whose email does not match its regist
 another student's registration number.
 
 ## Writing new migrations
-Add numbered files (`0005_...sql`). Supabase grants new tables to `anon` and `authenticated` by default, so every
+Add numbered files (`0006_...sql`). Supabase grants new tables to `anon` and `authenticated` by default, so every
 new table must `revoke all ... from anon, authenticated`, enable RLS, then grant only what is needed.
 Re-run `npm run check:sql` after every change.
 
@@ -136,6 +137,13 @@ Choices made where the brief was open, or where it needed a safer alternative.
     first. Filters: All, University, Clubs, Events (has an event date), Following.
 20. **Find a place** opens from Home (category chips) and from any "Where is this?" link. It shows published places,
     plus sample rows while the sample switch is on. Real places still need to be entered by the team.
+21. **Ask Me (no AI).** The `ask_search` database function (migration 0005) scores FAQ questions in English,
+    Hindi and Hinglish, FAQ aliases and places, using trigram similarity plus a small full-text bonus. The app counts
+    the top result as an answer only above `ASK_MATCH_THRESHOLD` in `src/lib/config.ts` (0.5; exact matches score
+    about 1.15, unrelated text under 0.2). Replies use the student's language (Devanagari = Hindi, common Hindi words
+    in Latin letters = Hinglish). "Tell us this question" scrubs phone numbers, emails and registration-number-like
+    codes on the phone and again in the database, and never stores who asked. All matching is in
+    `src/services/askService.ts`, so a smarter model can replace it later without touching the screen.
 
 ## Website (landing page)
 `website/` is a plain static site (HTML, CSS, JS, no build step) for sharing the app: what it does, install steps

@@ -153,4 +153,17 @@ await as(u2, `insert into club_suggestions (text) values ('Chess club')`);
 assert.equal((await as(u2, 'select * from club_suggestions')).length, 0);
 assert.equal((await as(u1, 'select * from club_suggestions')).length, 1);
 
+// Ask Me search (sample FAQs are visible while the sample switch is on)
+const ask = (q) => as(u2, 'select kind, title, score from ask_search($1)', [q]);
+const show = async (q) => { const r = await ask(q); console.log('  ask', JSON.stringify(q), '->', r.slice(0, 2).map((x) => `${x.title} (${x.score.toFixed(2)})`).join(' | ')); return r; };
+assert.match((await show('library kahan hai'))[0].title, /library/i);
+assert.match((await show('canteen kab khulti hai?'))[0].title, /canteen/i);
+assert.match((await show('कैंटीन का समय'))[0].title, /canteen/i);
+assert.match((await show('how do i join a club'))[0].title, /join a club/i);
+assert.match((await show('fees office'))[0].title, /admin office/i); // via alias
+const nonsense = await show('qwerty zxcvb plmok');
+assert.ok(!nonsense.length || nonsense[0].score < 0.35, 'nonsense stays under the threshold');
+assert.equal((await ask('a')).length, 0, 'one-letter queries return nothing');
+await denied(as(null, 'select * from ask_search($1)', ['library']), 'anon cannot search');
+
 console.log('ALL SQL CHECKS PASSED');

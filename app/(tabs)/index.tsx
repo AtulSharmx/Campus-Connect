@@ -47,7 +47,7 @@ export default function HomeScreen() {
         </View>
 
         <PressableScale
-          onPress={() => router.navigate('/ask')}
+          onPress={() => router.navigate({ pathname: '/ask', params: { focus: '1' } })}
           accessibilityRole="search"
           accessibilityLabel="Ask anything about campus"
           style={styles.search}>
