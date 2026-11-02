@@ -116,6 +116,28 @@ from public.clubs c
 where c.name = 'Alankar'
   and not exists (select 1 from public.announcements a where a.club_id = c.id and a.title = 'Diwali');
 
+-- Instagram pages found from the clubs' own profiles (bio names SGT University), checked 2 Nov 2026.
+-- Turing: no page found yet.
+update public.clubs c set instagram_url = v.url
+from (values
+  ('Prabhandhan', 'https://www.instagram.com/prabandhansgtu/'),
+  ('Mannthan', 'https://www.instagram.com/mannthan.sgt/'),
+  ('Antarang', 'https://www.instagram.com/antrangtheatresgt/'),
+  ('Chitradhar', 'https://www.instagram.com/chitradharsgt_/'),
+  ('Nritya Aangan', 'https://www.instagram.com/nrityaaangansgtu/'),
+  ('The Majesty', 'https://www.instagram.com/the_majesty_sgtu/'),
+  ('Pehchaan', 'https://www.instagram.com/pehchaan_sgtu/'),
+  ('Happy Club', 'https://www.instagram.com/happyclubsgt/'),
+  ('Anubhooti', 'https://www.instagram.com/anubhutisgtu/'),
+  ('Virsa', 'https://www.instagram.com/virsabhangrasgtu/'),
+  ('Film Talkies', 'https://www.instagram.com/film_talkies_sgt/'),
+  ('Artsy', 'https://www.instagram.com/artsyclubsgt/'),
+  ('Linguasphere', 'https://www.instagram.com/linguasphere_sgtu/'),
+  ('Kala Kutir', 'https://www.instagram.com/kalakutir_69/'),
+  ('Kadam', 'https://www.instagram.com/kadam.sgtuniversity/')
+) as v(name, url)
+where c.name = v.name;
+
 -- Defaults for clubs we have no form answers from yet (team decision, 2 Nov 2026).
 -- These clubs still show "From the university's club list, not yet confirmed by the club".
 update public.clubs set eligibility = 'Open to everyone' where eligibility is null;
