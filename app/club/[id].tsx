@@ -3,10 +3,11 @@ import * as Haptics from 'expo-haptics';
 import { router, useLocalSearchParams } from 'expo-router';
 import * as WebBrowser from 'expo-web-browser';
 import { useCallback, useState, type ComponentProps } from 'react';
-import { Linking, Pressable, RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
+import { Linking, RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { AppText } from '@/components/AppText';
+import { BackBar } from '@/components/BackBar';
 import { ErrorState } from '@/components/ErrorState';
 import { InlineNotice } from '@/components/InlineNotice';
 import { Monogram } from '@/components/Monogram';
@@ -16,7 +17,8 @@ import { StatusPill } from '@/components/StatusDot';
 import { NoticeRow } from '@/features/home/HomeParts';
 import { shortDate } from '@/lib/dates';
 import { friendlyError, useLoader } from '@/lib/useLoader';
-import { isSparse, loadClub, placeLine, setFollow, sourceLabel } from '@/services/clubService';
+import { isSparse, loadClub, setFollow, sourceLabel } from '@/services/clubService';
+import { placeAddress } from '@/services/placeService';
 import { colors, layout, radius, space } from '@/theme';
 
 type IconName = ComponentProps<typeof Feather>['name'];
@@ -42,14 +44,7 @@ export default function ClubScreen() {
     }
   };
 
-  const back = (
-    <View style={styles.topBar}>
-      <Pressable onPress={() => (router.canGoBack() ? router.back() : router.navigate('/clubs'))} accessibilityRole="button" accessibilityLabel="Back to clubs" hitSlop={8} style={styles.back}>
-        <Feather name="chevron-left" size={24} color={colors.blueText} />
-        <AppText variant="bodyMedium" color={colors.blueText}>Clubs</AppText>
-      </Pressable>
-    </View>
-  );
+  const back = <BackBar label="Clubs" fallback="/clubs" />;
 
   if (loading) {
     return (
@@ -93,7 +88,7 @@ export default function ClubScreen() {
     { icon: 'users', label: 'Who can join', value: club.eligibility },
     { icon: 'check-square', label: 'How selection works', value: club.selection_process },
     { icon: 'calendar', label: 'When they recruit', value: recruitText || null },
-    { icon: 'map-pin', label: 'Where to find them', value: place ? placeLine(place) : null },
+    { icon: 'map-pin', label: 'Where to find them', value: place ? placeAddress(place) || place.name : null },
   ];
   const knownFacts = facts.filter((f) => f.value);
   const people = [
@@ -141,6 +136,17 @@ export default function ClubScreen() {
           </View>
         )}
 
+        {place && (
+          <PressableScale
+            onPress={() => router.push({ pathname: '/place/[id]', params: { id: place.id } })}
+            accessibilityRole="link"
+            accessibilityLabel={`Where is ${club.name}? ${place.name}`}
+            style={styles.whereLink}>
+            <Feather name="map" size={16} color={colors.blueText} />
+            <AppText variant="smallMedium" color={colors.blueText}>Show on Find a place</AppText>
+          </PressableScale>
+        )}
+
         {!!club.what_you_do?.length && (
           <View style={styles.section}>
             <AppText variant="heading">What you will do</AppText>
@@ -186,7 +192,7 @@ export default function ClubScreen() {
           <View style={styles.section}>
             <AppText variant="heading">From {club.name}</AppText>
             <View style={styles.stack}>
-              {notices.map((n) => <NoticeRow key={n.id} notice={n} showDay onPress={() => router.navigate('/notices')} />)}
+              {notices.map((n) => <NoticeRow key={n.id} notice={n} showDay onPress={() => router.push({ pathname: '/notice/[id]', params: { id: n.id } })} />)}
             </View>
           </View>
         )}
@@ -233,8 +239,6 @@ export default function ClubScreen() {
 const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: colors.background },
   flex: { flex: 1 },
-  topBar: { height: 48, justifyContent: 'center', paddingHorizontal: space.sm },
-  back: { flexDirection: 'row', alignItems: 'center', alignSelf: 'flex-start', minHeight: layout.minTouch, paddingRight: space.sm },
   body: { paddingHorizontal: layout.screenPadding, paddingBottom: space.xl, gap: space.md },
   hero: { flexDirection: 'row', alignItems: 'center', gap: space.md, paddingTop: space.xs },
   heroText: { flex: 1, gap: 2 },
@@ -245,6 +249,7 @@ const styles = StyleSheet.create({
   factIcon: { width: 34, height: 34, borderRadius: 10, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.blueTint },
   factText: { flex: 1, gap: 1 },
   section: { gap: space.sm },
+  whereLink: { flexDirection: 'row', alignItems: 'center', gap: space.sm, minHeight: layout.minTouch, marginTop: -space.sm },
   bullet: { flexDirection: 'row', gap: space.sm + 2, alignItems: 'flex-start' },
   dot: { width: 6, height: 6, borderRadius: 3, backgroundColor: colors.blue, marginTop: 9 },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },

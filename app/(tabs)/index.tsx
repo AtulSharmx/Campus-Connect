@@ -13,19 +13,21 @@ import { ClubTile, HomeSkeleton, NoticeRow, PinnedCard } from '@/features/home/H
 import { greeting } from '@/lib/dates';
 import { useLoader, useReloadOnFocus } from '@/lib/useLoader';
 import { loadHome } from '@/services/homeService';
+import { placeIcon } from '@/services/placeService';
 import { colors, layout, radius, space } from '@/theme';
 
-// Notice and place screens arrive in stage 4; until then notice taps open the Notices tab.
 const openClubs = () => router.navigate('/clubs');
 const openClub = (id: string) => router.push({ pathname: '/club/[id]', params: { id } });
 const openNotices = () => router.navigate('/notices');
+const openNotice = (id: string) => router.push({ pathname: '/notice/[id]', params: { id } });
+const openPlaces = (category?: string) => router.push({ pathname: '/places', params: category ? { category } : {} });
 
 export default function HomeScreen() {
   const { profile } = useAuth();
   const { data, error, loading, refreshing, refresh, retry, reload } = useLoader(loadHome);
   useReloadOnFocus(reload); // e.g. after following a club
   const name = profile ? firstName(profile.full_name) : '';
-  const empty = data && !data.events.length && !data.pinned.length && !data.recruiting.length && !data.latest.length;
+  const empty = data && !data.events.length && !data.pinned.length && !data.recruiting.length && !data.latest.length && !data.placeCategories.length;
 
   return (
     <SafeAreaView edges={['top']} style={styles.root}>
@@ -62,7 +64,7 @@ export default function HomeScreen() {
               <View style={styles.section}>
                 <SectionHeader title="Today and this week" />
                 <View style={styles.stack}>
-                  {data.events.map((n) => <NoticeRow key={n.id} notice={n} showDay onPress={openNotices} />)}
+                  {data.events.map((n) => <NoticeRow key={n.id} notice={n} showDay onPress={() => openNotice(n.id)} />)}
                 </View>
               </View>
             )}
@@ -71,7 +73,7 @@ export default function HomeScreen() {
               <View style={styles.section}>
                 <SectionHeader title="Important" />
                 <View style={styles.stack}>
-                  {data.pinned.map((n) => <PinnedCard key={n.id} notice={n} onPress={openNotices} />)}
+                  {data.pinned.map((n) => <PinnedCard key={n.id} notice={n} onPress={() => openNotice(n.id)} />)}
                 </View>
               </View>
             )}
@@ -89,13 +91,25 @@ export default function HomeScreen() {
               </View>
             )}
 
-            {/* "Find a place" chips join Home in stage 4, together with the places screen they open. */}
+            {data.placeCategories.length > 0 && (
+              <View style={styles.section}>
+                <SectionHeader title="Find a place" actionLabel="All places" onAction={() => openPlaces()} />
+                <View style={styles.chips}>
+                  {data.placeCategories.map((c) => (
+                    <PressableScale key={c} onPress={() => openPlaces(c)} accessibilityLabel={`Find a place: ${c}`} style={styles.chip}>
+                      <Feather name={placeIcon(c)} size={15} color={colors.navy} />
+                      <AppText variant="smallMedium">{c}</AppText>
+                    </PressableScale>
+                  ))}
+                </View>
+              </View>
+            )}
 
             {data.latest.length > 0 && (
               <View style={styles.section}>
                 <SectionHeader title="Latest notices" actionLabel="See all" onAction={openNotices} />
                 <View style={styles.stack}>
-                  {data.latest.map((n) => <NoticeRow key={n.id} notice={n} onPress={openNotices} />)}
+                  {data.latest.map((n) => <NoticeRow key={n.id} notice={n} onPress={() => openNotice(n.id)} />)}
                 </View>
               </View>
             )}
@@ -147,6 +161,18 @@ const styles = StyleSheet.create({
   stack: { gap: space.sm + 2 },
   bleed: { marginHorizontal: -layout.screenPadding },
   tiles: { gap: space.sm + 2, paddingHorizontal: layout.screenPadding, paddingBottom: space.xs },
+  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
+  chip: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: space.sm - 2,
+    minHeight: 40,
+    paddingHorizontal: space.md - 2,
+    borderRadius: radius.pill,
+    backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.border,
+  },
   empty: {
     marginHorizontal: layout.screenPadding,
     gap: space.xs,

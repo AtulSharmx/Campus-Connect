@@ -71,5 +71,3 @@ export function sourceLabel(c: ClubPublic): { text: string; confirmed: boolean }
   return { text: 'Info coming', confirmed: false };
 }
 
-export const placeLine = (p: ClubPlace) =>
-  [p.block, p.floor, p.room && `Room ${p.room}`].filter(Boolean).join(', ') || p.name;

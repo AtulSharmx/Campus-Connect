@@ -8,6 +8,8 @@ Stack: Expo SDK 58 (React Native, TypeScript, Expo Router) + Supabase (Postgres,
 ## Setup
 
 ### 1. Supabase project
+The team's project already exists: **campus-connect** (Mumbai, `ubrabvsbvtkwktegbvhd`), with migrations 0001-0004 and the seed applied on 2 Nov 2026. The steps below are for setting up a fresh one.
+
 1. Create a free project at [supabase.com](https://supabase.com).
 2. **Authentication → Sign In / Providers → Email**: keep Email enabled and turn **Confirm email OFF**.
    Accounts use an internal address that cannot receive mail (see [Why a synthetic email](#why-a-synthetic-email)).
@@ -128,6 +130,10 @@ Choices made where the brief was open, or where it needed a safer alternative.
     the "CLUB FORM DATA" block; it is safe to run again.
 18. **Clubs list filter:** instead of a category filter (most clubs have no category yet), the list has All /
     Open now / Following, plus search. A category filter can come back once clubs have categories.
+19. **Notices order:** newest first, except that notices from clubs you follow that are less than 7 days old come
+    first. Filters: All, University, Clubs, Events (has an event date), Following.
+20. **Find a place** opens from Home (category chips) and from any "Where is this?" link. It shows published places,
+    plus sample rows while the sample switch is on. Real places still need to be entered by the team.
 
 ## Website (landing page)
 `website/` is a plain static site (HTML, CSS, JS, no build step) for sharing the app: what it does, install steps
