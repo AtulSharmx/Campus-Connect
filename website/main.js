@@ -307,25 +307,49 @@ function setupDownload() {
 const easeInOutCubic = (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
 let scrollAnim = 0;
 
+const easeOutCubic = (t) => 1 - Math.pow(1 - t, 3);
+
+// Glides past the section by a few pixels, then settles back: a soft bump on arrival.
 function glideTo(target) {
   const navH = document.getElementById('nav').offsetHeight;
-  const goal = target.id === 'top' ? 0 : Math.max(0, target.getBoundingClientRect().top + window.scrollY - navH - 8);
+  const maxY = document.documentElement.scrollHeight - window.innerHeight;
+  const goal = target.id === 'top' ? 0 : Math.min(maxY, Math.max(0, target.getBoundingClientRect().top + window.scrollY - navH - 8));
   const start = window.scrollY;
   const dist = goal - start;
   cancelAnimationFrame(scrollAnim);
   if (reduceMotion || Math.abs(dist) < 2) { window.scrollTo(0, goal); return; }
-  const dur = Math.min(1100, 450 + Math.abs(dist) * 0.22);
+
+  const dir = Math.sign(dist);
+  const over = Math.min(40, Math.abs(dist) * 0.05) * dir;
+  // Can't overshoot past the very top or bottom of the page; settle straight in there.
+  const peak = Math.min(maxY, Math.max(0, goal + over));
+  const glide = Math.min(1000, 420 + Math.abs(dist) * 0.2);
+  const settle = 380;
   const t0 = performance.now();
   const step = (t) => {
-    const p = Math.min(1, (t - t0) / dur);
-    window.scrollTo(0, start + dist * easeInOutCubic(p));
-    if (p < 1) scrollAnim = requestAnimationFrame(step);
+    const e = t - t0;
+    if (e < glide) {
+      window.scrollTo(0, start + (peak - start) * easeInOutCubic(e / glide));
+    } else {
+      const p = Math.min(1, (e - glide) / settle);
+      window.scrollTo(0, peak + (goal - peak) * easeOutCubic(p));
+      if (p === 1) { bump(target); return; }
+    }
+    scrollAnim = requestAnimationFrame(step);
   };
   scrollAnim = requestAnimationFrame(step);
   // Any wheel or touch input from the person takes over immediately.
   const stop = () => { cancelAnimationFrame(scrollAnim); window.removeEventListener('wheel', stop); window.removeEventListener('touchstart', stop); };
   window.addEventListener('wheel', stop, { passive: true, once: true });
   window.addEventListener('touchstart', stop, { passive: true, once: true });
+}
+
+function bump(section) {
+  const head = section.querySelector('h1, h2') ?? section;
+  head.classList.remove('arrive');
+  void head.offsetWidth;
+  head.classList.add('arrive');
+  head.addEventListener('animationend', () => head.classList.remove('arrive'), { once: true });
 }
 
 function setupGlide() {
@@ -380,7 +404,8 @@ function setupNav() {
 function setupQr() {
   if (!/^https?:$/.test(location.protocol) || typeof qrcode !== 'function') return;
   const qr = qrcode(0, 'H'); // high error correction leaves room for the logo
-  qr.addData(location.href.split('#')[0]);
+  // Once the APK is live, scanning downloads it directly; until then it opens this page.
+  qr.addData(APK_URL ? new URL(APK_URL, location.href).href : location.href.split('#')[0]);
   qr.make();
   const box = document.getElementById('qr');
   const doc = new DOMParser().parseFromString(qr.createSvgTag({ cellSize: 4, margin: 0, scalable: true }), 'image/svg+xml');
