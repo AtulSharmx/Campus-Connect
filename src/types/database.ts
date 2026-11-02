@@ -27,6 +27,7 @@ export type Club = {
   recruitment_status: RecruitmentStatus; recruitment_note: string | null; recruitment_last_date: string | null;
   instagram_url: string | null; register_url: string | null; place_id: string | null; show_president: boolean;
   data_label: DataLabel; data_checked_at: string | null; logo_url: string | null; is_published: boolean; created_at: string;
+  events: string[] | null;
 };
 
 export type ClubPublic = Omit<Club, 'show_president' | 'is_published' | 'created_at'> & {
@@ -70,7 +71,7 @@ export type Database = {
       app_settings: Table<{ id: boolean; show_sample_data: boolean }, { id?: boolean; show_sample_data?: boolean }>;
       places: Table<Place, Opt<Place, 'id' | 'created_at' | 'is_published' | 'is_sample' | 'block' | 'floor' | 'room' | 'directions_note' | 'opening_hours' | 'data_checked_at'>>;
       profiles: Table<Profile, Opt<Profile, 'role' | 'created_at' | 'block_place_id'>>;
-      clubs: Table<Club, Opt<Club, 'id' | 'created_at' | 'recruitment_status' | 'show_president' | 'data_label' | 'is_published'>>;
+      clubs: Table<Club, Opt<Club, 'id' | 'created_at' | 'recruitment_status' | 'show_president' | 'data_label' | 'is_published' | 'events'>>;
       club_contacts: Table<ClubContact, ClubContact>;
       club_admins: Table<ClubAdmin, ClubAdmin>;
       club_follows: Table<ClubFollow, Opt<ClubFollow, 'user_id' | 'created_at'>>;

@@ -15,7 +15,8 @@ Stack: Expo SDK 58 (React Native, TypeScript, Expo Router) + Supabase (Postgres,
    1. `supabase/migrations/0001_schema.sql`
    2. `supabase/migrations/0002_functions.sql`
    3. `supabase/migrations/0003_rls.sql`
-   4. `supabase/seed.sql`
+   4. `supabase/migrations/0004_club_events.sql`
+   5. `supabase/seed.sql`
 
    (With the Supabase CLI you can instead run `npx supabase link` then `npx supabase db push`, and then run `seed.sql` in the SQL Editor.)
 
@@ -69,7 +70,7 @@ creates the profile and rejects any signup whose email does not match its regist
 another student's registration number.
 
 ## Writing new migrations
-Add numbered files (`0004_...sql`). Supabase grants new tables to `anon` and `authenticated` by default, so every
+Add numbered files (`0005_...sql`). Supabase grants new tables to `anon` and `authenticated` by default, so every
 new table must `revoke all ... from anon, authenticated`, enable RLS, then grant only what is needed.
 Re-run `npm run check:sql` after every change.
 
@@ -119,6 +120,14 @@ Choices made where the brief was open, or where it needed a safer alternative.
 16. **Home sections hide themselves when empty.** "Taking members" lists clubs that are recruiting now or open all
     year. Notices from clubs you follow move to the top of "Latest notices". Until the club, notice and place screens
     exist (stages 3 and 4), tapping an item on Home opens the matching tab.
+17. **Club form data (25 Oct 2026)** is in `seed.sql` under "CLUB FORM DATA": six clubs confirmed by their
+    presidents, with Instagram links, recruitment timing, selection and this year's event names (new `events`
+    column, migration 0004). Not stored on purpose: phone numbers, core members, presidents' year and branch, and
+    event photos (they sit in the form owner's Google Drive; ask the clubs before using any). President names are
+    stored but hidden until a club sets `show_president`. If your database is already seeded, run 0004 and then just
+    the "CLUB FORM DATA" block; it is safe to run again.
+18. **Clubs list filter:** instead of a category filter (most clubs have no category yet), the list has All /
+    Open now / Following, plus search. A category filter can come back once clubs have categories.
 
 ## Website (landing page)
 `website/` is a plain static site (HTML, CSS, JS, no build step) for sharing the app: what it does, install steps

@@ -46,6 +46,7 @@ function RootNavigator() {
         <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.background } }}>
           <Stack.Protected guard={!!session}>
             <Stack.Screen name="(tabs)" />
+            <Stack.Screen name="club/[id]" />
           </Stack.Protected>
           <Stack.Protected guard={!session}>
             <Stack.Screen name="(auth)" />

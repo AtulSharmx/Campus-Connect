@@ -22,7 +22,26 @@ export function StatusDot({ status }: { status: RecruitmentStatus }) {
   );
 }
 
+export function StatusPill({ status }: { status: RecruitmentStatus }) {
+  const c = colors.status[status];
+  return (
+    <View style={[styles.pill, { backgroundColor: c.bg }]}>
+      <View style={[styles.dot, { backgroundColor: c.dot }]} />
+      <AppText variant="caption" color={c.fg}>{statusLabel[status]}</AppText>
+    </View>
+  );
+}
+
 const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', gap: space.xs + 2 },
   dot: { width: 7, height: 7, borderRadius: 4 },
+  pill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: space.xs + 2,
+    alignSelf: 'flex-start',
+    paddingHorizontal: space.sm + 2,
+    paddingVertical: space.xs,
+    borderRadius: 999,
+  },
 });

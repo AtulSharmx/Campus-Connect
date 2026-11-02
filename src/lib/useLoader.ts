@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useFocusEffect } from 'expo-router';
+import { useCallback, useEffect, useRef, useState } from 'react';
 
 type State<T> = { data: T | null; error: string | null; loading: boolean; refreshing: boolean };
 
@@ -16,12 +17,14 @@ export function useLoader<T>(load: () => Promise<T>) {
   const [state, setState] = useState<State<T>>({ data: null, error: null, loading: true, refreshing: false });
 
   const run = useCallback(
-    async (mode: 'initial' | 'refresh') => {
-      setState((s) => ({ ...s, error: null, loading: mode === 'initial', refreshing: mode === 'refresh' }));
+    async (mode: 'initial' | 'refresh' | 'silent') => {
+      if (mode !== 'silent') setState((s) => ({ ...s, error: null, loading: mode === 'initial', refreshing: mode === 'refresh' }));
       try {
         const data = await load();
         setState({ data, error: null, loading: false, refreshing: false });
       } catch (e) {
+        // A failed background reload keeps showing the data we already have.
+        if (mode === 'silent') return;
         setState((s) => ({ ...s, error: friendlyError(e), loading: false, refreshing: false }));
       }
     },
@@ -36,5 +39,21 @@ export function useLoader<T>(load: () => Promise<T>) {
     ...state,
     refresh: useCallback(() => run('refresh'), [run]),
     retry: useCallback(() => run('initial'), [run]),
+    /** Re-fetch without spinners, e.g. when a screen comes back into focus. */
+    reload: useCallback(() => run('silent'), [run]),
   };
+}
+
+/** Calls `reload` whenever the screen comes back into focus (not on the first visit). */
+export function useReloadOnFocus(reload: () => void) {
+  const first = useRef(true);
+  useFocusEffect(
+    useCallback(() => {
+      if (first.current) {
+        first.current = false;
+        return;
+      }
+      reload();
+    }, [reload]),
+  );
 }

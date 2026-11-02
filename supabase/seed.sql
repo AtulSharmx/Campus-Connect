@@ -27,50 +27,94 @@ insert into public.clubs (name, short_description, data_label, recruitment_statu
   ('Turing',        'Technology',                    'university_list', 'info_coming', true),
   ('Kadam',         null,                            'university_list', 'info_coming', true);
 
--- Overrides from club presidents' form answers (checked 2026-10-25).
--- Dastaan's form entry was a test, so it has no override.
+-- ---------- CLUB FORM DATA (club presidents' form answers, 25 Oct 2026) ----------
+-- Safe to run again on its own: every statement updates by club name or upserts.
+-- Not stored on purpose: phone numbers, core members, presidents' year and branch, event photos.
+-- The 00:19 Dastaan entry was a test and is ignored; the 23:40 entry is the real one.
 update public.clubs set
   time_commitment = 'About 3-4 hours a week',
   eligibility = 'Open to anyone',
   selection_process = 'Interview',
-  show_president = false,
+  instagram_url = 'https://www.instagram.com/shutterbugs_sgtu/',
   data_label = 'confirmed_by_president', data_checked_at = '2026-10-25'
 where name = 'Shutterbugs';
 
 update public.clubs set
+  category = 'Music',
   time_commitment = 'About 5-7 hours a week',
   eligibility = 'Open to anyone',
   recruitment_note = 'Recruitment usually happens at the start of the academic year.',
   selection_process = 'Interview and a task or audition',
+  instagram_url = 'https://www.instagram.com/musicitysgt/',
+  events = array['Yugam', 'Symphonious', 'Induction'],
   data_label = 'confirmed_by_president', data_checked_at = '2026-10-25'
 where name = 'Musicity';
 
 update public.clubs set
+  category = 'Music',
   time_commitment = 'About 1-2 hours a week',
   eligibility = 'Open to anyone',
   recruitment_status = 'open_all_year',
+  recruitment_note = 'Open the whole year. You can join any time.',
   selection_process = 'Anyone can join',
+  instagram_url = 'https://www.instagram.com/swarsiddhisgtu/',
+  events = array['Yugam', 'Symphonious', 'Goonj', 'EBSB', 'Musical Era'],
   data_label = 'confirmed_by_president', data_checked_at = '2026-10-25'
 where name = 'Swarsidhhi';
 
 update public.clubs set
+  category = 'Art and media',
   time_commitment = 'About 5-7 hours a week',
   eligibility = 'Open to anyone',
   recruitment_note = 'Recruitment opens after Holi and after the Diwali fest.',
   selection_process = 'Registration through a Google Form',
+  instagram_url = 'https://www.instagram.com/alankar_sgt/',
+  events = array['Diwali (30 Oct)'],
   data_label = 'confirmed_by_president', data_checked_at = '2026-10-25'
 where name = 'Alankar';
 
--- Faculty coordinators (shown only if the club sets show_president = true).
-insert into public.club_contacts (club_id, faculty_coordinator)
-select id, 'Monika Nain Deshwal' from public.clubs where name = 'Musicity';
-insert into public.club_contacts (club_id, faculty_coordinator)
-select id, 'Minerva Singh' from public.clubs where name = 'Alankar';
+update public.clubs set
+  time_commitment = 'About 3-4 hours a week',
+  eligibility = 'Open to anyone',
+  recruitment_note = 'Recruitment happens twice a year.',
+  selection_process = 'Interview',
+  instagram_url = 'https://www.instagram.com/rotaractclubofsgtuniversity/',
+  events = array['HPV vaccination drive', 'Women''s Day celebration', 'Health camps'],
+  data_label = 'confirmed_by_president', data_checked_at = '2026-10-25'
+where name = 'Rotaract';
+
+update public.clubs set
+  category = 'Literary and speaking',
+  time_commitment = 'About 3-4 hours a week',
+  eligibility = 'Open to anyone',
+  recruitment_note = 'Recruitment happens 2-3 times a year.',
+  selection_process = 'Google Form registration, then an interview',
+  instagram_url = 'https://www.instagram.com/dastaansgtu/',
+  events = array['Chai aur Shayari', 'Izhaar', 'Mehfil'],
+  data_label = 'confirmed_by_president', data_checked_at = '2026-10-25'
+where name = 'Dastaan';
+
+-- President and faculty names. Students see them only if a club sets show_president = true.
+insert into public.club_contacts (club_id, president_name, faculty_coordinator)
+select c.id, v.president, v.faculty
+from (values
+  ('Shutterbugs', 'Shubham', null),
+  ('Musicity', 'Kashish Dalal', 'Monika Nain Deshwal'),
+  ('Swarsidhhi', 'Sourabh Sharma', null),
+  ('Alankar', 'Mahesh Kumar', 'Minerva Singh'),
+  ('Rotaract', 'Apurva Yadav', 'Monika Deshwal'),
+  ('Dastaan', 'Nikita Bali', null)
+) as v(club, president, faculty)
+join public.clubs c on c.name = v.club
+on conflict (club_id) do update
+  set president_name = excluded.president_name, faculty_coordinator = excluded.faculty_coordinator;
 
 -- Alankar's Diwali event (from the president's form).
 insert into public.announcements (scope, club_id, title, body, event_date, status)
-select 'club', id, 'Diwali', 'Diwali event by Alankar. More details coming.', '2026-10-30', 'approved'
-from public.clubs where name = 'Alankar';
+select 'club', c.id, 'Diwali', 'Diwali event by Alankar. More details coming.', '2026-10-30', 'approved'
+from public.clubs c
+where c.name = 'Alankar'
+  and not exists (select 1 from public.announcements a where a.club_id = c.id and a.title = 'Diwali');
 
 -- ---------- SAMPLE DATA (is_sample = true, is_published = false) ----------
 insert into public.places (name, category, block, floor, room, directions_note, is_sample) values

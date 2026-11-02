@@ -11,17 +11,19 @@ import { useAuth } from '@/features/auth/AuthProvider';
 import { firstName } from '@/features/auth/validation';
 import { ClubTile, HomeSkeleton, NoticeRow, PinnedCard } from '@/features/home/HomeParts';
 import { greeting } from '@/lib/dates';
-import { useLoader } from '@/lib/useLoader';
+import { useLoader, useReloadOnFocus } from '@/lib/useLoader';
 import { loadHome } from '@/services/homeService';
 import { colors, layout, radius, space } from '@/theme';
 
-// Detail screens arrive in stages 3 and 4; until then taps open the matching tab.
+// Notice and place screens arrive in stage 4; until then notice taps open the Notices tab.
 const openClubs = () => router.navigate('/clubs');
+const openClub = (id: string) => router.push({ pathname: '/club/[id]', params: { id } });
 const openNotices = () => router.navigate('/notices');
 
 export default function HomeScreen() {
   const { profile } = useAuth();
-  const { data, error, loading, refreshing, refresh, retry } = useLoader(loadHome);
+  const { data, error, loading, refreshing, refresh, retry, reload } = useLoader(loadHome);
+  useReloadOnFocus(reload); // e.g. after following a club
   const name = profile ? firstName(profile.full_name) : '';
   const empty = data && !data.events.length && !data.pinned.length && !data.recruiting.length && !data.latest.length;
 
@@ -82,7 +84,7 @@ export default function HomeScreen() {
                   showsHorizontalScrollIndicator={false}
                   style={styles.bleed}
                   contentContainerStyle={styles.tiles}>
-                  {data.recruiting.map((c) => <ClubTile key={c.id} club={c} onPress={openClubs} />)}
+                  {data.recruiting.map((c) => <ClubTile key={c.id} club={c} onPress={() => openClub(c.id)} />)}
                 </ScrollView>
               </View>
             )}

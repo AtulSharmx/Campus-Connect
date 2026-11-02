@@ -1,8 +1,9 @@
 import { addDays, todayIST } from '@/lib/dates';
+import { unwrap } from '@/lib/db';
 import { supabase } from '@/lib/supabase';
 import type { Announcement, ClubPublic } from '@/types/database';
 
-const NOTICE_FIELDS = 'id, scope, club_id, title, body, image_url, place_id, event_date, is_pinned, created_at';
+export const NOTICE_FIELDS = 'id, scope, club_id, title, body, image_url, place_id, event_date, is_pinned, created_at';
 
 export type NoticeItem = Pick<
   Announcement,
@@ -18,11 +19,6 @@ export type HomeData = {
 
 const LIMITS = { events: 4, pinned: 2, recruiting: 6, latest: 3 } as const;
 const OPEN_FOR_JOINING = ['recruiting_now', 'open_all_year'] as const;
-
-function unwrap<T>(res: { data: T | null; error: { message: string } | null }): T {
-  if (res.error) throw new Error(res.error.message);
-  return res.data as T;
-}
 
 export async function loadHome(): Promise<HomeData> {
   const today = todayIST();

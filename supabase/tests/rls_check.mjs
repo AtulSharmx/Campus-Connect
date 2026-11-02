@@ -70,6 +70,16 @@ assert.equal(r.length, 22);
 const musicity = r.find((c) => c.name === 'Musicity');
 assert.equal(musicity.faculty_coordinator, null, 'faculty hidden when show_president = false');
 assert.equal(r.find((c) => c.name === 'Swarsidhhi').recruitment_status, 'open_all_year');
+assert.ok(r.every((c) => c.president_name === null), 'president names hidden while show_president = false');
+const form = await as(u1, `select name, data_label, events, instagram_url from clubs_public where data_label = 'confirmed_by_president' order by name`);
+assert.deepEqual(form.map((c) => c.name), ['Alankar', 'Dastaan', 'Musicity', 'Rotaract', 'Shutterbugs', 'Swarsidhhi']);
+assert.deepEqual(form.find((c) => c.name === 'Dastaan').events, ['Chai aur Shayari', 'Izhaar', 'Mehfil']);
+assert.ok(form.every((c) => c.instagram_url.startsWith('https://www.instagram.com/')));
+// The club form block can be re-run without duplicating anything.
+const seed = fs.readFileSync(`${ROOT}/seed.sql`, 'utf8');
+await db.exec(seed.slice(seed.indexOf('-- ---------- CLUB FORM DATA'), seed.indexOf('-- ---------- SAMPLE DATA')));
+assert.equal((await db.query('select count(*)::int n from club_contacts')).rows[0].n, 6);
+assert.equal((await db.query("select count(*)::int n from announcements where title = 'Diwali'")).rows[0].n, 1);
 
 await db.exec(`update clubs set recruitment_last_date = current_date - 2 where name = 'Swarsidhhi'`);
 r = await as(u1, `select recruitment_status from clubs_public where name = 'Swarsidhhi'`);
