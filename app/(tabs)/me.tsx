@@ -8,7 +8,7 @@ import { InlineNotice } from '@/components/InlineNotice';
 import { Screen } from '@/components/Screen';
 import { TextField } from '@/components/TextField';
 import { useAuth } from '@/features/auth/AuthProvider';
-import { yearOptions } from '@/features/auth/options';
+import { yearLabel } from '@/features/auth/options';
 import { passwordStrength, strengthHint, validatePassword } from '@/features/auth/validation';
 import { AuthError, changePassword, signOut } from '@/services/authService';
 import { colors, radius, space } from '@/theme';
@@ -27,7 +27,7 @@ export default function MeScreen() {
         <View style={styles.card}>
           <AppText variant="heading">{profile.full_name}</AppText>
           <AppText color={colors.textMuted}>
-            {profile.course} · {yearOptions.find((y) => y.value === profile.year)?.label}
+            {profile.course}, {yearLabel(profile.course, profile.year)}
           </AppText>
           {profile.role !== 'student' && <AppText variant="smallMedium">{roleLabel[profile.role]}</AppText>}
           <AppText variant="caption" color={colors.textFaint}>Details provided by you.</AppText>
@@ -89,7 +89,7 @@ function ChangePassword({ onDone }: { onDone: () => void }) {
       {!!error && <InlineNotice tone="error" text={error} />}
       <TextField label="New password" value={pw} onChangeText={setPw} secret autoComplete="new-password"
         hint={pw ? strengthHint[passwordStrength(pw)] : 'Use at least 8 characters.'} />
-      <TextField label="Confirm new password" value={confirm} onChangeText={setConfirm} secret autoComplete="new-password" />
+      <TextField label="Confirm new password" value={confirm} onChangeText={setConfirm} secret noPaste autoComplete="off" />
       <Button label="Save new password" onPress={save} loading={busy} />
       <Button variant="ghost" label="Cancel" onPress={onDone} />
     </View>

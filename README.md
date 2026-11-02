@@ -105,8 +105,10 @@ Choices made where the brief was open, or where it needed a safer alternative.
    it would take priority over `/app`.
 10. **Icons:** Feather from `@expo/vector-icons`, as you asked. Expo now says this package "will be deprecated". It still
     works in Expo Go. Moving to `@react-native-vector-icons` later is a small change.
-11. **Course list** comes from the programme names on the SGT website menu and lives only in
-    `src/features/auth/options.ts`. Year is 1st to 6th.
+11. **Course and year** come from SGT's "List of programmes" page and live only in
+    `src/features/auth/options.ts`. The Year list depends on the course (BCA up to 4th year, LLB 3, BA LLB 5,
+    MBBS 1st-Final year plus Internship, BAMS Professional years). Durations confirmed on SGT pages: B.Tech, BCA,
+    BBA, MBBS, B.Pharm; the rest use the standard Indian duration and are easy to correct in that file.
 12. **Seed choices:** Musicity and Alankar keep `info_coming` status with their recruitment note, because the app does
     not guess whether recruitment is open. No Shutterbugs president name was given, so none is stored. Alankar's Diwali
     event is dated 30 October 2026. Faculty coordinators are shown only when `show_president` is true, as the brief

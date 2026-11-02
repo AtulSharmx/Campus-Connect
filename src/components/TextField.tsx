@@ -10,11 +10,25 @@ type Props = TextInputProps & {
   error?: string;
   hint?: string;
   secret?: boolean;
+  /** Blocks pasting (used for "confirm password", so it has to be typed again). */
+  noPaste?: boolean;
 };
 
-export function TextField({ label, error, hint, secret, style, ...rest }: Props) {
+export function TextField({ label, error, hint, secret, noPaste, style, ...rest }: Props) {
   const [hidden, setHidden] = useState(true);
   const [focused, setFocused] = useState(false);
+  const [pasteBlocked, setPasteBlocked] = useState(false);
+
+  // A paste (or keyboard clipboard suggestion) adds several characters in one change; typing adds one.
+  const onChangeText = (text: string) => {
+    if (noPaste && text.length - (rest.value?.length ?? 0) > 1) {
+      setPasteBlocked(true);
+      return;
+    }
+    setPasteBlocked(false);
+    rest.onChangeText?.(text);
+  };
+  const message = error ?? (pasteBlocked ? 'Please type it again. Pasting is turned off here.' : undefined);
 
   return (
     <View style={styles.wrap}>
@@ -23,10 +37,12 @@ export function TextField({ label, error, hint, secret, style, ...rest }: Props)
         style={[
           styles.box,
           focused && styles.boxFocused,
-          !!error && styles.boxError,
+          !!message && styles.boxError,
         ]}>
         <TextInput
           {...rest}
+          onChangeText={onChangeText}
+          contextMenuHidden={noPaste || rest.contextMenuHidden}
           accessibilityLabel={label}
           secureTextEntry={secret && hidden}
           placeholderTextColor={colors.textFaint}
@@ -45,8 +61,8 @@ export function TextField({ label, error, hint, secret, style, ...rest }: Props)
           </Pressable>
         )}
       </View>
-      {error ? (
-        <AppText variant="small" color={colors.danger} accessibilityLiveRegion="polite">{error}</AppText>
+      {message ? (
+        <AppText variant="small" color={colors.danger} accessibilityLiveRegion="polite">{message}</AppText>
       ) : hint ? (
         <AppText variant="small" color={colors.textMuted}>{hint}</AppText>
       ) : null}

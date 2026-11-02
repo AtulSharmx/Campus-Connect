@@ -6,6 +6,7 @@ import {
   maskPhone, normalizePhone, normalizeRegNo, passwordStrength, regNoToEmail, validatePhone, validateRegNo,
 } from '../src/features/auth/validation.ts';
 import { addDays, greeting, relativeDay, shortDate, todayIST } from '../src/lib/dates.ts';
+import { PROGRAMMES, yearLabel, yearOptionsFor } from '../src/features/auth/options.ts';
 
 // validation
 assert.equal(normalizeRegNo(' 23bca 001 '), '23BCA001');
@@ -55,5 +56,18 @@ assert.equal(relativeDay('2026-11-03', '2026-11-02'), 'Tomorrow');
 assert.equal(relativeDay('2026-11-07', '2026-11-02'), 'Sat, 7 Nov');
 assert.equal(greeting(new Date('2026-11-02T03:00:00Z')), 'Good morning'); // 8:30 am IST
 assert.equal(greeting(new Date('2026-11-02T14:00:00Z')), 'Good evening'); // 7:30 pm IST
+
+// course-aware years
+assert.deepEqual(yearOptionsFor(null), []);
+assert.equal(yearOptionsFor('BCA').length, 4);
+assert.equal(yearOptionsFor('LLB (Hons.)').length, 3);
+assert.deepEqual(yearOptionsFor('MBBS').map((o) => o.label), ['1st year', '2nd year', '3rd year', 'Final year', 'Internship']);
+assert.equal(yearLabel('BAMS', 2), '2nd Professional');
+assert.equal(yearLabel('Unknown course', 3), '3rd year');
+// Every option must fit the database: year 1..6, course name up to 60 characters.
+for (const p of PROGRAMMES) {
+  assert.ok(p.name.length <= 60, p.name);
+  assert.ok(yearOptionsFor(p.name).every((o) => o.value >= 1 && o.value <= 6), p.name);
+}
 
 console.log('selfcheck ok');

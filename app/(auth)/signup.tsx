@@ -7,7 +7,7 @@ import { InlineNotice } from '@/components/InlineNotice';
 import { Screen } from '@/components/Screen';
 import { SelectField, type Option } from '@/components/SelectField';
 import { TextField } from '@/components/TextField';
-import { courseOptions, yearOptions } from '@/features/auth/options';
+import { courseOptions, yearOptionsFor } from '@/features/auth/options';
 import {
   normalizePhone, normalizeRegNo, passwordStrength, strengthHint,
   validateName, validatePassword, validatePhone, validateRegNo,
@@ -69,8 +69,27 @@ export default function SignupScreen() {
         error={errors.regNo}
         hint="You will use this to log in. Other students never see it."
       />
-      <SelectField label="Course" value={course} options={courseOptions} onChange={setCourse} error={errors.course} />
-      <SelectField label="Year" value={year} options={yearOptions} onChange={setYear} error={errors.year} />
+      <SelectField
+        label="Course"
+        value={course}
+        options={courseOptions}
+        onChange={(c) => {
+          setCourse(c);
+          // Keep the year only if it still exists for the new course (e.g. 5th year is not valid for BCA).
+          if (!yearOptionsFor(c).some((o) => o.value === year)) setYear(null);
+        }}
+        placeholder="Choose your course"
+        error={errors.course}
+      />
+      <SelectField
+        label="Year"
+        value={year}
+        options={yearOptionsFor(course)}
+        onChange={setYear}
+        placeholder="Choose your year"
+        disabledText={course ? undefined : 'Choose your course first'}
+        error={errors.year}
+      />
       {blocks.length > 0 && (
         <SelectField label="Block or building" value={block} options={blocks} onChange={setBlock} optional placeholder="Skip for now" />
       )}
@@ -93,7 +112,7 @@ export default function SignupScreen() {
         error={errors.password}
         hint={strength}
       />
-      <TextField label="Confirm password" value={confirm} onChangeText={setConfirm} secret autoComplete="new-password" error={errors.confirm} />
+      <TextField label="Confirm password" value={confirm} onChangeText={setConfirm} secret noPaste autoComplete="off" error={errors.confirm} />
 
       <InlineNotice text="Campus Connect is a student project, not an official university system." />
       <Button label="Continue" onPress={next} />
