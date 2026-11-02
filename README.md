@@ -120,5 +120,4 @@ and the APK download. Preview it locally with `npx http-server website -p 5500` 
 Host it free on Netlify, Vercel or GitHub Pages by publishing the `website` folder.
 
 When the APK is ready, copy it into `website/` and set `APK_URL` at the top of `website/main.js`
-(for example `const APK_URL = 'campus-connect.apk';`). Until then, the Download buttons show a short
-"coming soon" message instead of downloading anything. Club notes on the page mirror `supabase/seed.sql`.
+(for example `const APK_URL = 'campus-connect.apk';`). Until then, the main Download button does nothing and the hero button scrolls to "Get the app". Club notes on the page mirror `supabase/seed.sql`.

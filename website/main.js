@@ -288,23 +288,92 @@ function setupPhone() {
 }
 
 /* ---------------- download ---------------- */
+// With APK_URL set, every Download button downloads the APK.
+// Without it, the hero button just glides to "Get the app" and the main button does nothing yet.
 function setupDownload() {
   document.querySelectorAll('[data-download]').forEach((btn) => {
     if (APK_URL) {
       btn.href = APK_URL;
       btn.setAttribute('download', 'campus-connect.apk');
       btn.setAttribute('type', 'application/vnd.android.package-archive');
-      return;
+      btn.dataset.noScroll = '';
+    } else if (btn.dataset.download === 'file') {
+      btn.addEventListener('click', (e) => e.preventDefault());
     }
-    btn.addEventListener('click', (e) => {
-      e.preventDefault();
-      const scope = btn.closest('.hero-copy, .get-card');
-      const status = (scope ?? document.querySelector('.get-card')).querySelector('.download-status');
-      status.textContent = 'The Android app is in its final round of testing. The download will be available right here in a few days.';
-      status.hidden = false;
-      if (!scope) document.getElementById('install').scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth' });
-    });
   });
+}
+
+/* ---------------- smooth section scrolling ---------------- */
+const easeInOutCubic = (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
+let scrollAnim = 0;
+
+function glideTo(target) {
+  const navH = document.getElementById('nav').offsetHeight;
+  const goal = target.id === 'top' ? 0 : Math.max(0, target.getBoundingClientRect().top + window.scrollY - navH - 8);
+  const start = window.scrollY;
+  const dist = goal - start;
+  cancelAnimationFrame(scrollAnim);
+  if (reduceMotion || Math.abs(dist) < 2) { window.scrollTo(0, goal); return; }
+  const dur = Math.min(1100, 450 + Math.abs(dist) * 0.22);
+  const t0 = performance.now();
+  const step = (t) => {
+    const p = Math.min(1, (t - t0) / dur);
+    window.scrollTo(0, start + dist * easeInOutCubic(p));
+    if (p < 1) scrollAnim = requestAnimationFrame(step);
+  };
+  scrollAnim = requestAnimationFrame(step);
+  // Any wheel or touch input from the person takes over immediately.
+  const stop = () => { cancelAnimationFrame(scrollAnim); window.removeEventListener('wheel', stop); window.removeEventListener('touchstart', stop); };
+  window.addEventListener('wheel', stop, { passive: true, once: true });
+  window.addEventListener('touchstart', stop, { passive: true, once: true });
+}
+
+function setupGlide() {
+  document.addEventListener('click', (e) => {
+    const a = e.target.closest('a[href^="#"]');
+    if (!a || 'noScroll' in a.dataset || e.defaultPrevented) return;
+    const target = document.getElementById(a.getAttribute('href').slice(1));
+    if (!target) return;
+    e.preventDefault();
+    glideTo(target);
+    history.replaceState(null, '', a.getAttribute('href'));
+  });
+}
+
+/* ---------------- nav: scrolled border + gliding pill ---------------- */
+function setupNav() {
+  const nav = document.getElementById('nav');
+  const pill = nav.querySelector('.nav-pill');
+  const links = [...nav.querySelectorAll('.nav-links a')];
+  const sections = links.map((l) => document.getElementById(l.getAttribute('href').slice(1)));
+  let current = null;
+
+  const moveTo = (link) => {
+    if (!link) { pill.style.opacity = '0'; return; }
+    pill.style.opacity = '1';
+    pill.style.width = `${link.offsetWidth}px`;
+    pill.style.transform = `translateX(${link.offsetLeft}px)`;
+  };
+  const onScroll = () => {
+    nav.classList.toggle('scrolled', window.scrollY > 8);
+    const line = nav.offsetHeight + window.innerHeight * 0.3;
+    let active = null;
+    sections.forEach((s, i) => { if (s && s.getBoundingClientRect().top <= line) active = links[i]; });
+    if (window.scrollY < 40) active = null;
+    if (active !== current) {
+      links.forEach((l) => l.classList.toggle('active', l === active));
+      current = active;
+      moveTo(active);
+    }
+  };
+  links.forEach((l) => {
+    l.addEventListener('mouseenter', () => moveTo(l));
+    l.addEventListener('focus', () => moveTo(l));
+  });
+  nav.querySelector('.nav-links').addEventListener('mouseleave', () => moveTo(current));
+  onScroll();
+  window.addEventListener('scroll', onScroll, { passive: true });
+  window.addEventListener('resize', () => moveTo(current));
 }
 
 /* ---------------- QR (desktop only, needs a real web address) ---------------- */
@@ -325,15 +394,10 @@ function setupQr() {
   document.getElementById('qr-wrap').hidden = false;
 }
 
-function setupNav() {
-  const nav = document.getElementById('nav');
-  const onScroll = () => nav.classList.toggle('scrolled', window.scrollY > 8);
-  onScroll();
-  window.addEventListener('scroll', onScroll, { passive: true });
-}
 
 buildBoard();
 setupPhone();
 setupDownload();
+setupGlide();
 setupNav();
 window.addEventListener('load', setupQr);

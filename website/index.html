@@ -44,16 +44,18 @@
     <span><b>Campus</b> Connect</span>
   </a>
   <nav class="nav-links" aria-label="Sections">
+    <span class="nav-pill" aria-hidden="true"></span>
+    <a href="#clubs">Clubs</a>
     <a href="#features">Features</a>
-    <a href="#install">How to install</a>
+    <a href="#about">About</a>
   </nav>
-  <a class="btn btn-nav" href="#install" data-download>Get the app</a>
+  <a class="btn btn-nav" href="#get-the-app">Get the app</a>
 </header>
 
 <main id="top">
 
   <!-- ================= HERO ================= -->
-  <section class="hero">
+  <section class="hero" id="clubs">
     <div class="hero-copy">
       <h1><span class="line">Find your club.</span> <span class="line">Catch every notice.</span></h1>
       <p class="hero-sub">
@@ -61,12 +63,11 @@
         Instagram pages and WhatsApp groups into one app you can actually search.
       </p>
       <div class="hero-actions">
-        <a class="btn btn-primary" href="#install" data-download>
+        <a class="btn btn-primary" href="#get-the-app" data-download>
           <svg class="icon" aria-hidden="true"><use href="#i-download"/></svg>Download for Android
         </a>
         <a class="btn btn-ghost" href="#features">Take a look inside</a>
       </div>
-      <p class="download-status" role="status" aria-live="polite" hidden></p>
       <p class="hero-meta">Free, no ads. Built by SGT students.</p>
     </div>
 
@@ -260,7 +261,7 @@
   </section>
 
   <!-- ================= PRINCIPLES ================= -->
-  <section class="principles" aria-labelledby="principles-title">
+  <section class="principles" id="about" aria-labelledby="principles-title">
     <h2 id="principles-title">Made by students who were tired of asking around.</h2>
     <div class="principles-grid">
       <article>
@@ -282,36 +283,29 @@
     </div>
   </section>
 
-  <!-- ================= INSTALL ================= -->
-  <section class="install" id="install" aria-labelledby="install-title">
-    <div class="install-copy">
-      <h2 id="install-title">Get Campus Connect</h2>
-      <p class="section-sub">It isn't on the Play Store yet, so you install it straight from here. It takes about a minute.</p>
-      <ol class="steps">
-        <li><b>Download the app</b><span>Tap Download on your Android phone. The file saves to your Downloads.</span></li>
-        <li><b>Allow the install</b><span>Android asks before installing apps from outside the Play Store. Allow it for your browser, then tap Install.</span></li>
-        <li><b>Sign up</b><span>Open Campus Connect and create your account with your registration number.</span></li>
-      </ol>
-    </div>
+  <!-- ================= GET THE APP ================= -->
+  <section class="get" id="get-the-app" aria-labelledby="get-title">
+    <div class="get-panel">
+      <div class="get-copy">
+        <span class="app-icon"><img src="logo-mark.png" alt="" width="36" height="43"></span>
+        <h2 id="get-title">Get Campus Connect</h2>
+        <p class="get-sub">Free for every SGT student, with no ads. Set up takes less than a minute.</p>
+        <a class="btn btn-light" href="#get-the-app" data-download="file">
+          <svg class="icon" aria-hidden="true"><use href="#i-download"/></svg>Download for Android
+        </a>
+        <details class="help">
+          <summary>First time installing an app from a website?</summary>
+          <p>Android will ask for permission because the app isn't from the Play Store. Allow it for your browser,
+            tap Install, then open Campus Connect and sign up with your registration number. The app is for Android
+            phones; an iPhone version isn't available yet.</p>
+        </details>
+      </div>
 
-    <aside class="get-card" aria-label="Download">
-      <div class="get-card-head">
-        <span class="app-icon"><img src="logo-mark.png" alt="" width="34" height="41"></span>
-        <div>
-          <b>Campus Connect</b>
-          <span>For Android, free</span>
-        </div>
-      </div>
-      <div class="qr-wrap" id="qr-wrap" hidden>
+      <figure class="get-qr" id="qr-wrap" hidden>
         <div class="qr" id="qr" role="img" aria-label="QR code that opens this page on your phone"></div>
-        <p>Scan with your phone's camera to open this page there.</p>
-      </div>
-      <a class="btn btn-primary btn-block" href="#install" data-download>
-        <svg class="icon" aria-hidden="true"><use href="#i-download"/></svg>Download for Android
-      </a>
-      <p class="download-status" role="status" aria-live="polite" hidden></p>
-      <p class="get-card-fine">Android only for now. iPhone support isn't ready yet.</p>
-    </aside>
+        <figcaption>Scan with your phone's camera</figcaption>
+      </figure>
+    </div>
   </section>
 </main>
 
