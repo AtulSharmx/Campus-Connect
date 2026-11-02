@@ -15,6 +15,10 @@ await db.exec(`
   create schema extensions;
   create schema auth;
   create table auth.users (id uuid primary key default gen_random_uuid(), email text unique, raw_user_meta_data jsonb);
+  create schema storage;
+  create table storage.buckets (id text primary key, name text, public boolean, file_size_limit bigint, allowed_mime_types text[]);
+  create table storage.objects (id uuid primary key default gen_random_uuid(), bucket_id text, name text, owner uuid);
+  alter table storage.objects enable row level security;
   create function auth.uid() returns uuid language sql stable as $$ select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid $$;
   grant usage on schema public, auth, extensions to anon, authenticated;
   grant execute on function auth.uid() to anon, authenticated;
@@ -136,7 +140,17 @@ assert.deepEqual(r.map((x) => x.title), ['Diwali', 'Workshop'], 'club head sees 
 assert.equal((await as(u1, `select count(*)::int as n from announcements where status = 'pending'`))[0].n, 1);
 assert.equal((await as(u1, 'select count(*)::int n from announcements'))[0].n, 2);
 
-await as(u2, `insert into club_edits (club_id, changes) values ($1, '{"time_commitment":"About 4 hours"}')`, [alankar]);
+await as(u2, `insert into club_edits (club_id, changes) values ($1, '{"time_commitment":"About 4 hours","register_url":"https://forms.gle/x","what_you_do":["Paint", ""],"data_label":"info_coming"}')`, [alankar]);
+const editId = (await db.query('select id from club_edits')).rows[0].id;
+await denied(as(u2, 'select admin_apply_club_edit($1)', [editId]), 'club head cannot approve own edit');
+await as(u1, 'select admin_apply_club_edit($1)', [editId]);
+const applied = (await db.query('select time_commitment, register_url, what_you_do, data_label, eligibility from clubs where id = $1', [alankar])).rows[0];
+assert.equal(applied.time_commitment, 'About 4 hours');
+assert.equal(applied.register_url, 'https://forms.gle/x');
+assert.deepEqual(applied.what_you_do, ['Paint'], 'blank points dropped');
+assert.equal(applied.data_label, 'confirmed_by_president', 'cannot set its own label');
+assert.equal(applied.eligibility, 'Open to anyone', 'fields not in the edit stay');
+await denied(as(u1, 'select admin_apply_club_edit($1)', [editId]), 'an edit is applied only once');
 await denied(as(u2, `insert into club_edits (club_id, changes) values ($1, '{}')`, [turing]), 'club edit: other club');
 await denied(as(u2, `update clubs set eligibility = 'x' where id = $1`, [alankar]).then((rows) => { throw new Error('should be no-op'); }).catch(async (e) => {
   // RLS on update silently matches 0 rows; verify nothing changed.

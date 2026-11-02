@@ -94,6 +94,7 @@ export type Database = {
       admin_set_role: { Args: { p_user: string; p_role: UserRole }; Returns: undefined };
       admin_link_club_head: { Args: { p_club: string; p_reg_no: string }; Returns: string };
       report_unanswered: { Args: { p_text: string }; Returns: undefined };
+      admin_apply_club_edit: { Args: { p_edit: string }; Returns: undefined };
       ask_search: {
         Args: { p_query: string };
         Returns: { kind: 'faq' | 'place'; id: string; score: number; title: string; answer: string | null; place_id: string | null }[];
