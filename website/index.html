@@ -2,227 +2,325 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Campus Connect: clubs, notices and places at SGT University</title>
-  <meta name="description" content="Clubs, notices, campus places and quick answers for SGT University students, in one Android app. A student project.">
-  <meta name="theme-color" content="#F4F6F8">
+  <meta name="description" content="Find your club and catch every notice at SGT University. Clubs, notices, campus places and quick answers in one Android app, made by students.">
+  <meta name="theme-color" content="#F5F7FA">
   <meta property="og:title" content="Campus Connect">
   <meta property="og:description" content="Clubs, notices, campus places and quick answers for SGT University students, in one Android app.">
-  <link rel="icon" href="favicon.png">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Condensed:wght@600;700&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+  <meta property="og:image" content="apple-touch-icon.png">
+  <link rel="icon" type="image/png" href="favicon.png">
+  <link rel="apple-touch-icon" href="apple-touch-icon.png">
+  <link rel="preconnect" href="https://api.fontshare.com" crossorigin>
+  <link rel="stylesheet" href="https://api.fontshare.com/v2/css?f[]=general-sans@400,500,600,700&display=swap">
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>
 
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
-  <symbol id="i-home" viewBox="0 0 24 24"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></symbol>
+  <symbol id="i-home" viewBox="0 0 24 24"><path d="M3 9.5 12 3l9 6.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></symbol>
   <symbol id="i-users" viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></symbol>
   <symbol id="i-bell" viewBox="0 0 24 24"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></symbol>
   <symbol id="i-chat" viewBox="0 0 24 24"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></symbol>
   <symbol id="i-user" viewBox="0 0 24 24"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></symbol>
-  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></symbol>
-  <symbol id="i-pin" viewBox="0 0 24 24"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7.5"/><line x1="21" y1="21" x2="16.4" y2="16.4"/></symbol>
+  <symbol id="i-pin" viewBox="0 0 24 24"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0z"/><circle cx="12" cy="10" r="3"/></symbol>
   <symbol id="i-download" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></symbol>
   <symbol id="i-check" viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></symbol>
+  <symbol id="i-back" viewBox="0 0 24 24"><polyline points="15 18 9 12 15 6"/></symbol>
+  <symbol id="i-send" viewBox="0 0 24 24"><line x1="12" y1="19" x2="12" y2="5"/><polyline points="5 12 12 5 19 12"/></symbol>
+  <symbol id="i-book" viewBox="0 0 24 24"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></symbol>
+  <symbol id="i-briefcase" viewBox="0 0 24 24"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/></symbol>
+  <symbol id="i-coffee" viewBox="0 0 24 24"><path d="M18 8h1a4 4 0 0 1 0 8h-1"/><path d="M2 8h16v9a4 4 0 0 1-4 4H6a4 4 0 0 1-4-4V8z"/><line x1="6" y1="1" x2="6" y2="4"/><line x1="10" y1="1" x2="10" y2="4"/><line x1="14" y1="1" x2="14" y2="4"/></symbol>
+  <symbol id="i-bed" viewBox="0 0 24 24"><path d="M2 20V8"/><path d="M2 16h20v4"/><path d="M22 16v-4a3 3 0 0 0-3-3h-8v7"/><circle cx="6.5" cy="12" r="2"/></symbol>
+  <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15 14"/></symbol>
+  <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></symbol>
 </svg>
 
-<header class="nav">
-  <a class="wordmark" href="#top" aria-label="Campus Connect, back to top">
-    <span class="wordmark-dot" aria-hidden="true"></span>Campus Connect
+<header class="nav" id="nav">
+  <a class="brand" href="#top" aria-label="Campus Connect home">
+    <img src="logo-mark.png" alt="" width="28" height="34">
+    <span><b>Campus</b> Connect</span>
   </a>
-  <nav class="nav-links" aria-label="Page sections">
-    <a href="#inside">What's inside</a>
-    <a href="#install">Install</a>
+  <nav class="nav-links" aria-label="Sections">
+    <a href="#features">Features</a>
+    <a href="#install">How to install</a>
   </nav>
-  <a class="btn btn-small" href="#install" data-download>Download</a>
+  <a class="btn btn-nav" href="#install" data-download>Get the app</a>
 </header>
 
 <main id="top">
 
+  <!-- ================= HERO ================= -->
   <section class="hero">
     <div class="hero-copy">
-      <h1>SGT's clubs, notices and places. In one app.</h1>
+      <h1><span class="line">Find your club.</span> <span class="line">Catch every notice.</span></h1>
       <p class="hero-sub">
-        Recruitment dates, club details and university notices shouldn't live in twenty Instagram pages
-        and WhatsApp groups. Campus Connect puts them where you can actually find them.
+        Recruitment dates, club details and campus notices at SGT University, pulled out of scattered
+        Instagram pages and WhatsApp groups into one app you can actually search.
       </p>
       <div class="hero-actions">
-        <a class="btn" href="#install" data-download>
+        <a class="btn btn-primary" href="#install" data-download>
           <svg class="icon" aria-hidden="true"><use href="#i-download"/></svg>Download for Android
         </a>
-        <a class="btn btn-quiet" href="#inside">See what's inside</a>
+        <a class="btn btn-ghost" href="#features">Take a look inside</a>
       </div>
-      <p class="hero-note">Free. Android only for now. Made by students, not by the university.</p>
       <p class="download-status" role="status" aria-live="polite" hidden></p>
+      <p class="hero-meta">Free, no ads. Built by SGT students.</p>
     </div>
 
     <div class="board-wrap">
-      <p class="board-caption">22 clubs on the board so far. More are being added.</p>
-      <div class="board" id="board" aria-label="Clubs listed in Campus Connect"></div>
+      <div class="board" id="board" aria-label="The clubs listed in Campus Connect">
+        <svg class="thread" id="thread" aria-hidden="true"></svg>
+      </div>
+      <p class="board-caption">22 clubs on the board, with more being added.</p>
     </div>
   </section>
 
-  <section class="inside" id="inside" aria-labelledby="inside-title">
-    <div class="inside-copy">
-      <h2 id="inside-title">Four things, done properly</h2>
-      <p class="section-sub">No feeds to scroll through or points to collect. Just the things you keep asking your seniors about.</p>
+  <!-- ================= FEATURES ================= -->
+  <section class="features" id="features" aria-labelledby="features-title">
+    <div class="features-copy">
+      <h2 id="features-title">Everything you'd otherwise ask a senior.</h2>
+      <p class="section-sub">Five screens, each built to answer one question quickly.</p>
 
-      <div class="tabs" role="tablist" aria-label="App sections">
-        <button class="tab" role="tab" id="tab-clubs" aria-controls="panel-clubs" aria-selected="true">
+      <div class="tabs" role="tablist" aria-label="App screens" aria-orientation="vertical">
+        <button class="tab" role="tab" id="tab-home" aria-controls="panel-home" aria-selected="true">
+          <span class="tab-name">Home</span>
+          <span class="tab-desc">Clubs taking members, the newest notices and a search bar, all on one screen.</span>
+        </button>
+        <button class="tab" role="tab" id="tab-clubs" aria-controls="panel-clubs" aria-selected="false" tabindex="-1">
           <span class="tab-name">Clubs</span>
-          <span class="tab-desc">What each club does, how much time it takes, who can join and how selection works.</span>
+          <span class="tab-desc">How much time a club takes, who can join and how selection works. Tap a club in the phone to open it.</span>
         </button>
         <button class="tab" role="tab" id="tab-notices" aria-controls="panel-notices" aria-selected="false" tabindex="-1">
           <span class="tab-name">Notices</span>
-          <span class="tab-desc">University and club announcements in one list. Follow a club to see its posts first.</span>
-        </button>
-        <button class="tab" role="tab" id="tab-places" aria-controls="panel-places" aria-selected="false" tabindex="-1">
-          <span class="tab-name">Find a place</span>
-          <span class="tab-desc">Block, floor and room for offices, the library and other places on campus.</span>
+          <span class="tab-desc">University and club announcements in one list. Clubs you follow show up first.</span>
         </button>
         <button class="tab" role="tab" id="tab-ask" aria-controls="panel-ask" aria-selected="false" tabindex="-1">
           <span class="tab-name">Ask Me</span>
-          <span class="tab-desc">Quick answers in English, Hindi or Hinglish. If it isn't sure, it says so.</span>
+          <span class="tab-desc">Ask in English, Hindi or Hinglish. It answers only from checked information and says when it doesn't know.</span>
+        </button>
+        <button class="tab" role="tab" id="tab-places" aria-controls="panel-places" aria-selected="false" tabindex="-1">
+          <span class="tab-name">Find a place</span>
+          <span class="tab-desc">Block, floor and room for offices, the library and more, checked by the team on foot.</span>
         </button>
       </div>
     </div>
 
-    <div class="phone" aria-label="App preview">
-      <div class="screen">
+    <div class="device-stage">
+      <div class="device" aria-label="App preview">
+        <div class="device-screen" id="screen">
+          <div class="statusbar" aria-hidden="true">
+            <span>9:41</span>
+            <span class="island"></span>
+            <span class="sb-icons">
+              <svg viewBox="0 0 18 12"><rect x="0" y="8" width="3" height="4" rx="1"/><rect x="5" y="5" width="3" height="7" rx="1"/><rect x="10" y="2.5" width="3" height="9.5" rx="1"/><rect x="15" y="0" width="3" height="12" rx="1"/></svg>
+              <svg viewBox="0 0 26 12"><rect x=".5" y=".5" width="22" height="11" rx="3" fill="none" stroke="currentColor"/><rect x="2" y="2" width="17" height="8" rx="1.6"/><rect x="23.5" y="4" width="1.8" height="4" rx=".9"/></svg>
+            </span>
+          </div>
 
-        <div class="panel" id="panel-clubs" role="tabpanel" aria-labelledby="tab-clubs">
-          <div class="s-head"><span class="s-title">Clubs</span></div>
-          <div class="s-search"><svg class="icon"><use href="#i-search"/></svg>Search clubs</div>
-          <div class="s-card">
-            <div class="s-row"><b>Swarsidhhi</b><span class="pill pill-green">Open all year</span></div>
-            <p>Music</p>
-            <p class="s-meta">About 1-2 hours a week. Anyone can join.</p>
-            <p class="s-label"><svg class="icon"><use href="#i-check"/></svg>Confirmed by president</p>
-          </div>
-          <div class="s-card">
-            <div class="s-row"><b>Shutterbugs</b><span class="pill">Info coming</span></div>
-            <p>Photography</p>
-            <p class="s-meta">About 3-4 hours a week. Selection by interview.</p>
-            <p class="s-label"><svg class="icon"><use href="#i-check"/></svg>Confirmed by president</p>
-          </div>
-          <div class="s-card">
-            <div class="s-row"><b>Mannthan</b><span class="pill">Info coming</span></div>
-            <p>MUN and debate</p>
-            <p class="s-label s-label-muted">From the university's club list</p>
-          </div>
-          <div class="s-card s-card-muted">
-            <div class="s-row"><b>Kadam</b></div>
-            <p>Details coming soon</p>
-          </div>
-        </div>
+          <!-- HOME -->
+          <div class="panel" id="panel-home" role="tabpanel" aria-labelledby="tab-home">
+            <div class="app-scroll">
+              <div class="greet">
+                <div>
+                  <p class="greet-small">Good evening</p>
+                  <p class="greet-name">Aarav</p>
+                </div>
+                <span class="avatar">A</span>
+              </div>
+              <div class="app-search"><svg class="icon"><use href="#i-search"/></svg>Ask anything about campus</div>
 
-        <div class="panel" id="panel-notices" role="tabpanel" aria-labelledby="tab-notices" hidden>
-          <div class="s-head"><span class="s-title">Notices</span></div>
-          <div class="s-chips"><span class="chip chip-on">All</span><span class="chip">University</span><span class="chip">Clubs</span><span class="chip">Events</span><span class="chip">Following</span></div>
-          <div class="s-card">
-            <div class="s-row"><b>Diwali</b><span class="s-date">30 Oct</span></div>
-            <p>Alankar</p>
-            <p class="s-meta">Diwali event by Alankar.</p>
-          </div>
-          <p class="s-empty">University and club notices show up here as soon as they're approved. Follow a club and its notices move to the top.</p>
-        </div>
+              <div class="app-section-head"><span>Taking members</span><button class="app-link" data-open-tab="clubs">See all</button></div>
+              <div class="hscroll">
+                <button class="club-tile" data-club="Swarsidhhi">
+                  <span class="mono" data-hue="green">S</span>
+                  <b>Swarsidhhi</b><span class="muted">Music</span>
+                  <span class="status status-open">Open all year</span>
+                </button>
+                <button class="club-tile" data-club="Alankar">
+                  <span class="mono" data-hue="pink">A</span>
+                  <b>Alankar</b><span class="muted">Art and craft</span>
+                  <span class="status">After Diwali fest</span>
+                </button>
+                <button class="club-tile" data-club="Musicity">
+                  <span class="mono" data-hue="amber">M</span>
+                  <b>Musicity</b><span class="muted">Instrumental</span>
+                  <span class="status">Start of the year</span>
+                </button>
+              </div>
 
-        <div class="panel" id="panel-places" role="tabpanel" aria-labelledby="tab-places" hidden>
-          <div class="s-head"><span class="s-title">Find a place</span></div>
-          <div class="s-search"><svg class="icon"><use href="#i-search"/></svg>Library, admin office, canteen</div>
-          <div class="s-chips"><span class="chip">Library</span><span class="chip">Admin</span><span class="chip">Canteen</span><span class="chip">Hostel</span></div>
-          <div class="s-card">
-            <div class="s-row"><b>Library</b><svg class="icon icon-muted"><use href="#i-pin"/></svg></div>
-            <dl class="s-dl">
-              <div><dt>Block</dt><dd>Being checked</dd></div>
-              <div><dt>Floor</dt><dd>Being checked</dd></div>
-              <div><dt>Room</dt><dd>Being checked</dd></div>
-            </dl>
-            <p class="s-label s-label-muted">Places go live only after the team has checked them in person.</p>
-          </div>
-        </div>
+              <div class="app-section-head"><span>Latest notices</span><button class="app-link" data-open-tab="notices">See all</button></div>
+              <div class="notice-row">
+                <span class="date-tile"><b>30</b>Oct</span>
+                <div><b>Diwali</b><span class="muted">Alankar, club event</span></div>
+              </div>
 
-        <div class="panel panel-chat" id="panel-ask" role="tabpanel" aria-labelledby="tab-ask" hidden>
-          <div class="s-head"><span class="s-title">Ask Me</span></div>
-          <div class="bubble bubble-me">how do I join Swarsidhhi?</div>
-          <div class="bubble">Swarsidhhi is open all year and anyone can join. It takes about 1-2 hours a week.</div>
-          <div class="bubble bubble-me">canteen kab khulti hai?</div>
-          <div class="bubble">Ye abhi mujhe pata nahi hai. Sawal team ko bhej do, verified jawab jaldi add ho jayega.
-            <span class="bubble-action">Tell us this question</span>
+              <div class="app-section-head"><span>Find a place</span></div>
+              <div class="chip-row">
+                <span class="app-chip"><svg class="icon"><use href="#i-book"/></svg>Library</span>
+                <span class="app-chip"><svg class="icon"><use href="#i-briefcase"/></svg>Admin</span>
+                <span class="app-chip"><svg class="icon"><use href="#i-coffee"/></svg>Canteen</span>
+              </div>
+            </div>
           </div>
-          <div class="s-input">Ask anything about campus</div>
-        </div>
 
-        <div class="s-tabbar" aria-hidden="true">
-          <span><svg class="icon"><use href="#i-home"/></svg>Home</span>
-          <span data-for="clubs"><svg class="icon"><use href="#i-users"/></svg>Clubs</span>
-          <span data-for="notices"><svg class="icon"><use href="#i-bell"/></svg>Notices</span>
-          <span data-for="ask"><svg class="icon"><use href="#i-chat"/></svg>Ask Me</span>
-          <span><svg class="icon"><use href="#i-user"/></svg>Me</span>
+          <!-- CLUBS LIST + DETAIL -->
+          <div class="panel" id="panel-clubs" role="tabpanel" aria-labelledby="tab-clubs" hidden>
+            <div class="app-scroll">
+              <div class="large-title"><h3>Clubs</h3><span class="muted">22 listed</span></div>
+              <div class="app-search"><svg class="icon"><use href="#i-search"/></svg>Search clubs</div>
+              <div class="segmented" aria-hidden="true"><span class="on">All</span><span>Open now</span><span>Following</span></div>
+              <div class="club-list" id="club-list"></div>
+            </div>
+            <div class="detail" id="club-detail" hidden></div>
+          </div>
+
+          <!-- NOTICES -->
+          <div class="panel" id="panel-notices" role="tabpanel" aria-labelledby="tab-notices" hidden>
+            <div class="app-scroll">
+              <div class="large-title"><h3>Notices</h3></div>
+              <div class="chip-row chip-row-filter">
+                <span class="app-chip on">All</span><span class="app-chip">University</span><span class="app-chip">Clubs</span><span class="app-chip">Events</span><span class="app-chip">Following</span>
+              </div>
+              <p class="list-label">Club events</p>
+              <article class="notice-card">
+                <div class="notice-card-top">
+                  <span class="mono mono-sm" data-hue="pink">A</span>
+                  <span class="muted">Alankar</span>
+                  <span class="notice-date">30 Oct</span>
+                </div>
+                <b>Diwali</b>
+                <p>Diwali event by Alankar. More details coming.</p>
+                <span class="event-chip"><svg class="icon"><use href="#i-clock"/></svg>Event on 30 Oct</span>
+              </article>
+              <div class="hint-card">
+                <svg class="icon"><use href="#i-bell"/></svg>
+                <p>Follow a club and its notices move to the top of this list.</p>
+              </div>
+            </div>
+          </div>
+
+          <!-- ASK ME -->
+          <div class="panel" id="panel-ask" role="tabpanel" aria-labelledby="tab-ask" hidden>
+            <div class="chat-head">
+              <h3>Ask Me</h3>
+              <p class="muted"><svg class="icon"><use href="#i-shield"/></svg>Answers come only from checked information</p>
+            </div>
+            <div class="chat">
+              <div class="bubble me">how do I join Swarsidhhi?</div>
+              <div class="bubble">Swarsidhhi is open all year, and anyone can join. It takes about 1-2 hours a week.
+                <button class="bubble-link" data-club="Swarsidhhi">Open Swarsidhhi</button>
+              </div>
+              <div class="bubble me">canteen kab khulti hai?</div>
+              <div class="bubble">Ye abhi mujhe pata nahi hai. Sawal team ko bhej do, verified jawab jaldi add ho jayega.
+                <span class="bubble-link">Tell us this question</span>
+              </div>
+            </div>
+            <div class="composer">
+              <span>Ask anything about campus</span>
+              <span class="send"><svg class="icon"><use href="#i-send"/></svg></span>
+            </div>
+          </div>
+
+          <!-- PLACES -->
+          <div class="panel" id="panel-places" role="tabpanel" aria-labelledby="tab-places" hidden>
+            <div class="app-scroll">
+              <div class="large-title"><h3>Find a place</h3></div>
+              <div class="app-search"><svg class="icon"><use href="#i-search"/></svg>Library, admin office, canteen</div>
+              <div class="place-grid">
+                <span><i data-hue="blue"><svg class="icon"><use href="#i-book"/></svg></i>Library</span>
+                <span><i data-hue="amber"><svg class="icon"><use href="#i-briefcase"/></svg></i>Admin</span>
+                <span><i data-hue="pink"><svg class="icon"><use href="#i-coffee"/></svg></i>Canteen</span>
+                <span><i data-hue="green"><svg class="icon"><use href="#i-bed"/></svg></i>Hostel</span>
+              </div>
+              <div class="place-card">
+                <div class="place-card-head"><b>Library</b><span class="status">Being checked</span></div>
+                <div class="place-facts">
+                  <div><span class="muted">Block</span><b>—</b></div>
+                  <div><span class="muted">Floor</span><b>—</b></div>
+                  <div><span class="muted">Room</span><b>—</b></div>
+                </div>
+                <p class="muted">A place goes live only after the team has walked there and checked it.</p>
+              </div>
+            </div>
+          </div>
+
+          <nav class="tabbar" aria-hidden="true">
+            <span data-for="home"><svg class="icon"><use href="#i-home"/></svg>Home</span>
+            <span data-for="clubs"><svg class="icon"><use href="#i-users"/></svg>Clubs</span>
+            <span data-for="notices"><svg class="icon"><use href="#i-bell"/></svg>Notices</span>
+            <span data-for="ask"><svg class="icon"><use href="#i-chat"/></svg>Ask Me</span>
+            <span data-for="me"><svg class="icon"><use href="#i-user"/></svg>Me</span>
+          </nav>
         </div>
       </div>
     </div>
   </section>
 
-  <section class="honest" aria-labelledby="honest-title">
-    <h2 id="honest-title">What it is, and what it isn't</h2>
-    <div class="honest-grid">
-      <div>
-        <h3>A student project</h3>
-        <p>Campus Connect is built by SGT students. It isn't an official university app, and it can't see any university records.</p>
-      </div>
-      <div>
-        <h3>Clear about its sources</h3>
-        <p>Every club page says where its details came from: the club president, or the university's own club list.</p>
-      </div>
-      <div>
-        <h3>Doesn't guess</h3>
-        <p>Ask Me only answers from information the team has checked. When it doesn't know, it tells you.</p>
-      </div>
-      <div>
-        <h3>Keeps your details to itself</h3>
-        <p>Other students never see your registration number or contact details. We store only what the app needs.</p>
-      </div>
+  <!-- ================= PRINCIPLES ================= -->
+  <section class="principles" aria-labelledby="principles-title">
+    <h2 id="principles-title">Made by students who were tired of asking around.</h2>
+    <div class="principles-grid">
+      <article>
+        <h3>Not an official app</h3>
+        <p>Campus Connect is a student project. It isn't run by SGT University and can't see any university records.</p>
+      </article>
+      <article>
+        <h3>Every detail has a source</h3>
+        <p>Each club page says whether its president confirmed the details or they come from the university's own list.</p>
+      </article>
+      <article>
+        <h3>No guessing</h3>
+        <p>Ask Me answers only from information the team has checked. When it doesn't know, it says so.</p>
+      </article>
+      <article>
+        <h3>Your details stay yours</h3>
+        <p>Other students never see your registration number or contact details. The app keeps only what it needs.</p>
+      </article>
     </div>
   </section>
 
+  <!-- ================= INSTALL ================= -->
   <section class="install" id="install" aria-labelledby="install-title">
     <div class="install-copy">
-      <h2 id="install-title">Install it in a minute</h2>
+      <h2 id="install-title">Get Campus Connect</h2>
+      <p class="section-sub">It isn't on the Play Store yet, so you install it straight from here. It takes about a minute.</p>
       <ol class="steps">
-        <li>
-          <h3>Download the app</h3>
-          <p>Tap the button below on your Android phone.</p>
-        </li>
-        <li>
-          <h3>Allow the install</h3>
-          <p>Android will ask before installing an app from outside the Play Store. Allow it for your browser, then tap Install.</p>
-        </li>
-        <li>
-          <h3>Sign up</h3>
-          <p>Open Campus Connect and create an account with your registration number.</p>
-        </li>
+        <li><b>Download the app</b><span>Tap Download on your Android phone. The file saves to your Downloads.</span></li>
+        <li><b>Allow the install</b><span>Android asks before installing apps from outside the Play Store. Allow it for your browser, then tap Install.</span></li>
+        <li><b>Sign up</b><span>Open Campus Connect and create your account with your registration number.</span></li>
       </ol>
-      <a class="btn" href="#install" data-download>
+    </div>
+
+    <aside class="get-card" aria-label="Download">
+      <div class="get-card-head">
+        <span class="app-icon"><img src="logo-mark.png" alt="" width="34" height="41"></span>
+        <div>
+          <b>Campus Connect</b>
+          <span>For Android, free</span>
+        </div>
+      </div>
+      <div class="qr-wrap" id="qr-wrap" hidden>
+        <div class="qr" id="qr" role="img" aria-label="QR code that opens this page on your phone"></div>
+        <p>Scan with your phone's camera to open this page there.</p>
+      </div>
+      <a class="btn btn-primary btn-block" href="#install" data-download>
         <svg class="icon" aria-hidden="true"><use href="#i-download"/></svg>Download for Android
       </a>
       <p class="download-status" role="status" aria-live="polite" hidden></p>
-      <p class="fine">Needs Android. The iPhone version isn't available yet.</p>
-    </div>
-
-    <figure class="qr-card" id="qr-card" hidden>
-      <div class="qr" id="qr" role="img" aria-label="QR code that opens this page"></div>
-      <figcaption>On a computer? Scan this with your phone to open this page there.</figcaption>
-    </figure>
+      <p class="get-card-fine">Android only for now. iPhone support isn't ready yet.</p>
+    </aside>
   </section>
-
 </main>
 
 <footer class="footer">
-  <p><b>Campus Connect</b> is made by students at SGT University, Gurugram. It is not run by or affiliated with the university.</p>
-  <p>&copy; 2026 Campus Connect</p>
+  <div class="brand brand-footer">
+    <img src="logo-mark.png" alt="" width="24" height="29">
+    <span><b>Campus</b> Connect</span>
+  </div>
+  <p>Made by students at SGT University, Gurugram. Not run by or affiliated with the university.</p>
 </footer>
 
 <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js" integrity="sha384-lQXOAyZwHXE55JFyrOMB7nY2Wv+m5ZWNtJcHrd1rceRQXAYNLak8ukN5TjBTcIwz" crossorigin="anonymous" defer></script>
