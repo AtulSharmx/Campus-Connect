@@ -1,7 +1,8 @@
 import * as Haptics from 'expo-haptics';
 import { router, useFocusEffect, type Href } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import Feather from '@expo/vector-icons/Feather';
+import { Pressable, StyleSheet, View } from 'react-native';
 
 import { AppText } from '@/components/AppText';
 import { Button } from '@/components/Button';
@@ -14,9 +15,15 @@ import { useAuth } from '@/features/auth/AuthProvider';
 import { yearLabel } from '@/features/auth/options';
 import { passwordStrength, strengthHint, validatePassword } from '@/features/auth/validation';
 import { AuthError, changePassword, signOut } from '@/services/authService';
-import { colors, radius, space } from '@/theme';
+import { colors, layout, radius, space } from '@/theme';
 
 const roleLabel = { student: 'Student', club_head: 'Club head', admin: 'Admin' } as const;
+
+const PRIVACY = [
+  'We keep only your name, registration number, course, year and mobile number.',
+  'Other students never see your registration number or mobile number.',
+  'Questions you send from Ask Me are saved without your name.',
+];
 
 export default function MeScreen() {
   const { profile } = useAuth();
@@ -29,15 +36,20 @@ export default function MeScreen() {
 
   return (
     <Screen scroll>
-      <AppText variant="title" accessibilityRole="header">Me</AppText>
+      <AppText variant="largeTitle" accessibilityRole="header">Me</AppText>
 
       {profile && (
-        <View style={styles.card}>
-          <AppText variant="heading">{profile.full_name}</AppText>
-          <AppText color={colors.textMuted}>
-            {profile.course}, {yearLabel(profile.course, profile.year)}
-          </AppText>
-          {profile.role !== 'student' && <AppText variant="smallMedium">{roleLabel[profile.role]}</AppText>}
+        <View style={[styles.card, styles.profile]}>
+          <View style={styles.avatar}>
+            <AppText variant="title" color={colors.navy}>{profile.full_name.trim()[0]?.toUpperCase()}</AppText>
+          </View>
+          <View style={styles.flex}>
+            <AppText variant="heading">{profile.full_name}</AppText>
+            <AppText color={colors.textMuted}>{profile.course}, {yearLabel(profile.course, profile.year)}</AppText>
+          </View>
+          {profile.role !== 'student' && (
+            <View style={styles.role}><AppText variant="caption" color={colors.navy}>{roleLabel[profile.role]}</AppText></View>
+          )}
         </View>
       )}
 
@@ -49,18 +61,26 @@ export default function MeScreen() {
       )}
 
       {showPw ? <ChangePassword onDone={() => setShowPw(false)} /> : (
-        <Button variant="secondary" label="Change password" onPress={() => setShowPw(true)} />
+        <NavRow icon="lock" title="Change password" onPress={() => setShowPw(true)} />
       )}
 
-      <View style={styles.section}>
-        <AppText variant="heading">Privacy</AppText>
-        <AppText color={colors.textMuted}>
-          We store only your name, registration number, course, year, optional block and mobile number. Your
-          registration number and mobile number are never shown to other students.
-        </AppText>
+      <View style={[styles.card, styles.privacy]}>
+        <View style={styles.privacyHead}>
+          <View style={styles.privacyIcon}><Feather name="shield" size={18} color={colors.successText} /></View>
+          <AppText variant="heading">Your privacy</AppText>
+        </View>
+        {PRIVACY.map((line) => (
+          <View key={line} style={styles.point}>
+            <Feather name="check" size={16} color={colors.successText} style={styles.pointIcon} />
+            <AppText variant="small" color={colors.textMuted} style={styles.flex}>{line}</AppText>
+          </View>
+        ))}
       </View>
 
-      <Button variant="secondary" label="Log out" onPress={() => setConfirmLogout(true)} />
+      <Pressable onPress={() => setConfirmLogout(true)} accessibilityRole="button" style={styles.logout}>
+        <Feather name="log-out" size={18} color={colors.danger} />
+        <AppText variant="bodyMedium" color={colors.danger}>Log out</AppText>
+      </Pressable>
 
       <ConfirmDialog
         visible={confirmLogout}
@@ -135,4 +155,14 @@ const styles = StyleSheet.create({
     borderRadius: radius.lg,
   },
   section: { gap: space.sm + 4, marginTop: space.sm },
+  flex: { flex: 1 },
+  profile: { flexDirection: 'row', alignItems: 'center', gap: space.md - 4 },
+  avatar: { width: 52, height: 52, borderRadius: 26, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.blueTint },
+  role: { paddingHorizontal: space.sm + 2, paddingVertical: 4, borderRadius: radius.pill, backgroundColor: colors.blueTint },
+  privacy: { gap: space.sm + 2 },
+  privacyHead: { flexDirection: 'row', alignItems: 'center', gap: space.sm + 2, marginBottom: 2 },
+  privacyIcon: { width: 34, height: 34, borderRadius: 10, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.successTint },
+  point: { flexDirection: 'row', gap: space.sm + 2 },
+  pointIcon: { marginTop: 2 },
+  logout: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: space.sm, minHeight: layout.minTouch + 4, borderRadius: radius.lg, borderWidth: 1, borderColor: colors.dangerTint, backgroundColor: colors.surface },
 });

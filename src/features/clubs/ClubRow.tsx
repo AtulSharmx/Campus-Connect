@@ -40,8 +40,7 @@ export function ClubRow({ club, following, onPress }: Props) {
           {following && <Feather name="bookmark" size={13} color={colors.blueText} accessibilityLabel="Following" />}
         </View>
         <AppText variant="small" color={colors.textMuted} numberOfLines={1}>
-          {club.short_description}
-          {club.time_commitment ? `, ${club.time_commitment.replace(/^About /, '').toLowerCase()}` : ''}
+          {[club.short_description, club.time_commitment?.replace(/^(About|Usually) /, '').toLowerCase()].filter(Boolean).join(', ')}
         </AppText>
         <View style={styles.meta}>
           <StatusPill status={club.recruitment_status} />

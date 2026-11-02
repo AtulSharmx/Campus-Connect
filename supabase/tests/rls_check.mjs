@@ -149,13 +149,13 @@ assert.equal(applied.time_commitment, 'About 4 hours');
 assert.equal(applied.register_url, 'https://forms.gle/x');
 assert.deepEqual(applied.what_you_do, ['Paint'], 'blank points dropped');
 assert.equal(applied.data_label, 'confirmed_by_president', 'cannot set its own label');
-assert.equal(applied.eligibility, 'Open to anyone', 'fields not in the edit stay');
+assert.equal(applied.eligibility, 'Open to everyone', 'fields not in the edit stay');
 await denied(as(u1, 'select admin_apply_club_edit($1)', [editId]), 'an edit is applied only once');
 await denied(as(u2, `insert into club_edits (club_id, changes) values ($1, '{}')`, [turing]), 'club edit: other club');
 await denied(as(u2, `update clubs set eligibility = 'x' where id = $1`, [alankar]).then((rows) => { throw new Error('should be no-op'); }).catch(async (e) => {
   // RLS on update silently matches 0 rows; verify nothing changed.
   const v = (await db.query('select eligibility from clubs where id = $1', [alankar])).rows[0].eligibility;
-  assert.equal(v, 'Open to anyone');
+  assert.equal(v, 'Open to everyone');
   throw e;
 }), 'club head cannot edit clubs directly');
 

@@ -205,7 +205,8 @@ export default function ClubScreen() {
             onPress={toggleFollow}
             accessibilityState={{ selected: isFollowing }}
             accessibilityLabel={isFollowing ? `Following ${club.name}. Tap to unfollow` : `Follow ${club.name}`}
-            style={[styles.btn, styles.flex, isFollowing ? styles.btnQuiet : styles.btnPrimary]}>
+            containerStyle={styles.flex}
+            style={[styles.btn, isFollowing ? styles.btnQuiet : styles.btnPrimary]}>
             <Feather name={isFollowing ? 'check' : 'plus'} size={18} color={isFollowing ? colors.navy : colors.onPrimary} />
             <AppText variant="bodyMedium" color={isFollowing ? colors.navy : colors.onPrimary}>
               {isFollowing ? 'Following' : 'Follow'}
@@ -216,7 +217,8 @@ export default function ClubScreen() {
               onPress={() => WebBrowser.openBrowserAsync(club.register_url!)}
               accessibilityRole="link"
               accessibilityLabel={`Register for ${club.name}`}
-              style={[styles.btn, styles.flex, styles.btnPrimary]}>
+              containerStyle={styles.flex}
+              style={[styles.btn, styles.btnPrimary]}>
               <Feather name="edit-3" size={17} color={colors.onPrimary} />
               <AppText variant="bodyMedium" color={colors.onPrimary}>Register</AppText>
             </PressableScale>

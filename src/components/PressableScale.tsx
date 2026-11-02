@@ -2,10 +2,15 @@ import type { ReactNode } from 'react';
 import { Pressable, type PressableProps, type StyleProp, type ViewStyle } from 'react-native';
 import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withSpring, withTiming } from 'react-native-reanimated';
 
-type Props = Omit<PressableProps, 'style' | 'children'> & { style?: StyleProp<ViewStyle>; children: ReactNode };
+type Props = Omit<PressableProps, 'style' | 'children'> & {
+  style?: StyleProp<ViewStyle>;
+  /** Layout for the touch area itself, e.g. { flex: 1 } inside a row. */
+  containerStyle?: StyleProp<ViewStyle>;
+  children: ReactNode;
+};
 
 // Press feedback: a quick, small dip that springs back. Respects Reduce Motion.
-export function PressableScale({ style, children, onPressIn, onPressOut, ...rest }: Props) {
+export function PressableScale({ style, containerStyle, children, onPressIn, onPressOut, ...rest }: Props) {
   const reduce = useReducedMotion();
   const scale = useSharedValue(1);
   const animated = useAnimatedStyle(() => ({ transform: [{ scale: scale.get() }] }));
@@ -14,6 +19,7 @@ export function PressableScale({ style, children, onPressIn, onPressOut, ...rest
     <Pressable
       accessibilityRole="button"
       {...rest}
+      style={containerStyle}
       onPressIn={(e) => {
         if (!reduce) scale.set(withTiming(0.97, { duration: 90 }));
         onPressIn?.(e);
