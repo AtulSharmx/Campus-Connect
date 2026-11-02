@@ -303,46 +303,12 @@ function setupDownload() {
   });
 }
 
-/* ---------------- smooth section scrolling ---------------- */
-const easeInOutCubic = (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
-let scrollAnim = 0;
-
-const easeOutCubic = (t) => 1 - Math.pow(1 - t, 3);
-
-// Glides past the section by a few pixels, then settles back: a soft bump on arrival.
-function glideTo(target) {
-  const navH = document.getElementById('nav').offsetHeight;
-  const maxY = document.documentElement.scrollHeight - window.innerHeight;
-  const goal = target.id === 'top' ? 0 : Math.min(maxY, Math.max(0, target.getBoundingClientRect().top + window.scrollY - navH - 8));
-  const start = window.scrollY;
-  const dist = goal - start;
-  cancelAnimationFrame(scrollAnim);
-  if (reduceMotion || Math.abs(dist) < 2) { window.scrollTo(0, goal); return; }
-
-  const dir = Math.sign(dist);
-  const over = Math.min(40, Math.abs(dist) * 0.05) * dir;
-  // Can't overshoot past the very top or bottom of the page; settle straight in there.
-  const peak = Math.min(maxY, Math.max(0, goal + over));
-  const glide = Math.min(1000, 420 + Math.abs(dist) * 0.2);
-  const settle = 380;
-  const t0 = performance.now();
-  const step = (t) => {
-    const e = t - t0;
-    if (e < glide) {
-      window.scrollTo(0, start + (peak - start) * easeInOutCubic(e / glide));
-    } else {
-      const p = Math.min(1, (e - glide) / settle);
-      window.scrollTo(0, peak + (goal - peak) * easeOutCubic(p));
-      if (p === 1) { bump(target); return; }
-    }
-    scrollAnim = requestAnimationFrame(step);
-  };
-  scrollAnim = requestAnimationFrame(step);
-  // Any wheel or touch input from the person takes over immediately.
-  const stop = () => { cancelAnimationFrame(scrollAnim); window.removeEventListener('wheel', stop); window.removeEventListener('touchstart', stop); };
-  window.addEventListener('wheel', stop, { passive: true, once: true });
-  window.addEventListener('touchstart', stop, { passive: true, once: true });
-}
+/* ---------------- page swipe between sections ---------------- */
+// Clicking a section link sweeps a curved navy panel across the screen, jumps to the
+// section underneath it, sweeps away, and the section's heading lands with a small bump.
+const SECTION_LABELS = { top: 'Campus Connect', clubs: 'Clubs', features: 'Features', about: 'About', faq: 'FAQ', 'get-the-app': 'Get the app' };
+const SWIPE_EASE = 'cubic-bezier(.76, 0, .24, 1)';
+let swiping = false;
 
 function bump(section) {
   const head = section.querySelector('h1, h2') ?? section;
@@ -352,6 +318,60 @@ function bump(section) {
   head.addEventListener('animationend', () => head.classList.remove('arrive'), { once: true });
 }
 
+function goalFor(target) {
+  if (target.id === 'top') return 0;
+  const navH = document.getElementById('nav').offsetHeight;
+  const maxY = document.documentElement.scrollHeight - window.innerHeight;
+  return Math.min(maxY, Math.max(0, target.getBoundingClientRect().top + window.scrollY - navH - 8));
+}
+
+async function swipeTo(target) {
+  const goal = goalFor(target);
+  if (reduceMotion || Math.abs(goal - window.scrollY) < 2) {
+    window.scrollTo(0, goal);
+    return;
+  }
+  if (swiping) return;
+  swiping = true;
+
+  const swipe = document.getElementById('swipe');
+  const [blue, navy] = swipe.querySelectorAll('.swipe-layer');
+  const label = document.getElementById('swipe-label');
+  const down = goal > window.scrollY;
+  const from = down ? '115%' : '-115%';
+  const to = down ? '-115%' : '115%';
+
+  label.textContent = SECTION_LABELS[target.id] ?? '';
+  swipe.dataset.dir = down ? 'down' : 'up';
+  blue.style.transform = navy.style.transform = `translateY(${from})`;
+  swipe.classList.add('on');
+
+  const move = (layer, a, b, delay, duration) =>
+    layer.animate([{ transform: `translateY(${a})` }, { transform: `translateY(${b})` }],
+      { duration, delay, easing: SWIPE_EASE, fill: 'forwards' }).finished;
+
+  // 1. Cover
+  move(blue, from, '0%', 0, 560);
+  await move(navy, from, '0%', 80, 560);
+  await label.animate([{ opacity: 0, transform: 'translateY(14px)' }, { opacity: 1, transform: 'none' }],
+    { duration: 240, easing: 'ease-out', fill: 'forwards' }).finished;
+
+  // 2. Jump while nothing is visible
+  window.scrollTo(0, goal);
+  await new Promise((r) => setTimeout(r, 140));
+
+  // 3. Reveal
+  label.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 160, fill: 'forwards' });
+  move(navy, '0%', to, 60, 600);
+  await move(blue, '0%', to, 140, 600);
+
+  swipe.classList.remove('on');
+  [blue, navy, label].forEach((n) => n.getAnimations().forEach((an) => an.cancel()));
+  blue.style.transform = navy.style.transform = '';
+  swiping = false;
+  bump(target);
+}
+
 function setupGlide() {
   document.addEventListener('click', (e) => {
     const a = e.target.closest('a[href^="#"]');
@@ -359,7 +379,7 @@ function setupGlide() {
     const target = document.getElementById(a.getAttribute('href').slice(1));
     if (!target) return;
     e.preventDefault();
-    glideTo(target);
+    swipeTo(target);
     history.replaceState(null, '', a.getAttribute('href'));
   });
 }
