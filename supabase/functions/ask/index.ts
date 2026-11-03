@@ -29,8 +29,11 @@ const PROVIDERS = [
 
 async function groq(system: string, user: string): Promise<string | undefined> {
   for (const p of PROVIDERS) {
-    const key = Deno.env.get(p.key);
-    if (!key) continue;
+    const key = Deno.env.get(p.key)?.trim();
+    if (!key) {
+      console.log(`ai: ${p.key} not set`);
+      continue;
+    }
     try {
       const r = await fetch(p.url, {
         method: 'POST',
@@ -43,8 +46,9 @@ async function groq(system: string, user: string): Promise<string | undefined> {
         }),
       });
       if (r.ok) return (await r.json()).choices?.[0]?.message?.content;
-    } catch {
-      // timeout or network: try the next one
+      console.log(`ai: ${p.model} HTTP ${r.status}`); // status only; never the question or the key
+    } catch (e) {
+      console.log(`ai: ${p.model} ${(e as Error).name}`); // timeout or network: try the next one
     }
   }
   throw new Error('no AI provider available');
@@ -107,7 +111,8 @@ Deno.serve(async (req) => {
     if (!reply?.found || !reply.answer) return json({ kind: 'unknown', lang });
     const used = top[(reply.fact ?? 1) - 1] ?? top[0];
     return json({ kind: 'answer', lang, text: tidy(withTease(reply.answer, reply.tease)), placeId: used.place_id });
-  } catch {
+  } catch (e) {
+    console.log(`ai: fallback, ${(e as Error).message}`);
     return json({ kind: 'fallback' });
   }
 });
