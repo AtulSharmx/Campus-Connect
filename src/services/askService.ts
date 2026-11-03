@@ -1,6 +1,6 @@
 // Ask Me matching lives here. First the "ask" server function (AI reads the question and words the
 // reply, using only the team's verified answers). If it is unavailable, plain search below answers.
-import { detectLang, REPLIES, scrub, type Lang } from '@/features/ask/askText';
+import { detectLang, isGreeting, REPLIES, scrub, type Lang } from '@/features/ask/askText';
 import { ASK_MATCH_THRESHOLD } from '@/lib/config';
 import { unwrap } from '@/lib/db';
 import { supabase } from '@/lib/supabase';
@@ -13,6 +13,10 @@ export type AskReply =
 type AiReply = { kind: 'answer'; lang: Lang; text: string; placeId: string | null } | { kind: 'unknown'; lang: Lang } | { kind: 'fallback' };
 
 export async function ask(question: string): Promise<AskReply> {
+  if (isGreeting(question)) {
+    const lang = detectLang(question);
+    return { kind: 'answer', lang, intro: '', text: REPLIES[lang].greeting, placeId: null };
+  }
   const { data } = await supabase.functions.invoke<AiReply>('ask', { body: { question: scrub(question) } }).catch(() => ({ data: null }));
   if (data?.kind === 'answer') return { ...data, intro: REPLIES[data.lang].intro };
   if (data?.kind === 'unknown') return { kind: 'unknown', lang: data.lang, text: REPLIES[data.lang].dontKnow, question };

@@ -171,7 +171,7 @@ function BotReply({ message, onReport }: { message: Extract<Message, { reply: As
     <View style={[styles.bubble, styles.bubbleBot]}>
       {reply.kind === 'answer' ? (
         <>
-          <AppText variant="smallMedium" color={colors.textMuted}>{reply.intro}</AppText>
+          {!!reply.intro && <AppText variant="smallMedium" color={colors.textMuted}>{reply.intro}</AppText>}
           <AppText>{reply.text}</AppText>
           {reply.placeId && (
             <Pressable

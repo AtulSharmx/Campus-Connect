@@ -9,8 +9,14 @@ import { answerPrompt, factsMessage, pickLang, readJson, scrub, tidy, UNDERSTAND
 const MODEL = Deno.env.get('GROQ_MODEL') ?? 'openai/gpt-oss-20b';
 const MIN_SCORE = 0.3; // looser than plain search: the AI still refuses facts that do not fit
 
+// The web build (admin website, dev preview) calls from a browser, which needs CORS headers.
+const CORS = {
+  'Access-Control-Allow-Origin': '*',
+  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
+  'Access-Control-Allow-Methods': 'POST, OPTIONS',
+};
 const json = (body: unknown, status = 200) =>
-  new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } });
+  new Response(JSON.stringify(body), { status, headers: { ...CORS, 'Content-Type': 'application/json' } });
 
 async function groq(system: string, user: string): Promise<string | undefined> {
   const r = await fetch('https://api.groq.com/openai/v1/chat/completions', {
@@ -27,6 +33,7 @@ async function groq(system: string, user: string): Promise<string | undefined> {
 }
 
 Deno.serve(async (req) => {
+  if (req.method === 'OPTIONS') return new Response('ok', { headers: CORS });
   if (req.method !== 'POST') return json({ error: 'POST only' }, 405);
   const auth = req.headers.get('Authorization');
   if (!auth) return json({ error: 'not signed in' }, 401);

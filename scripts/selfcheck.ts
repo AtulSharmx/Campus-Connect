@@ -7,7 +7,7 @@ import {
 } from '../src/features/auth/validation.ts';
 import { addDays, greeting, relativeDay, shortDate, todayIST } from '../src/lib/dates.ts';
 import { PROGRAMMES, yearLabel, yearOptionsFor } from '../src/features/auth/options.ts';
-import { detectLang, scrub } from '../src/features/ask/askText.ts';
+import { detectLang, isGreeting, scrub } from '../src/features/ask/askText.ts';
 import { closesLabel, percent, validatePoll } from '../src/features/polls/pollRules.ts';
 
 // validation
@@ -79,6 +79,8 @@ assert.equal(detectLang('canteen kab khulti hai bhai'), 'hinglish');
 assert.equal(detectLang('लाइब्रेरी कहाँ है?'), 'hi');
 assert.equal(scrub('call me 98765 43210 or a.b@x.com, reg SGT/23/001  please'), 'call me [removed] or [removed] reg [removed] please');
 assert.equal(scrub('where is block c'), 'where is block c');
+for (const g of ['hi', 'Hii!', 'hello bhai', 'namaste', 'Good morning', 'नमस्ते']) assert.ok(isGreeting(g), g);
+for (const q of ['hi where is library', 'library kahan hai', 'history class']) assert.ok(!isGreeting(q), q);
 
 // Polls
 assert.deepEqual(validatePoll('Best snack?', ['Samosa', 'Maggi', '']), {});
