@@ -96,7 +96,7 @@ export default function HomeScreen() {
                 <SectionHeader title="Find a place" actionLabel="All places" onAction={() => openPlaces()} />
                 <View style={styles.chips}>
                   {data.placeCategories.map((c) => (
-                    <PressableScale key={c} onPress={() => openPlaces(c)} accessibilityLabel={`Find a place: ${c}`} style={styles.chip}>
+                    <PressableScale key={c} onPress={() => openPlaces(c)} hitSlop={{ top: 4, bottom: 4 }} accessibilityLabel={`Find a place: ${c}`} style={styles.chip}>
                       <Feather name={placeIcon(c)} size={15} color={colors.navy} />
                       <AppText variant="smallMedium">{c}</AppText>
                     </PressableScale>

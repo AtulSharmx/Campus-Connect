@@ -156,6 +156,22 @@ Choices made where the brief was open, or where it needed a safer alternative.
     uploaded to the public `notice-images` bucket (1 MB limit, images only; only admins and club heads can upload).
 24. **Sample data switch** is also in Admin panel → Show sample data. Turn it off before the pilot.
 
+## Build the Android APK (free EAS plan)
+`eas.json` has a `preview` profile that builds a shareable APK and carries the public Supabase URL and
+publishable key (`.env` is not uploaded with builds). One-time setup, then a build:
+```bash
+npx eas-cli@latest login
+npx eas-cli@latest init
+npx eas-cli@latest build -p android --profile preview
+```
+When the build finishes, download the `.apk` from the link EAS prints, copy it to `website/campus-connect.apk`,
+and set `const APK_URL = 'campus-connect.apk';` in `website/main.js`. Raise `android.versionCode` in
+`app.json` for every new APK you share.
+
+## Before the pilot
+Work through [TESTING.md](TESTING.md). Most important: turn **Show sample data** off in the admin panel, and add
+real places and Ask Me answers.
+
 ## Admin website
 Run locally with `npx expo start --web`, or build it with:
 ```bash

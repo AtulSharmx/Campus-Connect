@@ -14,6 +14,9 @@ import { colors, fonts, layout, space } from '@/theme';
 
 SplashScreen.preventAutoHideAsync();
 
+// Any screen that crashes shows a calm "Something went wrong" with Try again.
+export { CrashScreen as ErrorBoundary } from '@/components/CrashScreen';
+
 export default function RootLayout() {
   const [fontsLoaded] = useFonts({
     [fonts.regular]: require('../assets/fonts/GeneralSans-Regular.otf'),

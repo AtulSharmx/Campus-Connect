@@ -49,6 +49,7 @@ export default function NoticesScreen() {
             <Pressable
               key={f.key}
               onPress={() => setFilter(f.key)}
+              hitSlop={{ top: 4, bottom: 4 }}
               accessibilityRole="tab"
               accessibilityState={{ selected: on }}
               style={[styles.chip, on && styles.chipOn]}>

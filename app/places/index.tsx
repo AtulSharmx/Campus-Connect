@@ -60,6 +60,7 @@ export default function PlacesScreen() {
               <Pressable
                 key={c ?? 'all'}
                 onPress={() => setOnly(c)}
+                hitSlop={{ top: 4, bottom: 4 }}
                 accessibilityRole="button"
                 accessibilityState={{ selected: on }}
                 style={[styles.chip, on && styles.chipOn]}>
