@@ -1,6 +1,6 @@
 // Ask Me matching lives here. First the "ask" server function (AI reads the question and words the
 // reply, using only the team's verified answers). If it is unavailable, plain search below answers.
-import { detectLang, isGreeting, REPLIES, scrub, type Lang } from '@/features/ask/askText';
+import { detectLang, isGreeting, pickOne, REPLIES, scrub, type Lang } from '@/features/ask/askText';
 import { ASK_MATCH_THRESHOLD } from '@/lib/config';
 import { unwrap } from '@/lib/db';
 import { supabase } from '@/lib/supabase';
@@ -10,16 +10,27 @@ export type AskReply =
   | { kind: 'answer'; lang: Lang; intro: string; text: string; placeId: string | null }
   | { kind: 'unknown'; lang: Lang; text: string; question: string };
 
-type AiReply = { kind: 'answer'; lang: Lang; text: string; placeId: string | null } | { kind: 'unknown'; lang: Lang } | { kind: 'fallback' };
+/** Earlier turns, so the AI understands follow-ups ("aur uska time?"). */
+export type AskTurn = { role: 'user' | 'bot'; text: string };
 
-export async function ask(question: string): Promise<AskReply> {
+type AiReply = { kind: 'answer' | 'chat' | 'unknown'; lang: Lang; text: string; placeId: string | null } | { kind: 'fallback' };
+
+/** Replies may contain {name}; the chat screen fills it in on the phone. */
+export async function ask(question: string, history: AskTurn[] = []): Promise<AskReply> {
+  const { data } = await supabase.functions
+    .invoke<AiReply>('ask', {
+      body: { question: scrub(question), lang: detectLang(question), history: history.slice(-6).map((t) => ({ role: t.role, text: scrub(t.text) })) },
+    })
+    .catch(() => ({ data: null }));
+  if (data && data.kind !== 'fallback') {
+    if (data.kind === 'unknown') return { kind: 'unknown', lang: data.lang, text: data.text, question };
+    return { kind: 'answer', lang: data.lang, intro: '', text: data.text, placeId: data.placeId };
+  }
+  // AI unavailable: a greeting still gets a varied reply; everything else uses plain search.
   if (isGreeting(question)) {
     const lang = detectLang(question);
-    return { kind: 'answer', lang, intro: '', text: REPLIES[lang].greeting, placeId: null };
+    return { kind: 'answer', lang, intro: '', text: pickOne(REPLIES[lang].greetings), placeId: null };
   }
-  const { data } = await supabase.functions.invoke<AiReply>('ask', { body: { question: scrub(question), lang: detectLang(question) } }).catch(() => ({ data: null }));
-  if (data?.kind === 'answer') return { ...data, intro: REPLIES[data.lang].intro };
-  if (data?.kind === 'unknown') return { kind: 'unknown', lang: data.lang, text: REPLIES[data.lang].dontKnow, question };
   return askPlain(question);
 }
 
@@ -30,7 +41,7 @@ async function askPlain(question: string): Promise<AskReply> {
   const best = results[0];
 
   if (!best || best.score < ASK_MATCH_THRESHOLD) {
-    return { kind: 'unknown', lang, text: r.dontKnow, question };
+    return { kind: 'unknown', lang, text: pickOne(r.dontKnow), question };
   }
   if (best.kind === 'faq') {
     return { kind: 'answer', lang, intro: r.intro, text: best.answer ?? '', placeId: best.place_id };

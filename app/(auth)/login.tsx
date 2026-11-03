@@ -2,7 +2,7 @@ import * as Haptics from 'expo-haptics';
 import { Image } from 'expo-image';
 import { Link, router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { Platform, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import { AppText } from '@/components/AppText';
 import { Button } from '@/components/Button';
@@ -11,9 +11,10 @@ import { Screen } from '@/components/Screen';
 import { TextField } from '@/components/TextField';
 import { normalizeRegNo, TEAM_USERNAME, validateRegNo } from '@/features/auth/validation';
 import { AuthError, signIn } from '@/services/authService';
+import { IS_ADMIN_WEB } from '@/lib/platform';
 import { colors, fonts, layout, space } from '@/theme';
 
-const isWeb = Platform.OS === 'web';
+const isWeb = IS_ADMIN_WEB;
 
 export default function LoginScreen() {
   // Signup sends people here with their registration number when they already have an account.

@@ -1,14 +1,15 @@
 // Ask Me with AI. AI keys live only in Supabase secrets (GROQ_API_KEY, optional CEREBRAS_API_KEY / GEMINI_API_KEY), never in the app.
-// Flow: check the student is signed in and under today's limit -> search the team's verified answers
-// (with AI help to read slang / Hindi / typos when unsure) -> AI writes the reply from those answers only.
+// Flow: signed in and under today's limit -> search the team's verified answers with the student's words
+// (if unsure, the AI first reads the message for slang / Hindi / follow-ups) -> the AI replies in a random
+// tone, chatting freely but stating campus facts only from those answers.
 // Free tiers have per-minute limits, so providers are tried in turn. If all fail, { kind: 'fallback' }
 // tells the app to use plain search.
 import { createClient } from 'npm:@supabase/supabase-js@2';
 
-import { answerPrompt, factsMessage, pickLang, readJson, scrub, tidy, UNDERSTAND_PROMPT, withTease, type Fact } from './prompts.ts';
+import { cleanHistory, pickLang, pickTone, readJson, replyMessage, replyPrompt, scrub, tidy, UNDERSTAND_PROMPT, type Fact, type ReplyType } from './prompts.ts';
 
 const MIN_SCORE = 0.3; // looser than plain search: the AI still refuses facts that do not fit
-const SURE_SCORE = 0.6; // a match this good needs no AI help to understand the question
+const SURE_SCORE = 0.6; // a match this good needs no AI help to understand the message
 
 // The web build (admin website, dev preview) calls from a browser, which needs CORS headers.
 const CORS = {
@@ -29,26 +30,23 @@ const PROVIDERS = [
   { url: 'https://generativelanguage.googleapis.com/v1beta/openai/chat/completions', key: 'GEMINI_API_KEY', model: Deno.env.get('GEMINI_MODEL') ?? 'gemini-3.5-flash-lite', timeout: 30_000 },
 ];
 
-async function groq(system: string, user: string): Promise<string | undefined> {
+async function ai(system: string, user: string, temperature: number): Promise<string | undefined> {
   for (const p of PROVIDERS) {
     const key = Deno.env.get(p.key)?.trim();
-    if (!key) {
-      console.log(`ai: ${p.key} not set`);
-      continue;
-    }
+    if (!key) continue;
     try {
       const r = await fetch(p.url, {
         method: 'POST',
         headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' },
         signal: AbortSignal.timeout('timeout' in p ? p.timeout : 10_000),
         body: JSON.stringify({
-          model: p.model, temperature: 0, max_tokens: 700, response_format: { type: 'json_object' },
+          model: p.model, temperature, max_tokens: 700, response_format: { type: 'json_object' },
           ...(p.model.includes('gpt-oss') || p.model.startsWith('gemini') ? { reasoning_effort: 'low' } : {}),
           messages: [{ role: 'system', content: system }, { role: 'user', content: user }],
         }),
       });
       if (r.ok) return (await r.json()).choices?.[0]?.message?.content;
-      console.log(`ai: ${p.model} HTTP ${r.status}`); // status only; never the question or the key
+      console.log(`ai: ${p.model} HTTP ${r.status}`); // status only; never the message or the key
     } catch (e) {
       console.log(`ai: ${p.model} ${(e as Error).name}`); // timeout or network: try the next one
     }
@@ -70,7 +68,8 @@ Deno.serve(async (req) => {
 
   const body = await req.json().catch(() => ({}));
   const question = scrub(String(body?.question ?? ''));
-  if (question.length < 2) return json({ kind: 'fallback' });
+  const history = cleanHistory(body?.history);
+  if (question.length < 1) return json({ kind: 'fallback' });
 
   try {
     const { data: allowed, error: quotaError } = await db.rpc('ai_take_quota');
@@ -82,8 +81,6 @@ Deno.serve(async (req) => {
       return json({ kind: 'fallback' });
     }
 
-    // Search with the student's own words first. Only if that is unsure, ask the AI to read the
-    // question (slang, typos, Hindi) and search again with its English words. Saves about half the tokens.
     type Row = { kind: string; id: string; score: number; title: string; answer: string | null; place_id: string | null };
     const found = new Map<string, Row>();
     const search = async (q: string) => {
@@ -94,14 +91,20 @@ Deno.serve(async (req) => {
       }
     };
     await search(question);
-    let lang = pickLang(question, body?.lang);
+    const hint = typeof body?.lang === 'string' ? body.lang : undefined;
+    let lang = pickLang(question, undefined, hint);
+    let smallTalk = false;
     if (Math.max(0, ...[...found.values()].map((r) => r.score)) < SURE_SCORE) {
-      const understood = readJson<{ lang?: string; search?: string }>(await groq(UNDERSTAND_PROMPT, question)) ?? {};
-      lang = pickLang(question, understood.lang ?? body?.lang);
-      await search(scrub(understood.search ?? ''));
+      const context = history.filter((t) => t.role === 'user').slice(-2).map((t) => `Earlier: ${t.text}`).join('\n');
+      const u = readJson<{ lang?: string; small_talk?: boolean; search?: string }>(
+        await ai(UNDERSTAND_PROMPT, `${context}\nNow: ${question}`.trim(), 0),
+      ) ?? {};
+      lang = pickLang(question, u.lang, hint);
+      smallTalk = !!u.small_talk;
+      if (smallTalk) found.clear(); // greetings and jokes need no campus facts
+      else await search(scrub(u.search ?? ''));
     }
     const top = [...found.values()].sort((a, b) => b.score - a.score).slice(0, 3);
-    if (!top.length) return json({ kind: 'unknown', lang });
 
     const facts: Fact[] = [];
     for (const r of top) {
@@ -114,10 +117,15 @@ Deno.serve(async (req) => {
       }
     }
 
-    const reply = readJson<{ found?: boolean; answer?: string; tease?: string; fact?: number }>(await groq(answerPrompt(lang), factsMessage(question, facts)));
-    if (!reply?.found || !reply.answer) return json({ kind: 'unknown', lang });
-    const used = top[(reply.fact ?? 1) - 1] ?? top[0];
-    return json({ kind: 'answer', lang, text: tidy(withTease(reply.answer, reply.tease)), placeId: used.place_id });
+    // ponytail: tone is random per reply and the temperature is warmer for variety; facts stay pinned by the prompt.
+    const tone = pickTone(Math.random() * 1000);
+    const reply = readJson<{ type?: ReplyType; reply?: string; fact?: number }>(
+      await ai(replyPrompt(lang, tone), replyMessage(question, facts, history, smallTalk), 0.8),
+    );
+    if (!reply?.reply) return json({ kind: 'fallback' });
+    const type: ReplyType = smallTalk ? 'chat' : reply.type === 'answer' && top.length ? 'answer' : reply.type === 'unknown' ? 'unknown' : 'chat';
+    const used = type === 'answer' ? top[(reply.fact ?? 1) - 1] ?? top[0] : null;
+    return json({ kind: type, lang, text: tidy(reply.reply), placeId: used?.place_id ?? null });
   } catch (e) {
     console.log(`ai: fallback, ${(e as Error).message}`);
     return json({ kind: 'fallback' });

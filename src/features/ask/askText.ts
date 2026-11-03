@@ -29,29 +29,61 @@ export function scrub(text: string): string {
     .slice(0, 300);
 }
 
-type Replies = { intro: string; dontKnow: string; reported: string; greeting: string; placeIntro: (name: string) => string };
+type Replies = {
+  intro: string;
+  /** Used only when the AI is unavailable; one is picked at random so it never feels canned. */
+  dontKnow: string[];
+  greetings: string[];
+  reported: string;
+  placeIntro: (name: string) => string;
+};
 
-// Short and friendly, in the student's own language. No emoji.
+// Short and friendly, in the student's own language.
 export const REPLIES: Record<Lang, Replies> = {
   en: {
     intro: "Here's what I know:",
-    dontKnow: "I don't know that yet.",
+    dontKnow: ["I don't know that one yet.", "That one's not in my notes yet.", "Hmm, no verified answer for that yet."],
+    greetings: [
+      'Hey {name}! What do you need on campus today?',
+      "Hi! Ask me anything: places, fees, exams, clubs, you name it.",
+      'Hello {name}. Lost somewhere on campus? I can help.',
+      "Hey there! Library, canteen, bus timings... what's it going to be?",
+      'Hi {name}! Fire away, I know a fair bit about SGT.',
+    ],
     reported: "Thanks. I've passed your question to the team, and they'll add a verified answer.",
-    greeting: 'Hi! Ask me anything about campus, like "Where is the library?" or "How do I join a club?"',
     placeIntro: (name) => `${name} is here:`,
   },
   hinglish: {
     intro: 'Ye raha jawab:',
-    dontKnow: 'Ye abhi mujhe nahi pata.',
+    dontKnow: ['Ye abhi mujhe nahi pata yaar.', 'Iska jawab abhi mere paas nahi hai.', 'Hmm, ye wala abhi pata nahi.'],
+    greetings: [
+      'Hey {name}! Bata, campus me kya chahiye aaj?',
+      'Hi hi! Library, canteen, fees, bus... kuch bhi poochh.',
+      'Aur {name}, kya scene hai? Kuch dhoondh rahe ho?',
+      'Hello! Campus ka koi bhi sawaal ho, main hoon na.',
+      'Hey! Bol bhai, kya madad karun?',
+    ],
     reported: 'Thanks! Tumhara sawal team tak pahunch gaya, woh verified jawab add kar degi.',
-    greeting: 'Hi! Campus ke baare me kuch bhi poochho, jaise "library kahan hai" ya "club kaise join karein".',
     placeIntro: (name) => `${name} yahan hai:`,
   },
   hi: {
     intro: 'यह रहा जवाब:',
-    dontKnow: 'यह मुझे अभी नहीं पता।',
+    dontKnow: ['यह मुझे अभी नहीं पता।', 'इसका जवाब अभी मेरे पास नहीं है।', 'हम्म, यह अभी पता नहीं है।'],
+    greetings: [
+      'नमस्ते {name}! कैंपस में क्या जानना है?',
+      'हैलो! लाइब्रेरी, कैंटीन, फीस, बस... कुछ भी पूछिए।',
+      'नमस्ते! कैंपस से जुड़ा कोई भी सवाल हो, बताइए।',
+      'हाय {name}! आज किस चीज़ में मदद करूँ?',
+      'नमस्कार! कहाँ जाना है या क्या जानना है?',
+    ],
     reported: 'धन्यवाद! आपका सवाल टीम तक पहुँच गया है, वे सही जवाब जोड़ देंगे।',
-    greeting: 'नमस्ते! कैंपस के बारे में कुछ भी पूछिए, जैसे "लाइब्रेरी कहाँ है?"',
     placeIntro: (name) => `${name} यहाँ है:`,
   },
 };
+
+export const pickOne = <T,>(list: readonly T[], seed = Math.random()) => list[Math.floor(seed * list.length) % list.length];
+
+/** The AI and the greetings may say {name}; it is filled in on the phone, so the name never leaves it. */
+export function personalize(text: string, firstName: string): string {
+  return firstName ? text.replace(/\{name\}/g, firstName) : text.replace(/[ ,]*\{name\}/g, '');
+}

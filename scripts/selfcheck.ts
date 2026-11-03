@@ -7,7 +7,8 @@ import {
 } from '../src/features/auth/validation.ts';
 import { addDays, greeting, relativeDay, shortDate, timeAgo, todayIST } from '../src/lib/dates.ts';
 import { PROGRAMMES, yearLabel, yearOptionsFor } from '../src/features/auth/options.ts';
-import { detectLang, isGreeting, scrub } from '../src/features/ask/askText.ts';
+import { detectLang, isGreeting, personalize, pickOne, REPLIES, scrub } from '../src/features/ask/askText.ts';
+import { cleanHistory, pickTone, TONES } from '../supabase/functions/ask/prompts.ts';
 import { closesLabel, percent, validatePoll } from '../src/features/polls/pollRules.ts';
 
 // validation
@@ -91,6 +92,18 @@ assert.equal(timeAgo('2026-11-03T09:15:00Z', at), '45 min ago');
 assert.equal(timeAgo('2026-11-03T05:00:00Z', at), '5 h ago');
 assert.equal(timeAgo('2026-11-01T10:00:00Z', at), '2 d ago');
 assert.equal(timeAgo('2026-10-20T10:00:00Z', at), '20 Oct');
+
+// Ask Me variety and privacy helpers
+assert.equal(personalize('Hey {name}! Kya scene?', 'Atul'), 'Hey Atul! Kya scene?');
+assert.equal(personalize('Hey {name}! Kya scene?', ''), 'Hey! Kya scene?');
+assert.equal(pickOne(['a', 'b', 'c'], 0.99), 'c');
+for (const l of ['en', 'hi', 'hinglish'] as const) assert.ok(REPLIES[l].greetings.length >= 5 && REPLIES[l].dontKnow.length >= 3, l);
+assert.equal(new Set(Array.from({ length: 60 }, (_, i) => pickTone(i))).size, TONES.length, 'every tone gets used');
+const hist = cleanHistory([...Array.from({ length: 9 }, (_, i) => ({ role: 'user', text: `q${i}` })), { role: 'admin', text: 'x' }, { role: 'bot', text: 'call 98765 43210' }]);
+assert.equal(hist.length, 6, 'at most 6 turns');
+assert.equal(hist.at(-1)?.text, 'call [removed]', 'history is scrubbed');
+assert.ok(hist.every((t) => t.role === 'user' || t.role === 'bot'), 'unknown roles dropped');
+assert.deepEqual(cleanHistory('nope'), []);
 
 // Polls
 assert.deepEqual(validatePoll('Best snack?', ['Samosa', 'Maggi', '']), {});

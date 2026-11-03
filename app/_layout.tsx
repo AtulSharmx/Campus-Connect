@@ -3,13 +3,14 @@ import { Stack, type Href } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, Platform, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, StyleSheet, View } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { AppText } from '@/components/AppText';
 import { OpeningAnimation } from '@/components/OpeningAnimation';
 import { AuthProvider, useAuth } from '@/features/auth/AuthProvider';
 import { isSupabaseConfigured } from '@/lib/supabase';
+import { IS_ADMIN_WEB } from '@/lib/platform';
 import { colors, fonts, layout, space } from '@/theme';
 
 SplashScreen.preventAutoHideAsync();
@@ -33,16 +34,12 @@ export default function RootLayout() {
   );
 }
 
-// Dev only: open the web build with ?phone=1 to use the student app in a browser (no phone needed).
-// Release builds and the admin website ignore it.
-const PHONE_PREVIEW = __DEV__ && Platform.OS === 'web' && typeof location !== 'undefined' && location.search.includes('phone=1');
-
 function RootNavigator() {
   const { ready, session, profile } = useAuth();
   const isAdmin = profile?.role === 'admin';
   const isClubHead = profile?.role === 'club_head' || isAdmin;
   // The phone app is for students and club heads; the website is only the admin panel.
-  const isWeb = Platform.OS === 'web' && !PHONE_PREVIEW;
+  const isWeb = IS_ADMIN_WEB;
   const app = !!session && !isWeb;
   const adminWeb = !!session && isWeb && isAdmin;
   const teamOnly = !!session && isWeb && !!profile && !isAdmin;

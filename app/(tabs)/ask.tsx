@@ -9,7 +9,10 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { AppText } from '@/components/AppText';
 import { PressableScale } from '@/components/PressableScale';
 import { friendlyError, useLoader } from '@/lib/useLoader';
-import { ask, loadMostAsked, reportQuestion, type AskReply } from '@/services/askService';
+import { ask, loadMostAsked, reportQuestion, type AskReply, type AskTurn } from '@/services/askService';
+import { useAuth } from '@/features/auth/AuthProvider';
+import { firstName } from '@/features/auth/validation';
+import { personalize } from '@/features/ask/askText';
 import { colors, layout, radius, space, type as typeScale } from '@/theme';
 
 type Message =
@@ -23,6 +26,8 @@ export default function AskScreen() {
   const { focus, q, n } = useLocalSearchParams<{ focus?: string; q?: string; n?: string }>();
   const handled = useRef<string | undefined>(undefined);
   const mostAsked = useLoader(loadMostAsked);
+  const { profile } = useAuth();
+  const name = profile ? firstName(profile.full_name) : '';
   const [messages, setMessages] = useState<Message[]>([]);
   const [draft, setDraft] = useState('');
   const nextId = useRef(1);
@@ -45,9 +50,13 @@ export default function AskScreen() {
     Haptics.selectionAsync();
     const me = nextId.current++;
     const bot = nextId.current++;
+    // The last few turns go with the question so follow-ups make sense. Names are never sent.
+    const history: AskTurn[] = messages.flatMap((m): AskTurn[] =>
+      m.from === 'me' ? [{ role: 'user', text: m.text }] : 'reply' in m ? [{ role: 'bot', text: m.reply.text }] : [],
+    );
     setMessages((all) => [...all, { id: me, from: 'me', text: question }, { id: bot, from: 'bot', pending: true }]);
     try {
-      update(bot, { id: bot, from: 'bot', reply: await ask(question) });
+      update(bot, { id: bot, from: 'bot', reply: await ask(question, history) });
     } catch (e) {
       update(bot, { id: bot, from: 'bot', error: friendlyError(e) });
     }
@@ -125,7 +134,7 @@ export default function AskScreen() {
                   <AppText color={colors.danger}>{m.error}</AppText>
                 </View>
               ) : 'reply' in m ? (
-                <BotReply message={m} onReport={() => report(m)} />
+                <BotReply message={m} name={name} onReport={() => report(m)} />
               ) : null}
             </Animated.View>
           ))}
@@ -165,14 +174,14 @@ export default function AskScreen() {
   );
 }
 
-function BotReply({ message, onReport }: { message: Extract<Message, { reply: AskReply }>; onReport: () => void }) {
+function BotReply({ message, name, onReport }: { message: Extract<Message, { reply: AskReply }>; name: string; onReport: () => void }) {
   const { reply, reported } = message;
   return (
     <View style={[styles.bubble, styles.bubbleBot]}>
       {reply.kind === 'answer' ? (
         <>
           {!!reply.intro && <AppText variant="smallMedium" color={colors.textMuted}>{reply.intro}</AppText>}
-          <AppText>{reply.text}</AppText>
+          <AppText>{personalize(reply.text, name)}</AppText>
           {reply.placeId && (
             <Pressable
               onPress={() => router.push({ pathname: '/place/[id]', params: { id: reply.placeId! } })}
@@ -185,7 +194,7 @@ function BotReply({ message, onReport }: { message: Extract<Message, { reply: As
         </>
       ) : (
         <>
-          <AppText>{reply.text}</AppText>
+          <AppText>{personalize(reply.text, name)}</AppText>
           {reported && reported !== 'sending' ? (
             <AppText variant="small" color={colors.successText} style={styles.reported}>{reported}</AppText>
           ) : (
