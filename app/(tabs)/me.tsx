@@ -23,7 +23,7 @@ export default function MeScreen() {
   const { profile } = useAuth();
   const [confirmLogout, setConfirmLogout] = useState(false);
   const [loggingOut, setLoggingOut] = useState(false);
-  const leadsClub = profile?.role === 'club_head' || profile?.role === 'admin';
+  const leadsClub = profile?.role === 'club_head';
 
   return (
     <Screen scroll>

@@ -85,6 +85,13 @@ assert.equal(scrub('where is block c'), 'where is block c');
 for (const g of ['hi', 'Hii!', 'hello bhai', 'namaste', 'Good morning', 'नमस्ते']) assert.ok(isGreeting(g), g);
 for (const q of ['hi where is library', 'library kahan hai', 'history class']) assert.ok(!isGreeting(q), q);
 
+// Greeting by India time (UTC+5:30)
+assert.equal(greeting(new Date('2026-11-03T02:30:00Z')), 'Good morning'); // 8:00
+assert.equal(greeting(new Date('2026-11-03T08:30:00Z')), 'Good afternoon'); // 14:00
+assert.equal(greeting(new Date('2026-11-03T13:30:00Z')), 'Good evening'); // 19:00
+assert.equal(greeting(new Date('2026-11-03T17:30:00Z')), 'Good night'); // 23:00
+assert.equal(greeting(new Date('2026-11-02T21:00:00Z')), 'Good night'); // 2:30
+
 // Notifications time label
 const at = Date.parse('2026-11-03T10:00:00Z');
 assert.equal(timeAgo('2026-11-03T09:59:40Z', at), 'Just now');

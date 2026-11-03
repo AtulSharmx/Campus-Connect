@@ -13,6 +13,7 @@ import { useAuth } from '@/features/auth/AuthProvider';
 import { firstName } from '@/features/auth/validation';
 import { ClubCard, HomeSkeleton, NoticeRow, PinnedStrip } from '@/features/home/HomeParts';
 import { NotificationBell } from '@/features/notifications/NotificationBell';
+import { ClubHeadCard } from '@/features/home/ClubHeadCard';
 import { greeting } from '@/lib/dates';
 import { useLoader, useReloadOnFocus } from '@/lib/useLoader';
 import { loadHome } from '@/services/homeService';
@@ -76,6 +77,8 @@ export default function HomeScreen() {
           <AppText color={colors.textFaint} style={styles.flex}>Ask anything about campus</AppText>
           <View style={styles.searchGo}><Feather name="arrow-right" size={16} color={colors.navy} /></View>
         </PressableScale>
+
+        {profile?.role === 'club_head' && <ClubHeadCard />}
 
         <View style={styles.grid}>
           {QUICK.map((q) => (

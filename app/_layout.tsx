@@ -37,8 +37,9 @@ export default function RootLayout() {
 function RootNavigator() {
   const { ready, session, profile } = useAuth();
   const isAdmin = profile?.role === 'admin';
-  const isClubHead = profile?.role === 'club_head' || isAdmin;
-  // The phone app is for students and club heads; the website is only the admin panel.
+  // Club tools live in the phone app and only for club heads (presidents). Admin tools exist only on
+  // the website; an admin account in the app sees the plain student app.
+  const isClubHead = profile?.role === 'club_head';
   const isWeb = IS_ADMIN_WEB;
   const app = !!session && !isWeb;
   const adminWeb = !!session && isWeb && isAdmin;

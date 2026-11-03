@@ -20,6 +20,15 @@ export const colors = {
   textFaint: '#8794A1',
   onPrimary: '#FFFFFF',
   onNavyMuted: '#B9C8D8', // secondary text on navy cards
+  onNavyTint: 'rgba(255,255,255,0.12)', // buttons on navy cards
+  onNavyTintPressed: 'rgba(255,255,255,0.22)',
+
+  // Admin website
+  adminSidebar: '#0E2236',
+  adminSidebarActive: 'rgba(255,255,255,0.09)',
+  adminSidebarText: '#C5D2DF',
+  adminCanvas: '#F4F6F8',
+  rowHover: '#F7F9FB',
   scrim: 'rgba(11,31,51,0.35)',
   skeleton: '#E7EBF0',
 

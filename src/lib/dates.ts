@@ -37,9 +37,10 @@ export function relativeDay(isoDate: string, today = todayIST()): string {
 
 export function greeting(now = new Date()): string {
   const hour = Number(new Intl.DateTimeFormat('en-GB', { timeZone: IST, hour: 'numeric', hour12: false }).format(now));
-  if (hour < 12) return 'Good morning';
-  if (hour < 17) return 'Good afternoon';
-  return 'Good evening';
+  if (hour >= 5 && hour < 12) return 'Good morning';
+  if (hour >= 12 && hour < 17) return 'Good afternoon';
+  if (hour >= 17 && hour < 21) return 'Good evening';
+  return 'Good night';
 }
 
 /** "Just now", "5 min ago", "3 h ago", "2 d ago", then "30 Oct". */

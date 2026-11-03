@@ -134,7 +134,7 @@ const styles = StyleSheet.create({
     borderRadius: radius.pill,
     backgroundColor: colors.surface,
   },
-  followOn: { backgroundColor: 'rgba(255,255,255,0.16)' },
+  followOn: { backgroundColor: colors.onNavyTint },
 
   row: {
     flexDirection: 'row',
