@@ -1,5 +1,5 @@
-// Ask Me matching lives here, so a smarter model can replace it later without touching the UI.
-// Version 1 uses no AI: the ask_search database function (trigram + full-text) and a fixed threshold.
+// Ask Me matching lives here. First the "ask" server function (AI reads the question and words the
+// reply, using only the team's verified answers). If it is unavailable, plain search below answers.
 import { detectLang, REPLIES, scrub, type Lang } from '@/features/ask/askText';
 import { ASK_MATCH_THRESHOLD } from '@/lib/config';
 import { unwrap } from '@/lib/db';
@@ -10,7 +10,16 @@ export type AskReply =
   | { kind: 'answer'; lang: Lang; intro: string; text: string; placeId: string | null }
   | { kind: 'unknown'; lang: Lang; text: string; question: string };
 
+type AiReply = { kind: 'answer'; lang: Lang; text: string; placeId: string | null } | { kind: 'unknown'; lang: Lang } | { kind: 'fallback' };
+
 export async function ask(question: string): Promise<AskReply> {
+  const { data } = await supabase.functions.invoke<AiReply>('ask', { body: { question: scrub(question) } }).catch(() => ({ data: null }));
+  if (data?.kind === 'answer') return { ...data, intro: REPLIES[data.lang].intro };
+  if (data?.kind === 'unknown') return { kind: 'unknown', lang: data.lang, text: REPLIES[data.lang].dontKnow, question };
+  return askPlain(question);
+}
+
+async function askPlain(question: string): Promise<AskReply> {
   const lang = detectLang(question);
   const r = REPLIES[lang];
   const results = await supabase.rpc('ask_search', { p_query: question }).then(unwrap);

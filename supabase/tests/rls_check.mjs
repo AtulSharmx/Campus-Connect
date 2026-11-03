@@ -240,4 +240,11 @@ assert.equal((await db.query('select count(*)::int n from polls where id = $1', 
 await as(u1, `select admin_moderate_poll($1, 'delete')`, [pollA]);
 assert.equal((await db.query('select count(*)::int n from poll_votes where poll_id = $1', [pollA])).rows[0].n, 0, 'votes removed with poll');
 
+// Ask Me AI daily limit
+await denied(as(null, 'select ai_take_quota()'), 'anon has no AI quota');
+for (let i = 1; i <= 40; i++) assert.equal((await as(u4, 'select ai_take_quota() as ok'))[0].ok, true);
+assert.equal((await as(u4, 'select ai_take_quota() as ok'))[0].ok, false, '41st AI answer today refused');
+assert.equal((await as(u3, 'select ai_take_quota() as ok'))[0].ok, true, 'limit is per student');
+await denied(as(u4, 'select * from ai_usage'), 'usage table is private');
+
 console.log('ALL SQL CHECKS PASSED');
