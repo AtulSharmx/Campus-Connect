@@ -28,11 +28,12 @@ const PRIVACY = [
 export default function MeScreen() {
   const { profile } = useAuth();
   const [showPw, setShowPw] = useState(false);
+  const [showPrivacy, setShowPrivacy] = useState(false);
   const [confirmLogout, setConfirmLogout] = useState(false);
   const [loggingOut, setLoggingOut] = useState(false);
 
   // Leaving the Me tab closes the change-password form, so it starts fresh next time.
-  useFocusEffect(useCallback(() => () => setShowPw(false), []));
+  useFocusEffect(useCallback(() => () => { setShowPw(false); setShowPrivacy(false); }, []));
 
   return (
     <Screen scroll>
@@ -64,18 +65,12 @@ export default function MeScreen() {
         <NavRow icon="lock" title="Change password" onPress={() => setShowPw(true)} />
       )}
 
-      <View style={[styles.card, styles.privacy]}>
-        <View style={styles.privacyHead}>
-          <View style={styles.privacyIcon}><Feather name="shield" size={18} color={colors.successText} /></View>
-          <AppText variant="heading">Your privacy</AppText>
+      <NavRow icon="shield" title="Your privacy" subtitle="What we keep and who can see it" onPress={() => setShowPrivacy((v) => !v)} />
+      {showPrivacy && (
+        <View style={styles.privacy}>
+          {PRIVACY.map((line) => <AppText key={line} variant="small" color={colors.textMuted}>{line}</AppText>)}
         </View>
-        {PRIVACY.map((line) => (
-          <View key={line} style={styles.point}>
-            <Feather name="check" size={16} color={colors.successText} style={styles.pointIcon} />
-            <AppText variant="small" color={colors.textMuted} style={styles.flex}>{line}</AppText>
-          </View>
-        ))}
-      </View>
+      )}
 
       <Pressable onPress={() => setConfirmLogout(true)} accessibilityRole="button" style={styles.logout}>
         <Feather name="log-out" size={18} color={colors.danger} />
@@ -159,10 +154,6 @@ const styles = StyleSheet.create({
   profile: { flexDirection: 'row', alignItems: 'center', gap: space.md - 4 },
   avatar: { width: 52, height: 52, borderRadius: 26, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.blueTint },
   role: { paddingHorizontal: space.sm + 2, paddingVertical: 4, borderRadius: radius.pill, backgroundColor: colors.blueTint },
-  privacy: { gap: space.sm + 2 },
-  privacyHead: { flexDirection: 'row', alignItems: 'center', gap: space.sm + 2, marginBottom: 2 },
-  privacyIcon: { width: 34, height: 34, borderRadius: 10, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.successTint },
-  point: { flexDirection: 'row', gap: space.sm + 2 },
-  pointIcon: { marginTop: 2 },
+  privacy: { gap: space.sm, paddingHorizontal: space.md, marginTop: -space.xs },
   logout: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: space.sm, minHeight: layout.minTouch + 4, borderRadius: radius.lg, borderWidth: 1, borderColor: colors.dangerTint, backgroundColor: colors.surface },
 });
