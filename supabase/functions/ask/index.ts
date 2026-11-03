@@ -75,7 +75,12 @@ Deno.serve(async (req) => {
   try {
     const { data: allowed, error: quotaError } = await db.rpc('ai_take_quota');
     if (quotaError) return json({ error: 'not signed in' }, 401);
-    if (!allowed || !PROVIDERS.some((p) => Deno.env.get(p.key))) return json({ kind: 'fallback' });
+    if (!allowed) return json({ kind: 'fallback' });
+    if (!PROVIDERS.some((p) => Deno.env.get(p.key))) {
+      // Names only, never values: tells the team which Supabase secret is missing.
+      console.log(`ai: no key. set: ${[...new Set(PROVIDERS.map((p) => p.key))].map((k) => `${k}=${Deno.env.get(k) ? 'yes' : 'no'}`).join(' ')}`);
+      return json({ kind: 'fallback' });
+    }
 
     // Search with the student's own words first. Only if that is unsure, ask the AI to read the
     // question (slang, typos, Hindi) and search again with its English words. Saves about half the tokens.

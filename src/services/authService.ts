@@ -74,6 +74,12 @@ export async function changePassword(newPassword: string) {
   if (error) throw toAuthError(error.message);
 }
 
+/** Name, course and year are the only fields a student can change (database column grants). */
+export async function updateProfile(id: string, fields: { full_name: string; course: string; year: number }) {
+  const { error } = await supabase.from('profiles').update(fields).eq('id', id);
+  if (error) throw new Error(error.message);
+}
+
 /** Published places for the optional block picker on signup (readable without login). */
 export async function listSignupBlocks() {
   const { data } = await supabase

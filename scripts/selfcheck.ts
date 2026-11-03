@@ -5,7 +5,7 @@ import { DevOtpService, OTP_LIMITS } from '../src/services/otpService.ts';
 import {
   maskPhone, normalizePhone, normalizeRegNo, passwordStrength, regNoToEmail, validatePhone, validateRegNo,
 } from '../src/features/auth/validation.ts';
-import { addDays, greeting, relativeDay, shortDate, todayIST } from '../src/lib/dates.ts';
+import { addDays, greeting, relativeDay, shortDate, timeAgo, todayIST } from '../src/lib/dates.ts';
 import { PROGRAMMES, yearLabel, yearOptionsFor } from '../src/features/auth/options.ts';
 import { detectLang, isGreeting, scrub } from '../src/features/ask/askText.ts';
 import { closesLabel, percent, validatePoll } from '../src/features/polls/pollRules.ts';
@@ -81,6 +81,14 @@ assert.equal(scrub('call me 98765 43210 or a.b@x.com, reg SGT/23/001  please'), 
 assert.equal(scrub('where is block c'), 'where is block c');
 for (const g of ['hi', 'Hii!', 'hello bhai', 'namaste', 'Good morning', 'नमस्ते']) assert.ok(isGreeting(g), g);
 for (const q of ['hi where is library', 'library kahan hai', 'history class']) assert.ok(!isGreeting(q), q);
+
+// Notifications time label
+const at = Date.parse('2026-11-03T10:00:00Z');
+assert.equal(timeAgo('2026-11-03T09:59:40Z', at), 'Just now');
+assert.equal(timeAgo('2026-11-03T09:15:00Z', at), '45 min ago');
+assert.equal(timeAgo('2026-11-03T05:00:00Z', at), '5 h ago');
+assert.equal(timeAgo('2026-11-01T10:00:00Z', at), '2 d ago');
+assert.equal(timeAgo('2026-10-20T10:00:00Z', at), '20 Oct');
 
 // Polls
 assert.deepEqual(validatePoll('Best snack?', ['Samosa', 'Maggi', '']), {});

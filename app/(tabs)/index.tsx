@@ -12,6 +12,7 @@ import { SectionHeader } from '@/components/SectionHeader';
 import { useAuth } from '@/features/auth/AuthProvider';
 import { firstName } from '@/features/auth/validation';
 import { ClubCard, HomeSkeleton, NoticeRow, PinnedStrip } from '@/features/home/HomeParts';
+import { NotificationBell } from '@/features/notifications/NotificationBell';
 import { greeting } from '@/lib/dates';
 import { useLoader, useReloadOnFocus } from '@/lib/useLoader';
 import { loadHome } from '@/services/homeService';
@@ -51,9 +52,7 @@ export default function HomeScreen() {
             <AppText variant="heading" color={colors.navy}>Campus Connect</AppText>
             <AppText variant="caption" color={colors.textMuted}>For SGT students</AppText>
           </View>
-          <PressableScale onPress={openNotices} accessibilityLabel="Notices" style={styles.iconButton}>
-            <Feather name="bell" size={20} color={colors.navy} />
-          </PressableScale>
+          <NotificationBell />
           <PressableScale onPress={() => router.navigate('/me')} accessibilityLabel="Your profile" style={styles.avatar}>
             <AppText variant="heading" color={colors.navy}>{(name[0] ?? '?').toUpperCase()}</AppText>
           </PressableScale>
@@ -173,16 +172,6 @@ const styles = StyleSheet.create({
   content: { paddingTop: space.sm, paddingBottom: space.xl, gap: space.lg },
   top: { flexDirection: 'row', alignItems: 'center', gap: space.sm + 2, paddingHorizontal: layout.screenPadding },
   logo: { width: 38, height: 38 },
-  iconButton: {
-    width: layout.minTouch,
-    height: layout.minTouch,
-    borderRadius: layout.minTouch / 2,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: colors.surface,
-    borderWidth: 1,
-    borderColor: colors.border,
-  },
   avatar: {
     width: layout.minTouch,
     height: layout.minTouch,

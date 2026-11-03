@@ -1,81 +1,87 @@
-import * as Haptics from 'expo-haptics';
-import { router, useFocusEffect, type Href } from 'expo-router';
-import { useCallback, useState } from 'react';
 import Feather from '@expo/vector-icons/Feather';
-import { Pressable, StyleSheet, View } from 'react-native';
+import Constants from 'expo-constants';
+import { router, type Href } from 'expo-router';
+import { useState } from 'react';
+import { StyleSheet, View } from 'react-native';
+import Animated, { FadeInDown } from 'react-native-reanimated';
 
 import { AppText } from '@/components/AppText';
-import { Button } from '@/components/Button';
 import { ConfirmDialog } from '@/components/ConfirmDialog';
-import { InlineNotice } from '@/components/InlineNotice';
-import { NavRow } from '@/components/NavRow';
+import { ListGroup, ListRow } from '@/components/ListGroup';
+import { PressableScale } from '@/components/PressableScale';
 import { Screen } from '@/components/Screen';
-import { TextField } from '@/components/TextField';
 import { useAuth } from '@/features/auth/AuthProvider';
-import { yearLabel } from '@/features/auth/options';
-import { passwordStrength, strengthHint, validatePassword } from '@/features/auth/validation';
-import { AuthError, changePassword, signOut } from '@/services/authService';
-import { colors, layout, radius, space } from '@/theme';
+import { roleLabel, yearLabel } from '@/features/auth/options';
+import { signOut } from '@/services/authService';
+import { colors, radius, space } from '@/theme';
 
-const roleLabel = { student: 'Student', club_head: 'Club head', admin: 'Admin' } as const;
-
-const PRIVACY = [
-  'We keep only your name, registration number, course, year and mobile number.',
-  'Other students never see your registration number or mobile number.',
-  'Questions you send from Ask Me are saved without your name.',
-];
+const go = (path: string) => router.push(path as Href);
+// Sections slide in one after another, briefly; skipped when the phone asks for less motion.
+const enter = (i: number) => FadeInDown.duration(260).delay(40 * i);
 
 export default function MeScreen() {
   const { profile } = useAuth();
-  const [showPw, setShowPw] = useState(false);
-  const [showPrivacy, setShowPrivacy] = useState(false);
   const [confirmLogout, setConfirmLogout] = useState(false);
   const [loggingOut, setLoggingOut] = useState(false);
-
-  // Leaving the Me tab closes the change-password form, so it starts fresh next time.
-  useFocusEffect(useCallback(() => () => { setShowPw(false); setShowPrivacy(false); }, []));
+  const leadsClub = profile?.role === 'club_head' || profile?.role === 'admin';
 
   return (
     <Screen scroll>
       <AppText variant="largeTitle" accessibilityRole="header">Me</AppText>
 
       {profile && (
-        <View style={[styles.card, styles.profile]}>
-          <View style={styles.avatar}>
-            <AppText variant="title" color={colors.navy}>{profile.full_name.trim()[0]?.toUpperCase()}</AppText>
-          </View>
-          <View style={styles.flex}>
-            <AppText variant="heading">{profile.full_name}</AppText>
-            <AppText color={colors.textMuted}>{profile.course}, {yearLabel(profile.course, profile.year)}</AppText>
-          </View>
-          {profile.role !== 'student' && (
-            <View style={styles.role}><AppText variant="caption" color={colors.navy}>{roleLabel[profile.role]}</AppText></View>
-          )}
-        </View>
+        <Animated.View entering={enter(0)}>
+          <PressableScale onPress={() => go('/profile')} accessibilityLabel={`${profile.full_name}. View your profile`} style={styles.hero}>
+            <View style={styles.avatar}>
+              <AppText variant="title" color={colors.navy}>{profile.full_name.trim()[0]?.toUpperCase()}</AppText>
+            </View>
+            <View style={styles.flex}>
+              <AppText variant="heading" numberOfLines={1}>{profile.full_name}</AppText>
+              <AppText variant="small" color={colors.textMuted} numberOfLines={1}>
+                {profile.course}, {yearLabel(profile.course, profile.year)}
+              </AppText>
+              <View style={styles.heroFoot}>
+                {profile.role !== 'student' && (
+                  <View style={styles.role}><AppText variant="caption" color={colors.navy}>{roleLabel[profile.role]}</AppText></View>
+                )}
+                <AppText variant="smallMedium" color={colors.blueText}>View profile</AppText>
+              </View>
+            </View>
+            <Feather name="chevron-right" size={20} color={colors.textFaint} />
+          </PressableScale>
+        </Animated.View>
       )}
 
-      {(profile?.role === 'club_head' || profile?.role === 'admin') && (
-        <NavRow icon="users" title="Manage my club" subtitle="Club details, notices and their status" onPress={() => router.push('/manage' as Href)} />
-      )}
-      {profile?.role === 'admin' && (
-        <InlineNotice text="The admin panel is on the Campus Connect admin website. Log in there on a laptop with the same registration number and password." />
-      )}
-
-      {showPw ? <ChangePassword onDone={() => setShowPw(false)} /> : (
-        <NavRow icon="lock" title="Change password" onPress={() => setShowPw(true)} />
+      {leadsClub && (
+        <Animated.View entering={enter(1)}>
+          <ListGroup title="Your club">
+            <ListRow icon="users" title="Manage my club" subtitle="Details, notices and their status" onPress={() => go('/manage')} />
+          </ListGroup>
+        </Animated.View>
       )}
 
-      <NavRow icon="shield" title="Your privacy" subtitle="What we keep and who can see it" onPress={() => setShowPrivacy((v) => !v)} />
-      {showPrivacy && (
-        <View style={styles.privacy}>
-          {PRIVACY.map((line) => <AppText key={line} variant="small" color={colors.textMuted}>{line}</AppText>)}
-        </View>
-      )}
+      <Animated.View entering={enter(2)}>
+        <ListGroup title="Account">
+          <ListRow icon="user" title="Profile" subtitle="Your details and course" onPress={() => go('/profile')} />
+          <ListRow icon="lock" title="Change password" onPress={() => go('/change-password')} />
+        </ListGroup>
+      </Animated.View>
 
-      <Pressable onPress={() => setConfirmLogout(true)} accessibilityRole="button" style={styles.logout}>
-        <Feather name="log-out" size={18} color={colors.danger} />
-        <AppText variant="bodyMedium" color={colors.danger}>Log out</AppText>
-      </Pressable>
+      <Animated.View entering={enter(3)}>
+        <ListGroup title="About">
+          <ListRow icon="shield" title="Your privacy" subtitle="What we keep and who can see it" onPress={() => go('/privacy')} />
+        </ListGroup>
+      </Animated.View>
+
+      <Animated.View entering={enter(4)}>
+        <ListGroup>
+          <ListRow icon="log-out" title="Log out" danger onPress={() => setConfirmLogout(true)} />
+        </ListGroup>
+      </Animated.View>
+
+      <AppText variant="caption" color={colors.textFaint} style={styles.footer}>
+        Campus Connect {Constants.expoConfig?.version ?? ''}{'\n'}Made by SGT students. Not an official SGT University app.
+      </AppText>
 
       <ConfirmDialog
         visible={confirmLogout}
@@ -95,65 +101,20 @@ export default function MeScreen() {
   );
 }
 
-function ChangePassword({ onDone }: { onDone: () => void }) {
-  const [pw, setPw] = useState('');
-  const [confirm, setConfirm] = useState('');
-  const [error, setError] = useState<string | null>(null);
-  const [done, setDone] = useState(false);
-  const [busy, setBusy] = useState(false);
-
-  const save = async () => {
-    const e = validatePassword(pw) ?? (pw !== confirm ? 'Passwords do not match.' : null);
-    setError(e);
-    if (e) return;
-    setBusy(true);
-    try {
-      await changePassword(pw);
-      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-      setDone(true);
-    } catch (err) {
-      setError(err instanceof AuthError ? err.message : 'Something went wrong. Please try again.');
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  if (done) {
-    return (
-      <View style={styles.section}>
-        <InlineNotice text="Your password has been changed." />
-        <Button variant="secondary" label="Close" onPress={onDone} />
-      </View>
-    );
-  }
-
-  return (
-    <View style={styles.section}>
-      <AppText variant="heading">Change password</AppText>
-      {!!error && <InlineNotice tone="error" text={error} />}
-      <TextField label="New password" value={pw} onChangeText={setPw} secret autoComplete="new-password"
-        hint={pw ? strengthHint[passwordStrength(pw)] : 'Use at least 8 characters.'} />
-      <TextField label="Confirm new password" value={confirm} onChangeText={setConfirm} secret noPaste autoComplete="off" />
-      <Button label="Save new password" onPress={save} loading={busy} />
-      <Button variant="ghost" label="Cancel" onPress={onDone} />
-    </View>
-  );
-}
-
 const styles = StyleSheet.create({
-  card: {
-    gap: space.xs,
+  flex: { flex: 1, gap: 2 },
+  hero: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: space.md - 2,
     padding: space.md,
+    borderRadius: radius.xl,
     backgroundColor: colors.surface,
     borderWidth: 1,
     borderColor: colors.border,
-    borderRadius: radius.lg,
   },
-  section: { gap: space.sm + 4, marginTop: space.sm },
-  flex: { flex: 1 },
-  profile: { flexDirection: 'row', alignItems: 'center', gap: space.md - 4 },
-  avatar: { width: 52, height: 52, borderRadius: 26, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.blueTint },
-  role: { paddingHorizontal: space.sm + 2, paddingVertical: 4, borderRadius: radius.pill, backgroundColor: colors.blueTint },
-  privacy: { gap: space.sm, paddingHorizontal: space.md, marginTop: -space.xs },
-  logout: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: space.sm, minHeight: layout.minTouch + 4, borderRadius: radius.lg, borderWidth: 1, borderColor: colors.dangerTint, backgroundColor: colors.surface },
+  avatar: { width: 60, height: 60, borderRadius: 30, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.blueTint },
+  heroFoot: { flexDirection: 'row', alignItems: 'center', gap: space.sm, marginTop: 4 },
+  role: { paddingHorizontal: space.sm, paddingVertical: 2, borderRadius: radius.pill, backgroundColor: colors.blueTint },
+  footer: { textAlign: 'center', marginTop: space.sm, lineHeight: 18 },
 });

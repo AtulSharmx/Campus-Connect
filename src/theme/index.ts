@@ -7,6 +7,7 @@ export const colors = {
   blue: '#0096FF', // logo blue: accents only, never body text
   blueText: '#006FC7', // links and blue text on light backgrounds
   blueTint: '#E3F1FF',
+  unreadTint: '#F2F8FF', // background of a new, unread notification
 
   background: '#F6F7F9',
   surface: '#FFFFFF',

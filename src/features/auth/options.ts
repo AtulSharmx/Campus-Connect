@@ -94,3 +94,5 @@ export function yearOptionsFor(course: string | null): Option<number>[] {
 export function yearLabel(course: string, year: number): string {
   return yearOptionsFor(course).find((o) => o.value === year)?.label ?? ordinal(year);
 }
+
+export const roleLabel = { student: 'Student', club_head: 'Club head', admin: 'Team' } as const;

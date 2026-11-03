@@ -63,7 +63,7 @@ function RootNavigator() {
   return (
     <View style={styles.fill}>
       {ready && (
-        <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.background } }}>
+        <Stack screenOptions={{ headerShown: false, animation: 'slide_from_right', contentStyle: { backgroundColor: colors.background } }}>
           <Stack.Protected guard={app} redirectTo={home}>
             <Stack.Screen name="(tabs)" />
             <Stack.Screen name="club/[id]" />
@@ -72,6 +72,9 @@ function RootNavigator() {
             <Stack.Screen name="place/[id]" />
             <Stack.Screen name="polls/index" />
             <Stack.Screen name="polls/new" />
+            <Stack.Screen name="profile" />
+            <Stack.Screen name="privacy" />
+            <Stack.Screen name="change-password" />
             <Stack.Protected guard={isClubHead}>
               <Stack.Screen name="manage" />
             </Stack.Protected>

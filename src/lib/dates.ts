@@ -41,3 +41,13 @@ export function greeting(now = new Date()): string {
   if (hour < 17) return 'Good afternoon';
   return 'Good evening';
 }
+
+/** "Just now", "5 min ago", "3 h ago", "2 d ago", then "30 Oct". */
+export function timeAgo(iso: string, now = Date.now()): string {
+  const min = Math.floor((now - new Date(iso).getTime()) / 60_000);
+  if (min < 1) return 'Just now';
+  if (min < 60) return `${min} min ago`;
+  if (min < 24 * 60) return `${Math.floor(min / 60)} h ago`;
+  if (min < 7 * 24 * 60) return `${Math.floor(min / (24 * 60))} d ago`;
+  return shortDate(iso);
+}
