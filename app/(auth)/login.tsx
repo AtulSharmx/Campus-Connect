@@ -9,7 +9,7 @@ import { Button } from '@/components/Button';
 import { InlineNotice } from '@/components/InlineNotice';
 import { Screen } from '@/components/Screen';
 import { TextField } from '@/components/TextField';
-import { normalizeRegNo, validateRegNo } from '@/features/auth/validation';
+import { normalizeRegNo, TEAM_USERNAME, validateRegNo } from '@/features/auth/validation';
 import { AuthError, signIn } from '@/services/authService';
 import { colors, fonts, layout, space } from '@/theme';
 
@@ -26,7 +26,7 @@ export default function LoginScreen() {
   const submit = async () => {
     const r = normalizeRegNo(regNo);
     const next = {
-      regNo: validateRegNo(r) ?? undefined,
+      regNo: (r === TEAM_USERNAME ? null : validateRegNo(r)) ?? undefined,
       password: password ? undefined : 'Enter your password.',
     };
     setErrors(next);

@@ -247,4 +247,10 @@ assert.equal((await as(u4, 'select ai_take_quota() as ok'))[0].ok, false, '41st 
 assert.equal((await as(u3, 'select ai_take_quota() as ok'))[0].ok, true, 'limit is per student');
 await denied(as(u4, 'select * from ai_usage'), 'usage table is private');
 
+// Team account: created by hand, starts as a student, never admin by itself.
+const team = (await db.query(`insert into auth.users (email, raw_user_meta_data) values ('team@admin.campusconnect.invalid', '{"role":"admin"}') returning id`)).rows[0].id;
+r = await as(team, 'select full_name, reg_no, role from profiles');
+assert.equal(r[0].role, 'student', 'team account is not admin until the team says so');
+assert.equal(r[0].reg_no, 'SGTCC-TEAM');
+
 console.log('ALL SQL CHECKS PASSED');

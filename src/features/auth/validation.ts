@@ -2,6 +2,11 @@
 
 export const SYNTHETIC_EMAIL_DOMAIN = 'students.campusconnect.invalid';
 
+// The shared team (admin) account logs in on the website with this username instead of a
+// registration number. Its password is set in the Supabase dashboard and is never in the code.
+export const TEAM_USERNAME = 'SGT@CC';
+export const TEAM_EMAIL = 'team@admin.campusconnect.invalid';
+
 export function normalizeRegNo(input: string): string {
   return input.replace(/\s+/g, '').toUpperCase();
 }
@@ -17,6 +22,7 @@ export function validateRegNo(regNo: string): string | null {
 // Supabase Auth needs an email; students never see this. "/" is not valid in an
 // email local part, and "_" is not allowed in reg numbers, so the mapping is collision-free.
 export function regNoToEmail(regNo: string): string {
+  if (normalizeRegNo(regNo) === TEAM_USERNAME) return TEAM_EMAIL;
   return `${normalizeRegNo(regNo).toLowerCase().replace(/\//g, '_')}@${SYNTHETIC_EMAIL_DOMAIN}`;
 }
 

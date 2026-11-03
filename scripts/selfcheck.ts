@@ -15,6 +15,8 @@ assert.equal(normalizeRegNo(' 23bca 001 '), '23BCA001');
 assert.equal(validateRegNo('23BCA001'), null);
 assert.notEqual(validateRegNo('23_BCA'), null);
 assert.equal(regNoToEmail('sgt/23/001'), 'sgt_23_001@students.campusconnect.invalid');
+assert.equal(regNoToEmail(' sgt@cc '), 'team@admin.campusconnect.invalid', 'team username');
+assert.notEqual(validateRegNo('SGT@CC'), null, 'sign up cannot use the team username');
 assert.equal(normalizePhone('+91 98765 43210'), '9876543210');
 assert.equal(validatePhone('9876543210'), null);
 assert.notEqual(validatePhone('1234567890'), null);
