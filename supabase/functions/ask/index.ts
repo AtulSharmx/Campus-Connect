@@ -1,13 +1,14 @@
-// Ask Me with AI (Groq). The Groq key lives only in Supabase secrets (GROQ_API_KEY), never in the app.
-// Flow: check the student is signed in and under today's limit -> AI reads the question (any of
-// English / Hindi / Hinglish) -> search the team's verified answers -> AI writes the reply from
-// those answers only. Any failure returns { kind: 'fallback' } and the app uses plain search.
+// Ask Me with AI. AI keys live only in Supabase secrets (GROQ_API_KEY, optional CEREBRAS_API_KEY), never in the app.
+// Flow: check the student is signed in and under today's limit -> search the team's verified answers
+// (with AI help to read slang / Hindi / typos when unsure) -> AI writes the reply from those answers only.
+// Free tiers have per-minute limits, so providers are tried in turn. If all fail, { kind: 'fallback' }
+// tells the app to use plain search.
 import { createClient } from 'npm:@supabase/supabase-js@2';
 
-import { answerPrompt, factsMessage, pickLang, readJson, scrub, tidy, UNDERSTAND_PROMPT, type Fact } from './prompts.ts';
+import { answerPrompt, factsMessage, pickLang, readJson, scrub, tidy, UNDERSTAND_PROMPT, withTease, type Fact } from './prompts.ts';
 
-const MODEL = Deno.env.get('GROQ_MODEL') ?? 'openai/gpt-oss-20b';
 const MIN_SCORE = 0.3; // looser than plain search: the AI still refuses facts that do not fit
+const SURE_SCORE = 0.6; // a match this good needs no AI help to understand the question
 
 // The web build (admin website, dev preview) calls from a browser, which needs CORS headers.
 const CORS = {
@@ -18,18 +19,35 @@ const CORS = {
 const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { ...CORS, 'Content-Type': 'application/json' } });
 
+// Tried in order. When one is at its limit (429), down or slow, the next one answers.
+// Each Groq model has its own free limit; Cerebras is used only if CEREBRAS_API_KEY is set.
+const PROVIDERS = [
+  { url: 'https://api.groq.com/openai/v1/chat/completions', key: 'GROQ_API_KEY', model: Deno.env.get('GROQ_MODEL') ?? 'openai/gpt-oss-20b' },
+  { url: 'https://api.groq.com/openai/v1/chat/completions', key: 'GROQ_API_KEY', model: 'qwen/qwen3.8-27b' },
+  { url: 'https://api.cerebras.ai/v1/chat/completions', key: 'CEREBRAS_API_KEY', model: Deno.env.get('CEREBRAS_MODEL') ?? 'gpt-oss-120b' },
+];
+
 async function groq(system: string, user: string): Promise<string | undefined> {
-  const r = await fetch('https://api.groq.com/openai/v1/chat/completions', {
-    method: 'POST',
-    headers: { Authorization: `Bearer ${Deno.env.get('GROQ_API_KEY')}`, 'Content-Type': 'application/json' },
-    signal: AbortSignal.timeout(12_000),
-    body: JSON.stringify({
-      model: MODEL, temperature: 0, max_tokens: 700, reasoning_effort: 'low', response_format: { type: 'json_object' },
-      messages: [{ role: 'system', content: system }, { role: 'user', content: user }],
-    }),
-  });
-  if (!r.ok) throw new Error(`groq ${r.status}`);
-  return (await r.json()).choices?.[0]?.message?.content;
+  for (const p of PROVIDERS) {
+    const key = Deno.env.get(p.key);
+    if (!key) continue;
+    try {
+      const r = await fetch(p.url, {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' },
+        signal: AbortSignal.timeout(10_000),
+        body: JSON.stringify({
+          model: p.model, temperature: 0, max_tokens: 700, response_format: { type: 'json_object' },
+          ...(p.model.includes('gpt-oss') ? { reasoning_effort: 'low' } : {}),
+          messages: [{ role: 'system', content: system }, { role: 'user', content: user }],
+        }),
+      });
+      if (r.ok) return (await r.json()).choices?.[0]?.message?.content;
+    } catch {
+      // timeout or network: try the next one
+    }
+  }
+  throw new Error('no AI provider available');
 }
 
 Deno.serve(async (req) => {
@@ -51,19 +69,25 @@ Deno.serve(async (req) => {
   try {
     const { data: allowed, error: quotaError } = await db.rpc('ai_take_quota');
     if (quotaError) return json({ error: 'not signed in' }, 401);
-    if (!allowed || !Deno.env.get('GROQ_API_KEY')) return json({ kind: 'fallback' });
+    if (!allowed || !(Deno.env.get('GROQ_API_KEY') || Deno.env.get('CEREBRAS_API_KEY'))) return json({ kind: 'fallback' });
 
-    const understood = readJson<{ lang?: string; search?: string }>(await groq(UNDERSTAND_PROMPT, question)) ?? {};
-    const lang = pickLang(question, understood.lang);
-
-    // Search with the student's words and with the AI's English search words; keep the best of both.
-    const queries = [question, scrub(understood.search ?? '')].filter((q) => q.length >= 2);
-    const found = new Map<string, { kind: string; id: string; score: number; title: string; answer: string | null; place_id: string | null }>();
-    for (const q of queries) {
+    // Search with the student's own words first. Only if that is unsure, ask the AI to read the
+    // question (slang, typos, Hindi) and search again with its English words. Saves about half the tokens.
+    type Row = { kind: string; id: string; score: number; title: string; answer: string | null; place_id: string | null };
+    const found = new Map<string, Row>();
+    const search = async (q: string) => {
+      if (q.length < 2) return;
       const { data } = await db.rpc('ask_search', { p_query: q });
-      for (const row of data ?? []) {
+      for (const row of (data ?? []) as Row[]) {
         if (row.score >= MIN_SCORE && (found.get(row.id)?.score ?? 0) < row.score) found.set(row.id, row);
       }
+    };
+    await search(question);
+    let lang = pickLang(question, body?.lang);
+    if (Math.max(0, ...[...found.values()].map((r) => r.score)) < SURE_SCORE) {
+      const understood = readJson<{ lang?: string; search?: string }>(await groq(UNDERSTAND_PROMPT, question)) ?? {};
+      lang = pickLang(question, understood.lang ?? body?.lang);
+      await search(scrub(understood.search ?? ''));
     }
     const top = [...found.values()].sort((a, b) => b.score - a.score).slice(0, 3);
     if (!top.length) return json({ kind: 'unknown', lang });
@@ -79,10 +103,10 @@ Deno.serve(async (req) => {
       }
     }
 
-    const reply = readJson<{ found?: boolean; answer?: string; fact?: number }>(await groq(answerPrompt(lang), factsMessage(question, facts)));
+    const reply = readJson<{ found?: boolean; answer?: string; tease?: string; fact?: number }>(await groq(answerPrompt(lang), factsMessage(question, facts)));
     if (!reply?.found || !reply.answer) return json({ kind: 'unknown', lang });
     const used = top[(reply.fact ?? 1) - 1] ?? top[0];
-    return json({ kind: 'answer', lang, text: tidy(reply.answer), placeId: used.place_id });
+    return json({ kind: 'answer', lang, text: tidy(withTease(reply.answer, reply.tease)), placeId: used.place_id });
   } catch {
     return json({ kind: 'fallback' });
   }

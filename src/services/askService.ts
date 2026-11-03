@@ -17,7 +17,7 @@ export async function ask(question: string): Promise<AskReply> {
     const lang = detectLang(question);
     return { kind: 'answer', lang, intro: '', text: REPLIES[lang].greeting, placeId: null };
   }
-  const { data } = await supabase.functions.invoke<AiReply>('ask', { body: { question: scrub(question) } }).catch(() => ({ data: null }));
+  const { data } = await supabase.functions.invoke<AiReply>('ask', { body: { question: scrub(question), lang: detectLang(question) } }).catch(() => ({ data: null }));
   if (data?.kind === 'answer') return { ...data, intro: REPLIES[data.lang].intro };
   if (data?.kind === 'unknown') return { kind: 'unknown', lang: data.lang, text: REPLIES[data.lang].dontKnow, question };
   return askPlain(question);
