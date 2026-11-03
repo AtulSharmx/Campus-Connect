@@ -31,14 +31,17 @@ export function ClubCard({ club, following, onPress }: { club: ClubPublic; follo
     }
   };
   return (
-    <PressableScale onPress={onPress} accessibilityLabel={`${club.name}. ${club.short_description ?? ''}`} style={styles.club}>
-      <Monogram name={club.name} />
-      <View style={styles.clubText}>
-        <AppText variant="bodyMedium" color={colors.onPrimary} numberOfLines={1}>{club.name}</AppText>
-        <AppText variant="caption" color={colors.onNavyMuted} numberOfLines={1}>
-          {club.recruitment_last_date ? `Joining until ${shortDate(club.recruitment_last_date)}` : 'Taking members'}
-        </AppText>
-      </View>
+    // Two separate buttons (open the club, follow it): a button inside a button breaks on the web and for screen readers.
+    <View style={styles.club}>
+      <PressableScale onPress={onPress} accessibilityLabel={`${club.name}. ${club.short_description ?? ''}`} style={styles.clubOpen}>
+        <Monogram name={club.name} />
+        <View style={styles.clubText}>
+          <AppText variant="bodyMedium" color={colors.onPrimary} numberOfLines={1}>{club.name}</AppText>
+          <AppText variant="caption" color={colors.onNavyMuted} numberOfLines={1}>
+            {club.recruitment_last_date ? `Joining until ${shortDate(club.recruitment_last_date)}` : 'Taking members'}
+          </AppText>
+        </View>
+      </PressableScale>
       <Pressable
         onPress={toggle}
         disabled={busy}
@@ -49,7 +52,7 @@ export function ClubCard({ club, following, onPress }: { club: ClubPublic; follo
         {on && <Feather name="check" size={14} color={colors.onPrimary} />}
         <AppText variant="smallMedium" color={on ? colors.onPrimary : colors.navy}>{on ? 'Following' : 'Follow'}</AppText>
       </Pressable>
-    </PressableScale>
+    </View>
   );
 }
 
@@ -120,6 +123,7 @@ export function HomeSkeleton() {
 
 const styles = StyleSheet.create({
   club: { width: 168, gap: space.sm + 2, padding: space.md - 4, borderRadius: radius.lg, backgroundColor: colors.navy },
+  clubOpen: { gap: space.sm + 2 },
   clubText: { gap: 2 },
   follow: {
     flexDirection: 'row',
