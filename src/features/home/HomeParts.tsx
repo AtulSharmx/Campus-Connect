@@ -1,33 +1,54 @@
 import Feather from '@expo/vector-icons/Feather';
-import { StyleSheet, View } from 'react-native';
+import * as Haptics from 'expo-haptics';
+import { useState } from 'react';
+import { Pressable, StyleSheet, View } from 'react-native';
 
 import { AppText } from '@/components/AppText';
 import { Monogram } from '@/components/Monogram';
 import { PressableScale } from '@/components/PressableScale';
 import { Skeleton } from '@/components/Skeleton';
-import { StatusDot } from '@/components/StatusDot';
 import { dayNumber, monthShort, relativeDay, shortDate } from '@/lib/dates';
+import { setFollow } from '@/services/clubService';
 import type { NoticeItem } from '@/services/homeService';
 import type { ClubPublic } from '@/types/database';
-import { colors, hueFor, layout, radius, shadow, space } from '@/theme';
+import { colors, hueFor, layout, radius, space } from '@/theme';
 
-export function ClubTile({ club, onPress }: { club: ClubPublic; onPress: () => void }) {
+/** Club taking members: navy card with a Follow button. Follow updates right away and rolls back if it fails. */
+export function ClubCard({ club, following, onPress }: { club: ClubPublic; following: boolean; onPress: () => void }) {
+  const [on, setOn] = useState(following);
+  const [busy, setBusy] = useState(false);
+  const toggle = async () => {
+    const next = !on;
+    setOn(next);
+    setBusy(true);
+    Haptics.selectionAsync();
+    try {
+      await setFollow(club.id, next);
+    } catch {
+      setOn(!next);
+    } finally {
+      setBusy(false);
+    }
+  };
   return (
-    <PressableScale
-      onPress={onPress}
-      accessibilityLabel={`${club.name}. ${club.short_description ?? ''}`}
-      style={styles.tile}>
+    <PressableScale onPress={onPress} accessibilityLabel={`${club.name}. ${club.short_description ?? ''}`} style={styles.club}>
       <Monogram name={club.name} />
-      <AppText variant="bodyMedium" numberOfLines={1} style={styles.tileName}>{club.name}</AppText>
-      <AppText variant="caption" color={colors.textMuted} numberOfLines={1}>
-        {club.short_description ?? 'Details coming soon'}
-      </AppText>
-      <View style={styles.tileFoot}>
-        <StatusDot status={club.recruitment_status} />
-        {club.recruitment_last_date && (
-          <AppText variant="caption" color={colors.textMuted}>Until {shortDate(club.recruitment_last_date)}</AppText>
-        )}
+      <View style={styles.clubText}>
+        <AppText variant="bodyMedium" color={colors.onPrimary} numberOfLines={1}>{club.name}</AppText>
+        <AppText variant="caption" color={colors.onNavyMuted} numberOfLines={1}>
+          {club.recruitment_last_date ? `Joining until ${shortDate(club.recruitment_last_date)}` : 'Taking members'}
+        </AppText>
       </View>
+      <Pressable
+        onPress={toggle}
+        disabled={busy}
+        accessibilityRole="button"
+        accessibilityState={{ selected: on }}
+        accessibilityLabel={on ? `Following ${club.name}` : `Follow ${club.name}`}
+        style={[styles.follow, on && styles.followOn]}>
+        {on && <Feather name="check" size={14} color={colors.onPrimary} />}
+        <AppText variant="smallMedium" color={on ? colors.onPrimary : colors.navy}>{on ? 'Following' : 'Follow'}</AppText>
+      </Pressable>
     </PressableScale>
   );
 }
@@ -59,19 +80,13 @@ export function NoticeRow({ notice, onPress, showDay }: { notice: NoticeItem; on
   );
 }
 
-export function PinnedCard({ notice, onPress }: { notice: NoticeItem; onPress: () => void }) {
+/** Pinned notice as a single warm strip. */
+export function PinnedStrip({ notice, onPress }: { notice: NoticeItem; onPress: () => void }) {
   return (
     <PressableScale onPress={onPress} accessibilityLabel={`Important. ${notice.title}`} style={styles.pinned}>
-      <View style={styles.pinnedTop}>
-        <Feather name="bookmark" size={14} color={colors.blueText} />
-        <AppText variant="caption" color={colors.blueText}>Important</AppText>
-        <AppText variant="caption" color={colors.textMuted} style={styles.pinnedDate}>
-          {shortDate(notice.created_at)}
-        </AppText>
-      </View>
-      <AppText variant="heading" numberOfLines={2}>{notice.title}</AppText>
-      <AppText variant="small" color={colors.textMuted} numberOfLines={2}>{notice.body}</AppText>
-      <AppText variant="caption" color={colors.textMuted}>{notice.source}</AppText>
+      <Feather name="bookmark" size={16} color={colors.warningText} />
+      <AppText variant="bodyMedium" numberOfLines={2} style={styles.rowText}>{notice.title}</AppText>
+      <Feather name="chevron-right" size={18} color={colors.warningText} />
     </PressableScale>
   );
 }
@@ -82,10 +97,10 @@ export function HomeSkeleton() {
       <Skeleton width={140} height={18} />
       <View style={styles.skelTiles}>
         {[0, 1, 2].map((i) => (
-          <View key={i} style={[styles.tile, styles.skelTile]}>
+          <View key={i} style={styles.skelTile}>
             <Skeleton width={40} height={40} round={12} />
             <Skeleton width={90} height={14} />
-            <Skeleton width={60} height={12} />
+            <Skeleton height={38} round={19} />
           </View>
         ))}
       </View>
@@ -104,18 +119,18 @@ export function HomeSkeleton() {
 }
 
 const styles = StyleSheet.create({
-  tile: {
-    width: 152,
-    padding: space.md - 4,
-    borderRadius: radius.lg,
+  club: { width: 168, gap: space.sm + 2, padding: space.md - 4, borderRadius: radius.lg, backgroundColor: colors.navy },
+  clubText: { gap: 2 },
+  follow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 4,
+    minHeight: 38,
+    borderRadius: radius.pill,
     backgroundColor: colors.surface,
-    borderWidth: 1,
-    borderColor: colors.border,
-    gap: 2,
-    ...shadow.card,
   },
-  tileName: { marginTop: space.sm + 2 },
-  tileFoot: { marginTop: space.sm + 2, gap: 2 },
+  followOn: { backgroundColor: 'rgba(255,255,255,0.16)' },
 
   row: {
     flexDirection: 'row',
@@ -133,19 +148,17 @@ const styles = StyleSheet.create({
   dateDay: { lineHeight: 20 },
 
   pinned: {
-    gap: space.xs + 2,
-    padding: space.md,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: space.sm + 2,
+    minHeight: 52,
+    paddingHorizontal: space.md - 2,
+    paddingVertical: space.sm + 2,
     borderRadius: radius.lg,
-    backgroundColor: colors.surface,
-    borderWidth: 1,
-    borderColor: colors.border,
-    borderLeftWidth: 3,
-    borderLeftColor: colors.blue,
+    backgroundColor: colors.warningTint,
   },
-  pinnedTop: { flexDirection: 'row', alignItems: 'center', gap: space.xs + 2 },
-  pinnedDate: { marginLeft: 'auto' },
 
   skeleton: { gap: space.md, paddingHorizontal: layout.screenPadding },
   skelTiles: { flexDirection: 'row', gap: space.sm + 2, overflow: 'hidden' },
-  skelTile: { gap: space.sm, shadowOpacity: 0, elevation: 0 },
+  skelTile: { width: 168, gap: space.sm, padding: space.md - 4, borderRadius: radius.lg, backgroundColor: colors.surface },
 });

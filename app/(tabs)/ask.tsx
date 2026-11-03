@@ -1,7 +1,7 @@
 import Feather from '@expo/vector-icons/Feather';
 import * as Haptics from 'expo-haptics';
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
-import { useCallback, useRef, useState, type ComponentRef } from 'react';
+import { useCallback, useEffect, useRef, useState, type ComponentRef } from 'react';
 import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
 import Animated, { FadeInDown } from 'react-native-reanimated';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -19,7 +19,9 @@ type Message =
   | { id: number; from: 'bot'; pending?: false; error: string };
 
 export default function AskScreen() {
-  const { focus } = useLocalSearchParams<{ focus?: string }>();
+  // focus: opened from the Home search bar. q + n: a question tapped on Home (n makes each tap new).
+  const { focus, q, n } = useLocalSearchParams<{ focus?: string; q?: string; n?: string }>();
+  const handled = useRef<string | undefined>(undefined);
   const mostAsked = useLoader(loadMostAsked);
   const [messages, setMessages] = useState<Message[]>([]);
   const [draft, setDraft] = useState('');
@@ -50,6 +52,13 @@ export default function AskScreen() {
       update(bot, { id: bot, from: 'bot', error: friendlyError(e) });
     }
   };
+
+  useEffect(() => {
+    if (!q || n === handled.current) return;
+    handled.current = n;
+    send(q);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- run once per tapped question, not when send changes
+  }, [q, n]);
 
   const report = async (m: Extract<Message, { reply: AskReply }>) => {
     if (m.reply.kind !== 'unknown' || m.reported) return;

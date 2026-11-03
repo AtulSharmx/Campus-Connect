@@ -2,7 +2,7 @@ import { addDays, todayIST } from '@/lib/dates';
 import { unwrap } from '@/lib/db';
 import { supabase } from '@/lib/supabase';
 import type { Announcement, ClubPublic } from '@/types/database';
-import { loadPlaceCategories } from './placeService';
+import { loadMostAsked } from './askService';
 
 export const NOTICE_FIELDS = 'id, scope, club_id, title, body, image_url, place_id, event_date, is_pinned, created_at';
 
@@ -16,7 +16,9 @@ export type HomeData = {
   pinned: NoticeItem[];
   recruiting: ClubPublic[];
   latest: NoticeItem[];
-  placeCategories: string[];
+  /** Most asked Ask Me questions, shown as chips. */
+  asked: string[];
+  following: Set<string>;
 };
 
 const LIMITS = { events: 4, pinned: 2, recruiting: 6, latest: 3 } as const;
@@ -26,14 +28,14 @@ export async function loadHome(): Promise<HomeData> {
   const today = todayIST();
   const approved = () => supabase.from('announcements').select(NOTICE_FIELDS).eq('status', 'approved');
 
-  const [clubs, follows, events, pinned, recent, placeCategories] = await Promise.all([
+  const [clubs, follows, events, pinned, recent, asked] = await Promise.all([
     supabase.from('clubs_public').select('*').then(unwrap),
     supabase.from('club_follows').select('club_id').then(unwrap),
     approved().gte('event_date', today).lte('event_date', addDays(today, 7)).order('event_date').limit(LIMITS.events).then(unwrap),
     approved().eq('is_pinned', true).order('created_at', { ascending: false }).limit(LIMITS.pinned).then(unwrap),
     // Fetch a few extra so notices from followed clubs can move to the top.
     approved().order('created_at', { ascending: false }).limit(15).then(unwrap),
-    loadPlaceCategories(),
+    loadMostAsked(),
   ]);
 
   const clubName = new Map(clubs.map((c) => [c.id, c.name]));
@@ -58,5 +60,5 @@ export async function loadHome(): Promise<HomeData> {
     .sort((a, b) => Number(b.followed) - Number(a.followed)) // stable: keeps newest-first within each group
     .slice(0, LIMITS.latest);
 
-  return { events: withSource(events), pinned: withSource(pinned), recruiting, latest, placeCategories };
+  return { events: withSource(events), pinned: withSource(pinned), recruiting, latest, asked, following: followed };
 }

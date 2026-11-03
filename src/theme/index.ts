@@ -18,6 +18,7 @@ export const colors = {
   textMuted: '#5B6B7B',
   textFaint: '#8794A1',
   onPrimary: '#FFFFFF',
+  onNavyMuted: '#B9C8D8', // secondary text on navy cards
   scrim: 'rgba(11,31,51,0.35)',
   skeleton: '#E7EBF0',
 

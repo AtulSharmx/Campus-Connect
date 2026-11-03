@@ -14,11 +14,6 @@ export async function loadPlace(id: string): Promise<Place | null> {
   return supabase.from('places').select('*').eq('id', id).maybeSingle().then(unwrap);
 }
 
-export async function loadPlaceCategories(): Promise<string[]> {
-  const rows = await supabase.from('places').select('category').then(unwrap);
-  return [...new Set(rows.map((r) => r.category))].sort();
-}
-
 type IconName = ComponentProps<typeof Feather>['name'];
 
 const ICONS: [RegExp, IconName][] = [
