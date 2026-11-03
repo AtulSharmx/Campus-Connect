@@ -5,16 +5,21 @@ import fs from 'node:fs';
 
 import { answerPrompt, pickLang, factsMessage, readJson, tidy, withTease, UNDERSTAND_PROMPT, type Fact, type Lang } from '../supabase/functions/ask/prompts.ts';
 
-const key = fs.readFileSync('.env', 'utf8').match(/^GROQ_API_KEY=(.+)$/m)?.[1]?.trim();
-if (!key) throw new Error('GROQ_API_KEY missing in .env');
+const env = fs.readFileSync('.env', 'utf8');
 const MODEL = process.env.MODEL ?? 'openai/gpt-oss-20b'; // MODEL=qwen/qwen3.8-27b npm run check:ai tests the backup
 
+// MODEL=gemini-3.5-flash-lite uses Google's OpenAI-compatible endpoint with GEMINI_API_KEY.
+const gemini = MODEL.startsWith('gemini');
+const key = env.match(new RegExp(`^${gemini ? 'GEMINI' : 'GROQ'}_API_KEY=(.+)$`, 'm'))?.[1]?.trim();
+if (!key) throw new Error('API key missing in .env');
+const URL = gemini ? 'https://generativelanguage.googleapis.com/v1beta/openai/chat/completions' : 'https://api.groq.com/openai/v1/chat/completions';
+
 async function chat(system: string, user: string) {
-  const r = await fetch('https://api.groq.com/openai/v1/chat/completions', {
+  const r = await fetch(URL, {
     method: 'POST',
     headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' },
     body: JSON.stringify({
-      model: MODEL, temperature: 0, max_tokens: 700, ...(MODEL.includes('gpt-oss') ? { reasoning_effort: 'low' } : {}), response_format: { type: 'json_object' },
+      model: MODEL, temperature: 0, max_tokens: 700, ...(MODEL.includes('gpt-oss') || gemini ? { reasoning_effort: 'low' } : {}), response_format: { type: 'json_object' },
       messages: [{ role: 'system', content: system }, { role: 'user', content: user }],
     }),
   });

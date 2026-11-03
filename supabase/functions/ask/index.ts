@@ -1,4 +1,4 @@
-// Ask Me with AI. AI keys live only in Supabase secrets (GROQ_API_KEY, optional CEREBRAS_API_KEY), never in the app.
+// Ask Me with AI. AI keys live only in Supabase secrets (GROQ_API_KEY, optional CEREBRAS_API_KEY / GEMINI_API_KEY), never in the app.
 // Flow: check the student is signed in and under today's limit -> search the team's verified answers
 // (with AI help to read slang / Hindi / typos when unsure) -> AI writes the reply from those answers only.
 // Free tiers have per-minute limits, so providers are tried in turn. If all fail, { kind: 'fallback' }
@@ -20,11 +20,13 @@ const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { ...CORS, 'Content-Type': 'application/json' } });
 
 // Tried in order. When one is at its limit (429), down or slow, the next one answers.
-// Each Groq model has its own free limit; Cerebras is used only if CEREBRAS_API_KEY is set.
+// Each Groq model has its own free limit; Cerebras and Gemini are used only if their keys are set.
 const PROVIDERS = [
   { url: 'https://api.groq.com/openai/v1/chat/completions', key: 'GROQ_API_KEY', model: Deno.env.get('GROQ_MODEL') ?? 'openai/gpt-oss-20b' },
   { url: 'https://api.groq.com/openai/v1/chat/completions', key: 'GROQ_API_KEY', model: 'qwen/qwen3.8-27b' },
   { url: 'https://api.cerebras.ai/v1/chat/completions', key: 'CEREBRAS_API_KEY', model: Deno.env.get('CEREBRAS_MODEL') ?? 'gpt-oss-120b' },
+  // Last: best wording but slow (about 20-30 s when busy), so it gets a longer timeout.
+  { url: 'https://generativelanguage.googleapis.com/v1beta/openai/chat/completions', key: 'GEMINI_API_KEY', model: Deno.env.get('GEMINI_MODEL') ?? 'gemini-3.5-flash-lite', timeout: 30_000 },
 ];
 
 async function groq(system: string, user: string): Promise<string | undefined> {
@@ -38,10 +40,10 @@ async function groq(system: string, user: string): Promise<string | undefined> {
       const r = await fetch(p.url, {
         method: 'POST',
         headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' },
-        signal: AbortSignal.timeout(10_000),
+        signal: AbortSignal.timeout('timeout' in p ? p.timeout : 10_000),
         body: JSON.stringify({
           model: p.model, temperature: 0, max_tokens: 700, response_format: { type: 'json_object' },
-          ...(p.model.includes('gpt-oss') ? { reasoning_effort: 'low' } : {}),
+          ...(p.model.includes('gpt-oss') || p.model.startsWith('gemini') ? { reasoning_effort: 'low' } : {}),
           messages: [{ role: 'system', content: system }, { role: 'user', content: user }],
         }),
       });
@@ -73,7 +75,7 @@ Deno.serve(async (req) => {
   try {
     const { data: allowed, error: quotaError } = await db.rpc('ai_take_quota');
     if (quotaError) return json({ error: 'not signed in' }, 401);
-    if (!allowed || !(Deno.env.get('GROQ_API_KEY') || Deno.env.get('CEREBRAS_API_KEY'))) return json({ kind: 'fallback' });
+    if (!allowed || !PROVIDERS.some((p) => Deno.env.get(p.key))) return json({ kind: 'fallback' });
 
     // Search with the student's own words first. Only if that is unsure, ask the AI to read the
     // question (slang, typos, Hindi) and search again with its English words. Saves about half the tokens.
