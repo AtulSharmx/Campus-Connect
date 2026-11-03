@@ -1,17 +1,17 @@
-import type { Href } from 'expo-router';
+import Feather from '@expo/vector-icons/Feather';
 import { Image } from 'expo-image';
 import * as Haptics from 'expo-haptics';
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { AppText } from '@/components/AppText';
-import { Button } from '@/components/Button';
 import { ConfirmDialog } from '@/components/ConfirmDialog';
 import { ErrorState } from '@/components/ErrorState';
-import { FormScreen } from '@/components/FormScreen';
 import { InlineNotice } from '@/components/InlineNotice';
-import { Skeleton } from '@/components/Skeleton';
 import { statusLabel } from '@/components/StatusDot';
+import {
+  AdminButton, AdminPage, Badge, Cell, EmptyState, LoadingRows, Panel, Row, SearchBox, Table, Tabs, Toolbar, type Column,
+} from '@/features/admin/AdminUI';
 import { relativeDay, shortDate } from '@/lib/dates';
 import { friendlyError, useLoader } from '@/lib/useLoader';
 import { loadQueue, reviewClubEdit, reviewNotice, type QueueEdit, type QueueNotice } from '@/services/adminService';
@@ -40,6 +40,23 @@ function show(field: string, v: unknown): string {
 }
 
 type Target = { kind: 'notice' | 'edit'; id: string; title: string };
+type TabKey = 'notices' | 'edits';
+
+const NOTICE_COLS: Column[] = [
+  { label: 'Notice', flex: 3 },
+  { label: 'From', flex: 1.2 },
+  { label: 'Event', width: 130 },
+  { label: 'Sent', width: 110 },
+  { label: 'Actions', width: 92, align: 'right' },
+];
+const EDIT_COLS: Column[] = [
+  { label: 'Club', flex: 1.2 },
+  { label: 'Changes', flex: 3.5 },
+  { label: 'Sent', width: 110 },
+  { label: 'Actions', width: 92, align: 'right' },
+];
+
+const has = (q: string, ...parts: (string | null | undefined)[]) => parts.some((p) => p?.toLowerCase().includes(q));
 
 export default function QueueScreen() {
   const { data, error, loading, refreshing, refresh, retry, reload } = useLoader(loadQueue);
@@ -47,6 +64,9 @@ export default function QueueScreen() {
   const [reason, setReason] = useState('');
   const [busyId, setBusyId] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
+  const [picked, setPicked] = useState<TabKey | null>(null);
+  const [query, setQuery] = useState('');
+  const [open, setOpen] = useState<string | null>(null);
 
   const act = async (t: Target, approve: boolean, why?: string) => {
     setBusyId(t.id);
@@ -65,30 +85,78 @@ export default function QueueScreen() {
     }
   };
 
-  const empty = data && !data.notices.length && !data.edits.length;
+  const notices = data?.notices ?? [];
+  const edits = data?.edits ?? [];
+  // Open on the tab that has work if the admin has not picked one.
+  const tab: TabKey = picked ?? (!notices.length && edits.length ? 'edits' : 'notices');
+  const q = query.trim().toLowerCase();
+  const shownNotices = q ? notices.filter((n) => has(q, n.title, n.body, n.source)) : notices;
+  const shownEdits = q ? edits.filter((e) => has(q, e.clubName, ...Object.keys(e.changes).map((f) => FIELD_LABELS[f] ?? f))) : edits;
+  const empty = data && !notices.length && !edits.length;
+
+  const actions = (t: Target) => (
+    <View style={styles.rowActions}>
+      <AdminButton iconOnly icon="x" variant="danger" label={`Reject ${t.title}`} onPress={() => setRejecting(t)} disabled={busyId === t.id} />
+      <AdminButton iconOnly icon="check" variant="primary" label={`Approve ${t.title}`} onPress={() => act(t, true)} loading={busyId === t.id} />
+    </View>
+  );
+
+  const noMatch = q
+    ? <EmptyState icon="search" title="No matches" text="Try a different search." />
+    : <EmptyState icon="check-circle" title="Nothing waiting here" />;
 
   return (
-    <FormScreen title="Waiting for approval" back={{ label: 'Admin', fallback: '/admin' as Href }} refreshing={refreshing} onRefresh={refresh}>
+    <AdminPage
+      title="Approvals"
+      description="Club notices and club detail changes waiting for the team."
+      crumbs={[{ label: 'Dashboard', href: '/admin' }]}
+      refreshing={refreshing}
+      onRefresh={refresh}>
       {!!actionError && <InlineNotice tone="error" text={actionError} />}
-      {loading ? (
-        [0, 1].map((i) => <Skeleton key={i} height={160} round={radius.lg} />)
-      ) : error ? (
+
+      {error && !data ? (
         <ErrorState message={error} onRetry={retry} />
-      ) : empty ? (
-        <AppText color={colors.textMuted}>All caught up. Nothing is waiting for approval.</AppText>
       ) : (
-        <>
-          {data!.notices.map((n) => (
-            <NoticeItem key={n.id} n={n} busy={busyId === n.id}
-              onApprove={() => act({ kind: 'notice', id: n.id, title: n.title }, true)}
-              onReject={() => setRejecting({ kind: 'notice', id: n.id, title: n.title })} />
-          ))}
-          {data!.edits.map((e) => (
-            <EditItem key={e.id} e={e} busy={busyId === e.id}
-              onApprove={() => act({ kind: 'edit', id: e.id, title: e.clubName }, true)}
-              onReject={() => setRejecting({ kind: 'edit', id: e.id, title: e.clubName })} />
-          ))}
-        </>
+        <Panel flush>
+          <View style={styles.toolbar}>
+            <Toolbar>
+              <Tabs
+                value={tab}
+                onChange={(k) => { setPicked(k); setOpen(null); }}
+                items={[
+                  { key: 'notices', label: 'Notices', count: data ? notices.length : undefined },
+                  { key: 'edits', label: 'Club changes', count: data ? edits.length : undefined },
+                ]}
+              />
+              <SearchBox value={query} onChange={setQuery} placeholder={tab === 'notices' ? 'Search notices' : 'Search clubs or fields'} />
+            </Toolbar>
+          </View>
+
+          {loading ? (
+            <LoadingRows />
+          ) : empty ? (
+            <EmptyState icon="check-circle" title="All caught up" text="Nothing is waiting for approval." />
+          ) : tab === 'notices' ? (
+            <Table columns={NOTICE_COLS} empty={noMatch}>
+              {shownNotices.map((n) => (
+                <NoticeRow key={n.id} n={n} open={open === n.id} onToggle={() => setOpen(open === n.id ? null : n.id)}
+                  actions={actions({ kind: 'notice', id: n.id, title: n.title })} />
+              ))}
+            </Table>
+          ) : (
+            <>
+              <Table columns={EDIT_COLS} empty={noMatch}>
+                {shownEdits.map((e) => (
+                  <EditRow key={e.id} e={e} actions={actions({ kind: 'edit', id: e.id, title: e.clubName })} />
+                ))}
+              </Table>
+              <View style={styles.footnote}>
+                <Feather name="info" size={14} color={colors.textMuted} />
+                <AppText variant="caption" color={colors.textMuted}>Approving also marks the club as confirmed by its president, dated today.</AppText>
+              </View>
+            </>
+          )}
+        </Panel>
       )}
 
       <ConfirmDialog
@@ -102,57 +170,73 @@ export default function QueueScreen() {
         onCancel={() => { setRejecting(null); setReason(''); }}
         onConfirm={() => rejecting && act(rejecting, false, reason)}
       />
-    </FormScreen>
+    </AdminPage>
   );
 }
 
-function Actions({ busy, onApprove, onReject }: { busy: boolean; onApprove: () => void; onReject: () => void }) {
+function NoticeRow({ n, open, onToggle, actions }: { n: QueueNotice; open: boolean; onToggle: () => void; actions: React.ReactNode }) {
+  const [c0, c1, c2, c3, c4] = NOTICE_COLS;
   return (
-    <View style={styles.actions}>
-      <View style={styles.flex}><Button variant="secondary" label="Reject" onPress={onReject} disabled={busy} /></View>
-      <View style={styles.flex}><Button label="Approve" onPress={onApprove} loading={busy} /></View>
-    </View>
-  );
-}
-
-function NoticeItem({ n, busy, onApprove, onReject }: { n: QueueNotice; busy: boolean; onApprove: () => void; onReject: () => void }) {
-  return (
-    <View style={styles.card}>
-      <AppText variant="caption" color={colors.textMuted}>Notice from {n.source}, sent {shortDate(n.created_at)}</AppText>
-      <AppText variant="heading">{n.title}</AppText>
-      <AppText>{n.body}</AppText>
-      {n.event_date && <AppText variant="smallMedium" color={colors.blueText}>Event: {relativeDay(n.event_date)}</AppText>}
-      {n.image_url && <Image source={n.image_url} style={styles.image} contentFit="cover" />}
-      <Actions busy={busy} onApprove={onApprove} onReject={onReject} />
-    </View>
-  );
-}
-
-function EditItem({ e, busy, onApprove, onReject }: { e: QueueEdit; busy: boolean; onApprove: () => void; onReject: () => void }) {
-  return (
-    <View style={styles.card}>
-      <AppText variant="caption" color={colors.textMuted}>Club details change, sent {shortDate(e.created_at)}</AppText>
-      <AppText variant="heading">{e.clubName}</AppText>
-      {Object.entries(e.changes).map(([field, next]) => (
-        <View key={field} style={styles.change}>
-          <AppText variant="smallMedium">{FIELD_LABELS[field] ?? field}</AppText>
-          <AppText variant="small" color={colors.textMuted} style={styles.strike}>
-            {show(field, e.current ? (e.current as Record<string, unknown>)[field] : null)}
-          </AppText>
-          <AppText variant="small" color={colors.successText}>{show(field, next)}</AppText>
+    <Row onPress={onToggle} accessibilityLabel={`${n.title}. ${open ? 'Hide' : 'Show'} full notice`}>
+      <Cell {...c0}>
+        <View style={styles.stack}>
+          <AppText variant="smallMedium" numberOfLines={open ? undefined : 1}>{n.title}</AppText>
+          <AppText variant="small" color={colors.textMuted} numberOfLines={open ? undefined : 2}>{n.body}</AppText>
+          {open && n.image_url && <Image source={n.image_url} style={styles.image} contentFit="cover" />}
+          {!open && n.image_url && <AppText variant="caption" color={colors.textFaint}>Has an image. Click to see it.</AppText>}
         </View>
-      ))}
-      <AppText variant="caption" color={colors.textMuted}>Approving also marks the club as confirmed by its president, dated today.</AppText>
-      <Actions busy={busy} onApprove={onApprove} onReject={onReject} />
-    </View>
+      </Cell>
+      <Cell {...c1}><Badge label={n.source} /></Cell>
+      <Cell {...c2}>
+        {n.event_date ? <Badge label={relativeDay(n.event_date)} tone="info" /> : <AppText variant="small" color={colors.textFaint}>None</AppText>}
+      </Cell>
+      <Cell {...c3}><AppText variant="small" color={colors.textMuted}>{shortDate(n.created_at)}</AppText></Cell>
+      <Cell {...c4}>{actions}</Cell>
+    </Row>
+  );
+}
+
+function EditRow({ e, actions }: { e: QueueEdit; actions: React.ReactNode }) {
+  const [c0, c1, c2, c3] = EDIT_COLS;
+  const fields = Object.entries(e.changes);
+  return (
+    <Row>
+      <Cell {...c0}>
+        <View style={styles.stack}>
+          <AppText variant="smallMedium" numberOfLines={1}>{e.clubName}</AppText>
+          <AppText variant="caption" color={colors.textMuted}>{fields.length} {fields.length === 1 ? 'field' : 'fields'}</AppText>
+        </View>
+      </Cell>
+      <Cell {...c1}>
+        <View style={styles.changes}>
+          {fields.map(([field, next]) => (
+            <View key={field} style={styles.change}>
+              <AppText variant="caption" color={colors.textMuted} style={styles.field} numberOfLines={1}>{FIELD_LABELS[field] ?? field}</AppText>
+              <AppText variant="small" color={colors.textMuted} style={[styles.value, styles.strike]}>
+                {show(field, e.current ? (e.current as Record<string, unknown>)[field] : null)}
+              </AppText>
+              <Feather name="arrow-right" size={13} color={colors.textFaint} style={styles.arrow} />
+              <AppText variant="smallMedium" color={colors.successText} style={styles.value}>{show(field, next)}</AppText>
+            </View>
+          ))}
+        </View>
+      </Cell>
+      <Cell {...c2}><AppText variant="small" color={colors.textMuted}>{shortDate(e.created_at)}</AppText></Cell>
+      <Cell {...c3}>{actions}</Cell>
+    </Row>
   );
 }
 
 const styles = StyleSheet.create({
-  flex: { flex: 1 },
-  card: { gap: space.sm, padding: space.md, borderRadius: radius.lg, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border },
-  image: { width: '100%', aspectRatio: 16 / 10, borderRadius: radius.md },
-  actions: { flexDirection: 'row', gap: space.sm, marginTop: space.xs },
-  change: { gap: 1, paddingTop: space.sm, borderTopWidth: 1, borderTopColor: colors.border },
+  toolbar: { paddingHorizontal: space.lg - 4, paddingVertical: space.md - 4, borderBottomWidth: 1, borderBottomColor: colors.border },
+  rowActions: { flexDirection: 'row', gap: space.xs + 2 },
+  stack: { gap: 2 },
+  image: { width: '100%', maxWidth: 360, aspectRatio: 16 / 10, borderRadius: radius.sm, marginTop: space.xs },
+  changes: { gap: space.xs + 2 },
+  change: { flexDirection: 'row', alignItems: 'flex-start', gap: space.sm },
+  field: { width: 140, paddingTop: 2 },
+  value: { flex: 1, minWidth: 0 },
+  arrow: { paddingTop: 3 },
   strike: { textDecorationLine: 'line-through' },
+  footnote: { flexDirection: 'row', alignItems: 'center', gap: space.xs + 2, paddingHorizontal: space.lg - 4, paddingVertical: space.sm + 2 },
 });

@@ -1,12 +1,18 @@
-import { router, type Href } from 'expo-router';
+import { router } from 'expo-router';
 
-import { FormScreen } from '@/components/FormScreen';
+import { AdminPage, Panel } from '@/features/admin/AdminUI';
 import { NoticeForm } from '@/features/admin/NoticeForm';
 
 export default function NewUniversityNoticeScreen() {
   return (
-    <FormScreen title="New university notice" subtitle="Published straight away for every student." back={{ label: 'Notices', fallback: '/admin/notices' as Href }}>
-      <NoticeForm mode="university" onDone={() => router.back()} />
-    </FormScreen>
+    <AdminPage
+      narrow
+      title="New university notice"
+      description="Published straight away for every student."
+      crumbs={[{ label: 'Notices', href: '/admin/notices' }]}>
+      <Panel>
+        <NoticeForm mode="university" onDone={() => router.back()} />
+      </Panel>
+    </AdminPage>
   );
 }

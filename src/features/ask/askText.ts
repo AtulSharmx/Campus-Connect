@@ -18,11 +18,25 @@ export function isGreeting(text: string): boolean {
   return t.split(/\s+/).length <= 4 && /^(hi+|hey+|hello+|helo|hlo|hii+|yo|namaste|namaskar|good (morning|afternoon|evening)|नमस्ते|नमस्कार|हेलो)( (bhai|yaar|ji|there|sir|ask me))*$/.test(t);
 }
 
+// Kept in step with supabase/functions/ask/prompts.ts (scripts/selfcheck.ts checks both).
+const DISTRESS = /(suicide|kill myself|end my life|self.?harm|marna|mar jaun|mar jau|jeena nahi|jina nahi|ragging|harass|bully|threat|unsafe|darr|dar lag|akela|alone|depress|stress|tension|anxiety|pareshan|ro raha|ro rahi|help me|मरना|आत्महत्या|रैगिंग|परेशान|तनाव|डर|अकेला|अकेली)/i;
+
+/** Sadness, stress, ragging, feeling unsafe: never treated as small talk, always pointed to real help. */
+export function isDistress(text: string): boolean {
+  return DISTRESS.test(text);
+}
+
+/** Thanks, "how are you", ok, insults... chat that needs a reply, not a "Tell us this question" button. */
+export function isSmallTalk(text: string): boolean {
+  const t = text.trim().toLowerCase().replace(/[!.?,]+/g, '');
+  return t.split(/\s+/).length <= 6 && /^(thanks?|thank you|thx|ty|shukriya|dhanyavaad|ok+|okay|acha|accha|cool|nice|great|lol|haha+|how are you|how r u|kaise ho|kya haal|kya chal raha|who are you|tum kaun|bye|good night|gn|chutiya|pagal|idiot|stupid|bakwas|bekar|धन्यवाद|शुक्रिया)/.test(t);
+}
+
 /** Removes anything that looks like personal data before a question is saved. The server scrubs again. */
 export function scrub(text: string): string {
   return text
     .replace(/[^\s@]+@[^\s@]+/g, '[removed]') // emails
-    .replace(/\+?\d[\d\s-]{8,}\d/g, '[removed]') // phone numbers
+    .replace(/\+?\p{Nd}[\p{Nd}\s().-]{8,}\p{Nd}/gu, '[removed]') // phone numbers, any digits, with . ( ) - or spaces
     .replace(/\b(?=[A-Za-z/-]*\d)[A-Za-z0-9/-]{6,}\b/g, '[removed]') // registration-number-like codes
     .replace(/\s+/g, ' ')
     .trim()
@@ -34,6 +48,9 @@ type Replies = {
   /** Used only when the AI is unavailable; one is picked at random so it never feels canned. */
   dontKnow: string[];
   greetings: string[];
+  smallTalk: string[];
+  /** Built only from verified rows: counselling (SGT website), anti-ragging helpline, 112. */
+  distress: string;
   reported: string;
   placeIntro: (name: string) => string;
 };
@@ -50,6 +67,9 @@ export const REPLIES: Record<Lang, Replies> = {
       "Hey there! Library, canteen, bus timings... what's it going to be?",
       'Hi {name}! Fire away, I know a fair bit about SGT.',
     ],
+    smallTalk: ["Anytime! Ask me about campus whenever you need.", 'Happy to help. What else on campus?', 'All good here. Need anything on campus?'],
+    distress:
+      "I'm sorry you're going through this. Please talk to someone you trust. The Student Counselling Cell is confidential: dsw@sgtuniversity.org. For ragging, call the anti-ragging helpline 1800-180-5522 (24x7). In an emergency, call 112.",
     reported: "Thanks. I've passed your question to the team, and they'll add a verified answer.",
     placeIntro: (name) => `${name} is here:`,
   },
@@ -63,6 +83,9 @@ export const REPLIES: Record<Lang, Replies> = {
       'Hello! Campus ka koi bhi sawaal ho, main hoon na.',
       'Hey! Bol bhai, kya madad karun?',
     ],
+    smallTalk: ['Koi baat nahi! Campus ka kuch bhi poochna ho to bata.', 'Mast. Aur kuch campus me?', 'Sab badhiya. Bol, kya madad karun?'],
+    distress:
+      'Sun, tu akela nahi hai. Kisi bharose wale insaan se baat kar. Student Counselling Cell confidential hai: dsw@sgtuniversity.org. Ragging ho rahi ho to anti-ragging helpline 1800-180-5522 (24x7) pe call kar. Emergency me 112.',
     reported: 'Thanks! Tumhara sawal team tak pahunch gaya, woh verified jawab add kar degi.',
     placeIntro: (name) => `${name} yahan hai:`,
   },
@@ -76,6 +99,9 @@ export const REPLIES: Record<Lang, Replies> = {
       'हाय {name}! आज किस चीज़ में मदद करूँ?',
       'नमस्कार! कहाँ जाना है या क्या जानना है?',
     ],
+    smallTalk: ['कोई बात नहीं! कैंपस का कुछ भी पूछना हो तो बताइए।', 'बढ़िया। कैंपस में और क्या जानना है?', 'सब ठीक है। बताइए, क्या मदद करूँ?'],
+    distress:
+      'आप अकेले नहीं हैं। किसी भरोसेमंद व्यक्ति से बात करें। स्टूडेंट काउंसलिंग सेल गोपनीय है: dsw@sgtuniversity.org. रैगिंग के लिए एंटी-रैगिंग हेल्पलाइन 1800-180-5522 (24x7) पर कॉल करें। इमरजेंसी में 112.',
     reported: 'धन्यवाद! आपका सवाल टीम तक पहुँच गया है, वे सही जवाब जोड़ देंगे।',
     placeIntro: (name) => `${name} यहाँ है:`,
   },
@@ -85,5 +111,10 @@ export const pickOne = <T,>(list: readonly T[], seed = Math.random()) => list[Ma
 
 /** The AI and the greetings may say {name}; it is filled in on the phone, so the name never leaves it. */
 export function personalize(text: string, firstName: string): string {
-  return firstName ? text.replace(/\{name\}/g, firstName) : text.replace(/[ ,]*\{name\}/g, '');
+  if (firstName) return text.replace(/\{\s*name\s*\}/gi, firstName);
+  return text
+    .replace(/[ ,]*\{\s*name\s*\}[ ,]*/gi, ' ')
+    .replace(/\s+([!?.,])/g, '$1')
+    .replace(/\s{2,}/g, ' ')
+    .trim();
 }

@@ -1,28 +1,45 @@
-import Feather from '@expo/vector-icons/Feather';
 import { router, type Href } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import { AppText } from '@/components/AppText';
-import { Button } from '@/components/Button';
 import { ConfirmDialog } from '@/components/ConfirmDialog';
 import { ErrorState } from '@/components/ErrorState';
-import { FormScreen } from '@/components/FormScreen';
 import { InlineNotice } from '@/components/InlineNotice';
-import { Skeleton } from '@/components/Skeleton';
+import {
+  AdminButton, AdminPage, Badge, Cell, EmptyState, LoadingRows, Panel, Row, SearchBox, Table, Tabs, Toolbar,
+  type Column, type Tone,
+} from '@/features/admin/AdminUI';
 import { shortDate } from '@/lib/dates';
 import { friendlyError, useLoader, useReloadOnFocus } from '@/lib/useLoader';
 import { deleteNotice, loadAllNotices, setPinned, type QueueNotice } from '@/services/adminService';
 import type { ReviewStatus } from '@/types/database';
-import { colors, layout, radius, space } from '@/theme';
+import { colors, space } from '@/theme';
 
-const STATUS: Record<ReviewStatus, string> = { pending: 'Waiting', approved: 'Live', rejected: 'Rejected' };
+const STATUS: Record<ReviewStatus, { label: string; tone: Tone }> = {
+  pending: { label: 'Waiting', tone: 'warning' },
+  approved: { label: 'Live', tone: 'success' },
+  rejected: { label: 'Rejected', tone: 'danger' },
+};
+
+type Filter = 'all' | ReviewStatus;
+
+const COLS: Record<'title' | 'source' | 'date' | 'status' | 'pinned' | 'actions', Column> = {
+  title: { label: 'Title', flex: 3 },
+  source: { label: 'Source', flex: 1.4 },
+  date: { label: 'Date', width: 110 },
+  status: { label: 'Status', width: 110 },
+  pinned: { label: 'Pinned', width: 90 },
+  actions: { label: '', width: 92, align: 'right' },
+};
 
 export default function AdminNoticesScreen() {
   const { data, error, loading, refreshing, refresh, retry, reload } = useLoader(loadAllNotices);
   const [deleting, setDeleting] = useState<QueueNotice | null>(null);
   const [busy, setBusy] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
+  const [query, setQuery] = useState('');
+  const [filter, setFilter] = useState<Filter>('all');
   useReloadOnFocus(reload);
 
   const run = async (fn: () => Promise<void>) => {
@@ -38,44 +55,92 @@ export default function AdminNoticesScreen() {
     }
   };
 
+  const all = data ?? [];
+  const count = (s: ReviewStatus) => all.filter((n) => n.status === s).length;
+  const q = query.trim().toLowerCase();
+  const rows = all.filter(
+    (n) => (filter === 'all' || n.status === filter) && (!q || n.title.toLowerCase().includes(q) || n.source.toLowerCase().includes(q)),
+  );
+
   return (
-    <FormScreen
+    <AdminPage
       title="Notices"
-      back={{ label: 'Admin', fallback: '/admin' as Href }}
+      description="Every notice from clubs and the university."
       refreshing={refreshing}
       onRefresh={refresh}
-      footer={<Button label="New university notice" onPress={() => router.push('/admin/notice-new' as Href)} />}>
+      actions={<AdminButton variant="primary" icon="plus" label="New university notice" onPress={() => router.push('/admin/notice-new' as Href)} />}>
       {!!actionError && <InlineNotice tone="error" text={actionError} />}
-      {loading ? (
-        [0, 1, 2].map((i) => <Skeleton key={i} height={70} round={radius.lg} />)
-      ) : error ? (
+      {error && !loading ? (
         <ErrorState message={error} onRetry={retry} />
-      ) : !data?.length ? (
-        <AppText color={colors.textMuted}>No notices yet.</AppText>
       ) : (
-        data.map((n) => (
-          <View key={n.id} style={styles.row}>
-            <View style={styles.flex}>
-              <AppText variant="caption" color={colors.textMuted}>
-                {n.source}, {shortDate(n.created_at)}, {STATUS[n.status]}
-              </AppText>
-              <AppText variant="bodyMedium" numberOfLines={2}>{n.title}</AppText>
-            </View>
-            {n.status === 'approved' && (
-              <Pressable
-                onPress={() => run(() => setPinned(n.id, !n.is_pinned))}
-                disabled={busy}
-                accessibilityRole="button"
-                accessibilityLabel={n.is_pinned ? `Unpin ${n.title}` : `Pin ${n.title}`}
-                style={[styles.icon, n.is_pinned && styles.iconOn]}>
-                <Feather name="bookmark" size={18} color={n.is_pinned ? colors.onPrimary : colors.navy} />
-              </Pressable>
-            )}
-            <Pressable onPress={() => setDeleting(n)} accessibilityRole="button" accessibilityLabel={`Delete ${n.title}`} style={styles.icon}>
-              <Feather name="trash-2" size={18} color={colors.danger} />
-            </Pressable>
+        <Panel flush>
+          <View style={styles.toolbar}>
+            <Toolbar>
+              <SearchBox value={query} onChange={setQuery} placeholder="Search by title or source" />
+              <Tabs<Filter>
+                value={filter}
+                onChange={setFilter}
+                items={[
+                  { key: 'all', label: 'All', count: data ? all.length : undefined },
+                  { key: 'pending', label: 'Waiting', count: data ? count('pending') : undefined },
+                  { key: 'approved', label: 'Live', count: data ? count('approved') : undefined },
+                  { key: 'rejected', label: 'Rejected', count: data ? count('rejected') : undefined },
+                ]}
+              />
+            </Toolbar>
           </View>
-        ))
+          {loading ? (
+            <LoadingRows count={5} />
+          ) : (
+            <Table
+              columns={Object.values(COLS)}
+              empty={
+                all.length ? (
+                  <EmptyState icon="search" title="No matching notices" text="Try a different search or filter." />
+                ) : (
+                  <EmptyState icon="bell" title="No notices yet" text="Notices from clubs and the university will show here." />
+                )
+              }>
+              {rows.map((n) => {
+                const s = STATUS[n.status];
+                return (
+                  <Row key={n.id}>
+                    <Cell {...COLS.title}>
+                      <AppText variant="smallMedium" numberOfLines={2}>{n.title}</AppText>
+                    </Cell>
+                    <Cell {...COLS.source}>
+                      <AppText variant="small" color={colors.textMuted} numberOfLines={1}>{n.source}</AppText>
+                    </Cell>
+                    <Cell {...COLS.date}>
+                      <AppText variant="small" color={colors.textMuted}>{shortDate(n.created_at)}</AppText>
+                    </Cell>
+                    <Cell {...COLS.status}>
+                      <Badge label={s.label} tone={s.tone} dot />
+                    </Cell>
+                    <Cell {...COLS.pinned}>
+                      {n.is_pinned ? <Badge label="Pinned" tone="info" /> : <AppText variant="small" color={colors.textFaint}>-</AppText>}
+                    </Cell>
+                    <Cell {...COLS.actions}>
+                      <View style={styles.actions}>
+                        {n.status === 'approved' && (
+                          <AdminButton
+                            iconOnly
+                            variant="ghost"
+                            icon="bookmark"
+                            label={n.is_pinned ? `Unpin ${n.title}` : `Pin ${n.title}`}
+                            disabled={busy}
+                            onPress={() => run(() => setPinned(n.id, !n.is_pinned))}
+                          />
+                        )}
+                        <AdminButton iconOnly variant="danger" icon="trash-2" label={`Delete ${n.title}`} onPress={() => setDeleting(n)} />
+                      </View>
+                    </Cell>
+                  </Row>
+                );
+              })}
+            </Table>
+          )}
+        </Panel>
       )}
       <ConfirmDialog
         visible={!!deleting}
@@ -87,13 +152,11 @@ export default function AdminNoticesScreen() {
         onCancel={() => setDeleting(null)}
         onConfirm={() => deleting && run(async () => { await deleteNotice(deleting.id); setDeleting(null); })}
       />
-    </FormScreen>
+    </AdminPage>
   );
 }
 
 const styles = StyleSheet.create({
-  flex: { flex: 1, gap: 2 },
-  row: { flexDirection: 'row', alignItems: 'center', gap: space.sm, padding: space.md - 4, borderRadius: radius.lg, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border },
-  icon: { width: layout.minTouch, height: layout.minTouch, borderRadius: radius.md, alignItems: 'center', justifyContent: 'center' },
-  iconOn: { backgroundColor: colors.navy },
+  toolbar: { paddingHorizontal: space.lg - 4, paddingVertical: space.sm + 4 },
+  actions: { flexDirection: 'row', gap: space.xs },
 });
