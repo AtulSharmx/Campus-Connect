@@ -44,6 +44,17 @@ admin website. Tick each line. If anything fails, note the screen and what you d
 - [ ] Nonsense text says "I don't know that yet"; Tell us this question → thanks message; it appears in the admin Inbox
       without any phone number or registration number in it.
 
+## Polls
+- [ ] Home shows four boxes (Ask Me, Polls, Find a place, Clubs); each opens the right screen.
+- [ ] Create poll: 2-4 answers, add/remove answers, duplicate answers are refused, 24 hours / 3 days / 7 days.
+- [ ] "Show my name" off shows "Anonymous student"; on shows your name.
+- [ ] Before voting no percentages show; after Vote the results appear and your answer has a tick.
+- [ ] A second phone (another account) votes; pull down on the first phone and the total goes up.
+- [ ] Filters All / Active / Closed / My polls work; a 4th poll in one day is refused.
+- [ ] Report a poll from 3 accounts: it disappears for others; the creator sees "Hidden by the team".
+- [ ] Admin website → Polls: reported poll is on top with reasons; Show again / Hide / Pause creator / Delete work.
+- [ ] Deleting your own poll asks first.
+
 ## Club head (phone, linked account)
 - [ ] Me → Manage my club opens the club.
 - [ ] Edit club details → Sent for approval; My submissions shows "Waiting for approval".

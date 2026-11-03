@@ -180,4 +180,64 @@ assert.ok(!nonsense.length || nonsense[0].score < 0.35, 'nonsense stays under th
 assert.equal((await ask('a')).length, 0, 'one-letter queries return nothing');
 await denied(as(null, 'select * from ask_search($1)', ['library']), 'anon cannot search');
 
+// Polls
+const u3 = await signup('23BCA004');
+const u4 = await signup('23BCA005');
+const mkPoll = (uid, q, opts, hours = 24, named = false) =>
+  as(uid, 'select create_poll($1, $2, $3, $4, $5) as id', [q, '', opts, hours, named]).then((r) => r[0].id);
+const pollA = await mkPoll(u2, 'Best canteen snack?', ['Samosa', ' Maggi ', '']);
+await denied(mkPoll(u2, 'One answer only', ['Yes']), 'poll needs 2 answers');
+await denied(mkPoll(u2, 'Duplicate answers', ['Yes', ' yes ']), 'poll answers must differ');
+await denied(mkPoll(u2, 'Bad duration', ['A', 'B'], 5), 'poll duration fixed');
+await denied(mkPoll(u2, 'Five answers', ['A', 'B', 'C', 'D', 'E']), 'max 4 answers');
+await denied(as(u2, 'select * from polls'), 'no direct read of polls');
+await denied(as(u2, 'select * from poll_votes'), 'no direct read of votes');
+await denied(as(null, 'select * from list_polls()'), 'anon cannot list polls');
+
+let polls = await as(u3, 'select * from list_polls()');
+assert.equal(polls.length, 1);
+assert.equal(polls[0].author_name, null, 'anonymous creator stays hidden');
+assert.ok(!('created_by' in polls[0]));
+assert.deepEqual(polls[0].options.map((o) => o.label), ['Samosa', 'Maggi'], 'answers trimmed, blanks dropped');
+assert.ok(polls[0].options.every((o) => o.votes === null), 'no counts before voting');
+const [samosa, maggi] = polls[0].options.map((o) => o.id);
+await as(u3, 'select vote_poll($1, $2)', [pollA, samosa]);
+await denied(as(u3, 'select vote_poll($1, $2)', [pollA, maggi]), 'one vote per poll');
+await as(u4, 'select vote_poll($1, $2)', [pollA, maggi]);
+polls = await as(u3, 'select * from list_polls()');
+assert.equal(polls[0].total_votes, 2); assert.equal(polls[0].my_option, samosa);
+assert.deepEqual(polls[0].options.map((o) => o.votes), [1, 1], 'counts after voting');
+assert.equal((await as(u2, 'select * from list_polls(true)')).length, 1, 'My polls');
+assert.equal((await as(u3, 'select * from list_polls(true)')).length, 0);
+
+const pollB = await mkPoll(u3, 'Named poll here', ['A', 'B'], 72, true);
+assert.equal((await as(u2, 'select author_name from list_polls() where id = $1', [pollB]))[0].author_name, 'Test 23BCA004');
+const otherOption = (await db.query('select id from poll_options where poll_id = $1 limit 1', [pollB])).rows[0].id;
+await denied(as(u2, 'select vote_poll($1, $2)', [pollA, otherOption]), 'option from another poll');
+await db.query(`update polls set closes_at = now() - interval '1 minute' where id = $1`, [pollB]);
+await denied(as(u4, 'select vote_poll($1, $2)', [pollB, otherOption]), 'closed poll (server time)');
+polls = await as(u4, 'select * from list_polls() where id = $1', [pollB]);
+assert.ok(polls[0].is_closed && polls[0].options.every((o) => o.votes === 0), 'closed results visible');
+
+await mkPoll(u3, 'Second poll today', ['A', 'B']);
+await mkPoll(u3, 'Third poll today', ['A', 'B']);
+await denied(mkPoll(u3, 'Fourth poll today', ['A', 'B']), '3 polls a day');
+
+for (const u of [u3, u4, u2]) await as(u, `select report_poll($1, 'spam')`, [pollA]);
+await as(u3, `select report_poll($1, 'abusive')`, [pollA]); // repeat report ignored
+assert.equal((await as(u4, 'select * from list_polls() where id = $1', [pollA])).length, 0, 'hidden after 3 reports');
+assert.equal((await as(u2, 'select is_hidden from list_polls() where id = $1', [pollA]))[0].is_hidden, true, 'creator still sees it');
+await denied(as(u2, 'select * from admin_list_polls()'), 'student cannot moderate list');
+await denied(as(u2, `select admin_moderate_poll($1, 'show')`, [pollA]), 'student cannot moderate');
+r = await as(u1, 'select * from admin_list_polls()');
+assert.equal(r[0].id, pollA); assert.equal(r[0].open_reports, 3); assert.equal(r[0].author_name, null);
+await as(u1, `select admin_moderate_poll($1, 'show')`, [pollA]);
+assert.equal((await as(u4, 'select * from list_polls() where id = $1', [pollA])).length, 1, 'shown again, reports reviewed');
+await as(u1, `select admin_moderate_poll($1, 'pause_author', 7)`, [pollA]);
+await denied(mkPoll(u2, 'Paused student poll', ['A', 'B']), 'paused creator cannot post');
+await as(u4, 'select delete_my_poll($1)', [pollA]);
+assert.equal((await db.query('select count(*)::int n from polls where id = $1', [pollA])).rows[0].n, 1, 'cannot delete others poll');
+await as(u1, `select admin_moderate_poll($1, 'delete')`, [pollA]);
+assert.equal((await db.query('select count(*)::int n from poll_votes where poll_id = $1', [pollA])).rows[0].n, 0, 'votes removed with poll');
+
 console.log('ALL SQL CHECKS PASSED');

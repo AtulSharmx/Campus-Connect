@@ -20,14 +20,20 @@ export async function loadAdminHome() {
     return r.count ?? 0;
   };
   const head = { count: 'exact' as const, head: true };
-  const [notices, edits, questions, suggestions, settings] = await Promise.all([
+  const [notices, edits, questions, suggestions, settings, polls] = await Promise.all([
     count(supabase.from('announcements').select('id', head).eq('status', 'pending')),
     count(supabase.from('club_edits').select('id', head).eq('status', 'pending')),
     count(supabase.from('unanswered_questions').select('id', head).eq('status', 'new')),
     count(supabase.from('club_suggestions').select('id', head).eq('status', 'new')),
     supabase.from('app_settings').select('show_sample_data').maybeSingle().then(unwrap),
+    supabase.rpc('admin_list_polls').then(unwrap),
   ]);
-  return { pending: notices + edits, inbox: questions + suggestions, showSamples: !!settings?.show_sample_data };
+  return {
+    pending: notices + edits,
+    inbox: questions + suggestions,
+    reportedPolls: polls.filter((p) => p.open_reports > 0).length,
+    showSamples: !!settings?.show_sample_data,
+  };
 }
 
 export async function setShowSamples(on: boolean) {

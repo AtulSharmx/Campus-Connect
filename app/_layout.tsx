@@ -66,6 +66,8 @@ function RootNavigator() {
             <Stack.Screen name="notice/[id]" />
             <Stack.Screen name="places/index" />
             <Stack.Screen name="place/[id]" />
+            <Stack.Screen name="polls/index" />
+            <Stack.Screen name="polls/new" />
             <Stack.Protected guard={isClubHead}>
               <Stack.Screen name="manage" />
             </Stack.Protected>

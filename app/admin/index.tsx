@@ -51,6 +51,7 @@ export default function AdminHomeScreen() {
       <NavRow icon="bell" title="Notices" subtitle="Post university notices, pin or remove notices" onPress={() => go('/admin/notices')} />
       <NavRow icon="users" title="Clubs" subtitle="Add, edit, publish and link club heads" onPress={() => go('/admin/clubs')} />
       <NavRow icon="map-pin" title="Places" subtitle="Block, floor and room for campus places" onPress={() => go('/admin/places')} />
+      <NavRow icon="bar-chart-2" title="Polls" subtitle="Reported polls, hide, delete or pause a creator" badge={data?.reportedPolls} onPress={() => go('/admin/polls')} />
       <NavRow icon="message-circle" title="Ask Me answers" subtitle="FAQ cards, other phrasings and Most asked" onPress={() => go('/admin/faqs')} />
 
       <AppText variant="heading" style={styles.section}>People and settings</AppText>

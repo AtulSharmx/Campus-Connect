@@ -8,6 +8,7 @@ import {
 import { addDays, greeting, relativeDay, shortDate, todayIST } from '../src/lib/dates.ts';
 import { PROGRAMMES, yearLabel, yearOptionsFor } from '../src/features/auth/options.ts';
 import { detectLang, scrub } from '../src/features/ask/askText.ts';
+import { closesLabel, percent, validatePoll } from '../src/features/polls/pollRules.ts';
 
 // validation
 assert.equal(normalizeRegNo(' 23bca 001 '), '23BCA001');
@@ -78,5 +79,17 @@ assert.equal(detectLang('canteen kab khulti hai bhai'), 'hinglish');
 assert.equal(detectLang('लाइब्रेरी कहाँ है?'), 'hi');
 assert.equal(scrub('call me 98765 43210 or a.b@x.com, reg SGT/23/001  please'), 'call me [removed] or [removed] reg [removed] please');
 assert.equal(scrub('where is block c'), 'where is block c');
+
+// Polls
+assert.deepEqual(validatePoll('Best snack?', ['Samosa', 'Maggi', '']), {});
+assert.ok(validatePoll('Hi', ['A', 'B']).question);
+assert.ok(validatePoll('Best snack?', ['Samosa', ' ']).options);
+assert.equal(validatePoll('Best snack?', ['Yes', ' YES ']).options, 'Two answers are the same.');
+const now = Date.parse('2026-11-03T10:00:00Z');
+assert.equal(closesLabel('2026-11-03T09:00:00Z', now), 'Closed');
+assert.equal(closesLabel('2026-11-03T15:00:00Z', now), 'Closes in 5 hours');
+assert.equal(closesLabel('2026-11-06T10:00:00Z', now), 'Closes in 3 days');
+assert.equal(percent(1, 3), 33);
+assert.equal(percent(0, 0), 0);
 
 console.log('selfcheck ok');

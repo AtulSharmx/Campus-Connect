@@ -63,7 +63,21 @@ export type UnansweredQuestion = {
   id: string; text_scrubbed: string; times_asked: number; first_seen: string; last_seen: string; status: QuestionStatus;
 };
 
-type Opt<T, K extends keyof T> = Omit<T, K> & Partial<Pick<T, K>>;
+/** votes is null until you vote or the poll closes. */
+export type PollOption = { id: string; label: string; votes: number | null };
+export type Poll = {
+  id: string; question: string; description: string | null; author_name: string | null; created_at: string;
+  closes_at: string; is_closed: boolean; is_hidden: boolean; is_mine: boolean; total_votes: number;
+  my_option: string | null; options: PollOption[];
+};
+export type AdminPoll = {
+  id: string; question: string; description: string | null; author_name: string | null; created_at: string;
+  closes_at: string; is_hidden: boolean; total_votes: number; options: { id: string; label: string; votes: number }[];
+  open_reports: number; reasons: string[] | null; author_paused_until: string | null;
+};
+export type PollAction = 'hide' | 'show' | 'dismiss' | 'delete' | 'pause_author';
+
+type Opt<T, K extends keyof T> =Omit<T, K> & Partial<Pick<T, K>>;
 
 export type Database = {
   public: {
@@ -99,6 +113,16 @@ export type Database = {
         Args: { p_query: string };
         Returns: { kind: 'faq' | 'place'; id: string; score: number; title: string; answer: string | null; place_id: string | null }[];
       };
+      list_polls: { Args: { p_mine?: boolean }; Returns: Poll[] };
+      create_poll: {
+        Args: { p_question: string; p_description: string; p_options: string[]; p_hours: number; p_show_name: boolean };
+        Returns: string;
+      };
+      vote_poll: { Args: { p_poll: string; p_option: string }; Returns: undefined };
+      report_poll: { Args: { p_poll: string; p_reason: string }; Returns: undefined };
+      delete_my_poll: { Args: { p_poll: string }; Returns: undefined };
+      admin_list_polls: { Args: Record<string, never>; Returns: AdminPoll[] };
+      admin_moderate_poll: { Args: { p_poll: string; p_action: PollAction; p_days?: number }; Returns: undefined };
     };
     Enums: {
       user_role: UserRole;

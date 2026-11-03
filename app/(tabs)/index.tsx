@@ -1,5 +1,6 @@
 import Feather from '@expo/vector-icons/Feather';
-import { router } from 'expo-router';
+import { router, type Href } from 'expo-router';
+import type { ComponentProps } from 'react';
 import { RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -21,6 +22,14 @@ const openClub = (id: string) => router.push({ pathname: '/club/[id]', params: {
 const openNotices = () => router.navigate('/notices');
 const openNotice = (id: string) => router.push({ pathname: '/notice/[id]', params: { id } });
 const openPlaces = (category?: string) => router.push({ pathname: '/places', params: category ? { category } : {} });
+
+// The four boxes under the search bar. Ask Me and Clubs are tabs too; these are shortcuts.
+const QUICK: { title: string; hint: string; icon: ComponentProps<typeof Feather>['name']; tint: { bg: string; fg: string }; go: () => void; isNew?: boolean }[] = [
+  { title: 'Ask Me', hint: 'Answers about campus', icon: 'message-circle', tint: colors.hues[3], go: () => router.navigate('/ask') },
+  { title: 'Polls', hint: 'Vote on campus questions', icon: 'bar-chart-2', tint: colors.hues[1], go: () => router.push('/polls' as Href), isNew: true },
+  { title: 'Find a place', hint: 'Library, canteen and more', icon: 'map-pin', tint: colors.hues[2], go: () => openPlaces() },
+  { title: 'Clubs', hint: 'Find a club to join', icon: 'users', tint: colors.hues[0], go: openClubs },
+];
 
 export default function HomeScreen() {
   const { profile } = useAuth();
@@ -54,6 +63,25 @@ export default function HomeScreen() {
           <Feather name="search" size={18} color={colors.textMuted} />
           <AppText color={colors.textFaint}>Ask anything about campus</AppText>
         </PressableScale>
+
+        <View style={styles.grid}>
+          {QUICK.map((q) => (
+            <PressableScale key={q.title} onPress={q.go} accessibilityLabel={`${q.title}. ${q.hint}`} containerStyle={styles.tileWrap} style={styles.quick}>
+              <View style={[styles.quickIcon, { backgroundColor: q.tint.bg }]}>
+                <Feather name={q.icon} size={20} color={q.tint.fg} />
+              </View>
+              <View style={styles.quickText}>
+                <View style={styles.quickTitleRow}>
+                  <AppText variant="bodyMedium" numberOfLines={1} style={styles.flexShrink}>{q.title}</AppText>
+                  {q.isNew && (
+                    <View style={styles.newTag}><AppText variant="caption" color={colors.blueText}>New</AppText></View>
+                  )}
+                </View>
+                <AppText variant="small" color={colors.textMuted} numberOfLines={2}>{q.hint}</AppText>
+              </View>
+            </PressableScale>
+          ))}
+        </View>
 
         {loading && <HomeSkeleton />}
         {error && !loading && <ErrorState message={error} onRetry={retry} />}
@@ -157,6 +185,23 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: colors.border,
   },
+  grid: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm + 2, paddingHorizontal: layout.screenPadding, marginTop: -space.sm },
+  tileWrap: { flexBasis: '47%', flexGrow: 1 },
+  quick: {
+    flex: 1,
+    gap: space.sm + 2,
+    minHeight: 112,
+    padding: space.md - 4,
+    borderRadius: radius.lg,
+    backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.border,
+  },
+  quickIcon: { width: 40, height: 40, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
+  quickText: { gap: 2 },
+  quickTitleRow: { flexDirection: 'row', alignItems: 'center', gap: space.xs + 2 },
+  flexShrink: { flexShrink: 1 },
+  newTag: { paddingHorizontal: 6, paddingVertical: 1, borderRadius: radius.pill, backgroundColor: colors.blueTint },
   section: { paddingHorizontal: layout.screenPadding },
   stack: { gap: space.sm + 2 },
   bleed: { marginHorizontal: -layout.screenPadding },
