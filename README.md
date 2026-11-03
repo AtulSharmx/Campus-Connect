@@ -187,3 +187,22 @@ Host it free on Netlify, Vercel or GitHub Pages by publishing the `website` fold
 
 When the APK is ready, copy it into `website/` and set `APK_URL` at the top of `website/main.js`
 (for example `const APK_URL = 'campus-connect.apk';`). Until then, the main Download button does nothing and the hero button scrolls to "Get the app". Club notes on the page mirror `supabase/seed.sql`.
+
+## Team account (admin website)
+
+The admin website accepts the username `SGT@CC`, which maps to `team@admin.campusconnect.invalid`.
+The password is never in the code.
+
+1. Supabase dashboard (project campus-connect) > Authentication > Add user: that email, a long
+   unique password (12+ characters), Auto confirm on. Note the time you created it.
+2. Signing up with that email creates **no** profile (migration 0011), so a look-alike account made
+   through the public API can do nothing. Check the account is yours before giving it a profile:
+   ```sql
+   select id, created_at from auth.users where email = 'team@admin.campusconnect.invalid';
+   ```
+   If `created_at` is not when you made it, delete that user in the dashboard and create it again.
+3. Give that exact id the team profile:
+   ```sql
+   insert into public.profiles (id, full_name, reg_no, course, year, phone, role)
+   values ('<id from step 2>', 'Campus Connect team', 'SGTCC-TEAM', 'Campus Connect team', 1, '9000000000', 'admin');
+   ```

@@ -247,10 +247,11 @@ assert.equal((await as(u4, 'select ai_take_quota() as ok'))[0].ok, false, '41st 
 assert.equal((await as(u3, 'select ai_take_quota() as ok'))[0].ok, true, 'limit is per student');
 await denied(as(u4, 'select * from ai_usage'), 'usage table is private');
 
-// Team account: created by hand, starts as a student, never admin by itself.
-const team = (await db.query(`insert into auth.users (email, raw_user_meta_data) values ('team@admin.campusconnect.invalid', '{"role":"admin"}') returning id`)).rows[0].id;
-r = await as(team, 'select full_name, reg_no, role from profiles');
-assert.equal(r[0].role, 'student', 'team account is not admin until the team says so');
-assert.equal(r[0].reg_no, 'SGTCC-TEAM');
+// Team account: signing up with the team email (e.g. a squatter via the public API) gets no profile,
+// so it can do nothing. The real one gets its profile by hand, for its exact user id.
+const team = (await db.query(`insert into auth.users (email, raw_user_meta_data) values ('team@admin.campusconnect.invalid', '{"role":"admin","reg_no":"SGTCC-TEAM"}') returning id`)).rows[0].id;
+assert.equal((await as(team, 'select * from profiles')).length, 0, 'team email gets no profile on signup');
+assert.equal((await as(team, 'select is_admin() as a'))[0].a, false, 'and is not admin');
+await denied(as(team, `select create_poll('A real question', '', array['A','B'], 24, false)`).then((rows) => { throw new Error('no-op'); }).catch((e) => { throw e; }), 'no profile, cannot post');
 
 console.log('ALL SQL CHECKS PASSED');
