@@ -17,7 +17,7 @@ await db.exec(`
   create table auth.users (id uuid primary key default gen_random_uuid(), email text unique, raw_user_meta_data jsonb);
   create schema storage;
   create table storage.buckets (id text primary key, name text, public boolean, file_size_limit bigint, allowed_mime_types text[]);
-  create table storage.objects (id uuid primary key default gen_random_uuid(), bucket_id text, name text, owner uuid);
+  create table storage.objects (id uuid primary key default gen_random_uuid(), bucket_id text, name text, owner uuid, created_at timestamptz default now());
   alter table storage.objects enable row level security;
   create function storage.foldername(name text) returns text[] language sql immutable as $$ select string_to_array(name, '/') $$;
   create function auth.uid() returns uuid language sql stable as $$ select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid $$;
@@ -247,6 +247,9 @@ for (let i = 1; i <= 40; i++) assert.equal((await as(u4, 'select ai_take_quota()
 assert.equal((await as(u4, 'select ai_take_quota() as ok'))[0].ok, false, '41st AI answer today refused');
 assert.equal((await as(u3, 'select ai_take_quota() as ok'))[0].ok, true, 'limit is per student');
 await denied(as(u4, 'select * from ai_usage'), 'usage table is private');
+await db.query(`update ai_usage set count = 1500 where user_id = $1`, [u4]);
+assert.equal((await as(u3, 'select ai_take_quota() as ok'))[0].ok, false, 'daily total AI cap');
+await db.query(`update ai_usage set count = 41 where user_id = $1`, [u4]);
 
 // Team account: signing up with the team email (e.g. a squatter via the public API) gets no profile,
 // so it can do nothing. The real one gets its profile by hand, for its exact user id.
@@ -291,6 +294,8 @@ await denied(as(u3, 'select * from feedback'), 'no direct read of feedback');
 // Lost & Found
 const item = (await as(u3, `select post_lost_found('found', 'bottle', 'Blue steel bottle', 'Near E Block lift', 'E Block', null, null) as id`))[0].id;
 await denied(as(u3, `select post_lost_found('lost', 'id_card', 'My ID card', '', '', null, 'https://x/y.jpg')`), 'no ID card photos');
+await denied(as(u3, `select post_lost_found('found', 'bag', 'Black bag', '', '', null, 'https://evil.example/x.jpg')`), 'photo must be our own upload');
+await denied(as(u3, `select post_lost_found('found', 'bag', 'Black bag', '', '', null, $1)`, [`https://abc.supabase.co/storage/v1/object/public/lost-found/${u4}/1.jpg`]), 'photo must be in your own folder');
 r = await as(u4, 'select * from list_lost_found()');
 assert.equal(r[0].poster, 'Test', 'first name only'); assert.ok(!('created_by' in r[0])); assert.equal(r[0].is_mine, false);
 await denied(as(u3, `select claim_lost_found($1, 'mine')`, [item]), 'cannot claim own item');
@@ -317,5 +322,8 @@ r = await as(u3, 'select * from event_going_info($1)', [diwali]);
 assert.equal(r[0].going, 2); assert.equal(r[0].mine, true);
 await as(u3, 'select set_event_going($1, false)', [diwali]);
 assert.equal((await as(u3, 'select * from event_going_info($1)', [diwali]))[0].mine, false);
+
+await as(u3, `select post_lost_found('found', 'bag', 'Black bag', '', '', null, $1)`, [`https://abc.supabase.co/storage/v1/object/public/lost-found/${u3}/17-ab12.jpg`]);
+assert.equal((await as(u3, 'select lost_found_uploads_today() as n'))[0].n, 0);
 
 console.log('ALL SQL CHECKS PASSED');

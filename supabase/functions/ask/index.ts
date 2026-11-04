@@ -69,7 +69,8 @@ Deno.serve(async (req) => {
   });
 
   const body = await req.json().catch(() => ({}));
-  const question = scrub(String(body?.question ?? ''));
+  // Cut before scrubbing: the scrub regexes get slow on very long input. The app sends at most 300.
+  const question = scrub(String(body?.question ?? '').slice(0, 1000));
   const history = cleanHistory(body?.history);
   if (question.length < 1) return json({ kind: 'fallback' });
 

@@ -66,7 +66,8 @@ export async function signIn(regNo: string, password: string) {
 }
 
 export async function signOut() {
-  await supabase.auth.signOut();
+  // Local only: the team shares one account, so one member logging out must not log out the rest.
+  await supabase.auth.signOut({ scope: 'local' });
 }
 
 export async function changePassword(newPassword: string) {

@@ -39,7 +39,7 @@ export function cleanHistory(raw: unknown): Turn[] {
   return raw
     .slice(-20)
     .filter((t): t is Turn => !!t && (t.role === 'user' || t.role === 'bot') && typeof t.text === 'string')
-    .map((t) => ({ role: t.role, text: scrub(t.text).slice(0, 240) }))
+    .map((t) => ({ role: t.role, text: scrub(t.text.slice(0, 1000)).slice(0, 240) }))
     .filter((t) => t.text.length > 0)
     .slice(-6);
 }

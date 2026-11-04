@@ -39,7 +39,7 @@ const SECTIONS: Section[] = [
     title: 'Ask Me',
     points: [
       'Questions are sent without your name, registration number or mobile number. Anything that looks like a phone number or email is removed first.',
-      'To understand Hindi and Hinglish, questions go to an AI service (Groq, Cerebras or Google Gemini). It only answers from information checked by the team.',
+      'To understand Hindi and Hinglish, questions go to an AI service (Google Gemini or Groq). It only answers from information checked by the team.',
       'When Ask Me does not know, you can send the question to the team. It is saved without your name.',
     ],
   },

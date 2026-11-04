@@ -61,7 +61,7 @@ update public.app_settings set show_sample_data = false;  -- turn this off befor
 Self-service reset is disabled in the pilot (see Decisions). An admin runs, in the SQL Editor:
 ```sql
 update auth.users
-set encrypted_password = extensions.crypt('Temporary-Pass-1', extensions.gen_salt('bf'))
+set encrypted_password = extensions.crypt('<a new random 12-character password>', extensions.gen_salt('bf'))
 where email = lower(replace('REG-NO', '/', '_')) || '@students.campusconnect.invalid';
 ```
 Give the student the temporary password in person and ask them to change it from **Me → Change password**.
