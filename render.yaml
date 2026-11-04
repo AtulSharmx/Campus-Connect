@@ -1,0 +1,38 @@
+# Render Blueprint: both sites are free static sites. In Render: New > Blueprint > pick this repo.
+# The Supabase URL and publishable key are public by design (the app ships them too); never add a
+# service-role key or AI keys here. AI keys live only in Supabase secrets.
+services:
+  # Landing page with the QR code and the APK download.
+  - type: web
+    runtime: static
+    name: campus-connect-site
+    rootDir: website
+    buildCommand: echo "Static site, nothing to build"
+    staticPublishPath: .
+    headers:
+      - path: /*
+        name: X-Content-Type-Options
+        value: nosniff
+
+  # Admin website (the same Expo code built for the web; only the team account can use it).
+  - type: web
+    runtime: static
+    name: campus-connect-admin
+    buildCommand: npm ci && npx expo export -p web
+    staticPublishPath: dist
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      - key: EXPO_PUBLIC_SUPABASE_URL
+        value: https://ubrabvsbvtkwktegbvhd.supabase.co
+      - key: EXPO_PUBLIC_SUPABASE_ANON_KEY
+        value: sb_publishable_BtGbtrKxiHANrEFe1T9Gxw_-OxUiGIG
+    routes:
+      # Expo Router is a single-page app: every path loads index.html.
+      - type: rewrite
+        source: /*
+        destination: /index.html
+    headers:
+      - path: /*
+        name: X-Frame-Options
+        value: DENY
