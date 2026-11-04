@@ -18,6 +18,7 @@ import { colors, radius, space } from '@/theme';
 const go = (path: string) => router.push(path as Href);
 // Sections slide in one after another, briefly; skipped when the phone asks for less motion.
 const enter = (i: number) => FadeInDown.duration(260).delay(40 * i);
+const version = Constants.expoConfig?.version;
 
 export default function MeScreen() {
   const { profile } = useAuth();
@@ -26,8 +27,8 @@ export default function MeScreen() {
   const leadsClub = profile?.role === 'club_head';
 
   return (
-    <Screen scroll>
-      <AppText variant="largeTitle" accessibilityRole="header">Me</AppText>
+    <Screen scroll fill>
+      <AppText variant="largeTitle" accessibilityRole="header" style={styles.title}>Me</AppText>
 
       {profile && (
         <Animated.View entering={enter(0)}>
@@ -79,9 +80,12 @@ export default function MeScreen() {
         </ListGroup>
       </Animated.View>
 
-      <AppText variant="caption" color={colors.textFaint} style={styles.footer}>
-        Campus Connect {Constants.expoConfig?.version ?? ''}{'\n'}Made by SGT students. Not an official SGT University app.
-      </AppText>
+      {/* Sits at the bottom on tall phones; follows the content on short ones. */}
+      <View style={styles.footer}>
+        <AppText variant="smallMedium" color={colors.textMuted}>Campus Connect</AppText>
+        <AppText variant="small" color={colors.textMuted}>Made by students, for students.</AppText>
+        {!!version && <AppText variant="caption" color={colors.textFaint}>Version {version}</AppText>}
+      </View>
 
       <ConfirmDialog
         visible={confirmLogout}
@@ -116,5 +120,6 @@ const styles = StyleSheet.create({
   avatar: { width: 60, height: 60, borderRadius: 30, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.blueTint },
   heroFoot: { flexDirection: 'row', alignItems: 'center', gap: space.sm, marginTop: 4 },
   role: { paddingHorizontal: space.sm, paddingVertical: 2, borderRadius: radius.pill, backgroundColor: colors.blueTint },
-  footer: { textAlign: 'center', marginTop: space.sm, lineHeight: 18 },
+  title: { textAlign: 'center' },
+  footer: { alignItems: 'center', gap: 2, marginTop: 'auto', paddingTop: space.lg },
 });

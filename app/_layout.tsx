@@ -9,6 +9,7 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { AppText } from '@/components/AppText';
 import { OpeningAnimation } from '@/components/OpeningAnimation';
 import { AuthProvider, useAuth } from '@/features/auth/AuthProvider';
+import { isClubEmail } from '@/features/auth/validation';
 import { isSupabaseConfigured } from '@/lib/supabase';
 import { IS_ADMIN_WEB } from '@/lib/platform';
 import { colors, fonts, layout, space } from '@/theme';
@@ -35,17 +36,19 @@ export default function RootLayout() {
 }
 
 function RootNavigator() {
-  const { ready, session, profile } = useAuth();
+  const { ready, session, profile, profileReady } = useAuth();
   const isAdmin = profile?.role === 'admin';
   // Club tools live in the phone app and only for club heads (presidents). Admin tools exist only on
   // the website; an admin account in the app sees the plain student app.
   const isClubHead = profile?.role === 'club_head';
   const isWeb = IS_ADMIN_WEB;
-  const app = !!session && !isWeb;
+  // A club account's first login: no profile yet, so the president fills in their details first.
+  const clubSetup = !!session && !isWeb && !profile && isClubEmail(session.user.email);
+  const app = !!session && !isWeb && !clubSetup;
   const adminWeb = !!session && isWeb && isAdmin;
-  const teamOnly = !!session && isWeb && !!profile && !isAdmin;
+  const teamOnly = !!session && isWeb && !isAdmin;
   // Where a blocked screen sends you. Explicit paths, because group names like "(auth)" are not URLs on the web.
-  const home: Href = !session ? '/login' : !isWeb ? '/' : isAdmin ? ('/admin' as Href) : ('/team-only' as Href);
+  const home: Href = !session ? '/login' : clubSetup ? ('/club-setup' as Href) : !isWeb ? '/' : isAdmin ? ('/admin' as Href) : ('/team-only' as Href);
   const [opening, setOpening] = useState(true);
 
   useEffect(() => {
@@ -53,8 +56,8 @@ function RootNavigator() {
   }, [ready]);
 
   if (!isSupabaseConfigured) return <SetupMissing />;
-  // On the web we need the role before choosing a screen.
-  if (isWeb && ready && session && !profile) {
+  // The role (and whether a club account still needs setup) decides the first screen.
+  if (ready && !profileReady) {
     return <View style={[styles.fill, styles.center]}><ActivityIndicator color={colors.navy} /></View>;
   }
 
@@ -74,12 +77,16 @@ function RootNavigator() {
             <Stack.Screen name="privacy" />
             <Stack.Screen name="change-password" />
             <Stack.Screen name="voice" />
+            <Stack.Screen name="most-asked" />
             <Stack.Screen name="lost-found/index" />
             <Stack.Screen name="lost-found/new" />
             <Stack.Screen name="lost-found/[id]" />
             <Stack.Protected guard={isClubHead}>
               <Stack.Screen name="manage" />
             </Stack.Protected>
+          </Stack.Protected>
+          <Stack.Protected guard={clubSetup} redirectTo={home}>
+            <Stack.Screen name="club-setup" />
           </Stack.Protected>
           <Stack.Protected guard={adminWeb} redirectTo={home}>
             <Stack.Screen name="admin" />

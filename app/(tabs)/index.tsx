@@ -1,7 +1,7 @@
 import Feather from '@expo/vector-icons/Feather';
 import { Image } from 'expo-image';
 import { router, type Href } from 'expo-router';
-import type { ComponentProps } from 'react';
+import { useState, type ComponentProps } from 'react';
 import { RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -11,7 +11,7 @@ import { PressableScale } from '@/components/PressableScale';
 import { SectionHeader } from '@/components/SectionHeader';
 import { useAuth } from '@/features/auth/AuthProvider';
 import { firstName } from '@/features/auth/validation';
-import { ClubCard, HomeSkeleton, NoticeRow, PinnedStrip } from '@/features/home/HomeParts';
+import { ClubCard, HomeSkeleton, NoticeCarousel, NoticeRow, WaveHand } from '@/features/home/HomeParts';
 import { NotificationBell } from '@/features/notifications/NotificationBell';
 import { ClubHeadCard } from '@/features/home/ClubHeadCard';
 import { greeting } from '@/lib/dates';
@@ -27,6 +27,16 @@ const askQuestion = (q: string) => router.navigate({ pathname: '/ask', params: {
 
 type IconName = ComponentProps<typeof Feather>['name'];
 
+// One is picked each time Home opens, so the greeting feels less like a template.
+const HELLOS = [
+  'Hope your day is going well.',
+  'Kya plan hai aaj?',
+  'Good to see you again.',
+  'Chalo, aaj kya chal raha hai?',
+  'Nice to have you here.',
+  'Sab badhiya? Dekho kya naya hai.',
+];
+
 // The four boxes under the search bar. Ask Me and Clubs are tabs too; these are shortcuts.
 const QUICK: { title: string; hint: string; icon: IconName; tint: { bg: string; fg: string }; go: () => void; isNew?: boolean }[] = [
   { title: 'Ask Me', hint: 'Answers about campus', icon: 'message-circle', tint: colors.hues[3], go: () => router.navigate('/ask') },
@@ -40,6 +50,7 @@ const QUICK: { title: string; hint: string; icon: IconName; tint: { bg: string; 
 export default function HomeScreen() {
   const { profile } = useAuth();
   const { data, error, loading, refreshing, refresh, retry, reload } = useLoader(loadHome);
+  const [hello] = useState(() => HELLOS[Math.floor(Math.random() * HELLOS.length)]);
   useReloadOnFocus(reload); // e.g. after following a club
   const name = profile ? firstName(profile.full_name) : '';
   const empty = data && !data.events.length && !data.pinned.length && !data.recruiting.length && !data.latest.length;
@@ -63,11 +74,14 @@ export default function HomeScreen() {
 
         <View style={styles.hello}>
           <Image source={require('../../assets/images/logo-mark.png')} style={styles.helloMark} contentFit="contain" accessible={false} />
-          <AppText variant="bodyMedium" color={colors.navy}>{greeting()},</AppText>
+          <View style={styles.helloRow}>
+            <AppText variant="bodyMedium" color={colors.navy}>{greeting()}</AppText>
+            <WaveHand />
+          </View>
           <AppText variant="largeTitle" color={colors.navy} accessibilityRole="header" numberOfLines={1} style={styles.helloName}>
             {name || 'Welcome'}
           </AppText>
-          <AppText color={colors.textMuted}>Explore. Connect. Belong.</AppText>
+          <AppText color={colors.textMuted} numberOfLines={1}>{hello}</AppText>
         </View>
 
         <PressableScale
@@ -107,18 +121,14 @@ export default function HomeScreen() {
             {data.events.length > 0 && (
               <View style={styles.section}>
                 <SectionHeader title="Today and this week" icon="calendar" actionLabel="See all" onAction={openNotices} />
-                <View style={styles.stack}>
-                  {data.events.map((n) => <NoticeRow key={n.id} notice={n} showDay onPress={() => openNotice(n.id)} />)}
-                </View>
+                <NoticeCarousel notices={data.events} onOpen={openNotice} />
               </View>
             )}
 
             {data.pinned.length > 0 && (
               <View style={styles.section}>
                 <SectionHeader title="Important notices" icon="volume-2" actionLabel="See all" onAction={openNotices} />
-                <View style={styles.stack}>
-                  {data.pinned.map((n) => <PinnedStrip key={n.id} notice={n} onPress={() => openNotice(n.id)} />)}
-                </View>
+                <NoticeCarousel notices={data.pinned} important onOpen={openNotice} />
               </View>
             )}
 
@@ -195,7 +205,8 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
   },
   helloMark: { position: 'absolute', right: -18, bottom: -22, width: 130, height: 130, opacity: 0.12 },
-  helloName: { fontSize: 34, lineHeight: 40, marginBottom: space.xs },
+  helloRow: { flexDirection: 'row', alignItems: 'center', gap: space.xs + 2 },
+  helloName: { fontSize: 38, lineHeight: 44 },
   search: {
     flexDirection: 'row',
     alignItems: 'center',

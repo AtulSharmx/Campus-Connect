@@ -62,7 +62,7 @@ export default function NoticesScreen() {
 
   const header = (
     <View style={styles.header}>
-      <AppText variant="largeTitle" accessibilityRole="header">Notices</AppText>
+      <AppText variant="largeTitle" accessibilityRole="header" style={styles.title}>Notices</AppText>
       <View style={styles.search}>
         <Feather name="search" size={18} color={colors.textMuted} />
         <TextInput
@@ -138,6 +138,7 @@ const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: colors.background },
   list: { paddingHorizontal: layout.screenPadding, paddingBottom: space.xl, gap: space.sm + 2 },
   header: { gap: space.md - 4, paddingTop: space.sm, paddingBottom: space.xs },
+  title: { textAlign: 'center' },
   search: {
     flexDirection: 'row',
     alignItems: 'center',

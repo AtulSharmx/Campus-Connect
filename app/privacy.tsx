@@ -17,7 +17,7 @@ const SECTIONS: Section[] = [
     points: [
       'Your name, registration number, course, year and mobile number, from sign up.',
       'Your password is stored encrypted. Nobody on the team can read it.',
-      'The clubs you follow and your poll votes.',
+      'The clubs you follow, your poll votes, events you mark as going, and what you send in Campus Voice and Lost & Found.',
       'Everything is stored on Supabase servers in Mumbai, India.',
     ],
   },
@@ -29,6 +29,8 @@ const SECTIONS: Section[] = [
       'Nobody sees how you voted in a poll. Others only see the totals.',
       'If you create a poll, your name shows only if you choose "Show my name".',
       'The clubs you follow are private to you.',
+      'Campus Voice messages go only to the team, and the team never sees who sent them.',
+      'Lost & Found shows only your first name. Photos of ID cards and wallets are not allowed.',
       'The Campus Connect team sees names, courses and roles, to run the app. Not your mobile number.',
     ],
   },
@@ -70,7 +72,7 @@ export default function PrivacyScreen() {
         </Animated.View>
       ))}
       <AppText variant="caption" color={colors.textFaint} style={styles.footer}>
-        Campus Connect is made by SGT students. It is not an official SGT University app.
+        Campus Connect is a student project made by SGT students. It is not an official SGT University app.
       </AppText>
     </FormScreen>
   );

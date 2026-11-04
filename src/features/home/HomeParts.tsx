@@ -1,13 +1,25 @@
 import Feather from '@expo/vector-icons/Feather';
 import * as Haptics from 'expo-haptics';
-import { useState } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { useEffect, useState } from 'react';
+import {
+  Platform,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  useWindowDimensions,
+  View,
+  type NativeScrollEvent,
+  type NativeSyntheticEvent,
+  type StyleProp,
+  type ViewStyle,
+} from 'react-native';
+import Animated, { useAnimatedStyle, useSharedValue, withDelay, withSequence, withTiming } from 'react-native-reanimated';
 
 import { AppText } from '@/components/AppText';
 import { Monogram } from '@/components/Monogram';
 import { PressableScale } from '@/components/PressableScale';
 import { Skeleton } from '@/components/Skeleton';
-import { dayNumber, monthShort, relativeDay, shortDate } from '@/lib/dates';
+import { dayNumber, monthShort, relativeDay, shortDate, timeAgo } from '@/lib/dates';
 import { setFollow } from '@/services/clubService';
 import type { NoticeItem } from '@/services/homeService';
 import type { ClubPublic } from '@/types/database';
@@ -83,14 +95,107 @@ export function NoticeRow({ notice, onPress, showDay }: { notice: NoticeItem; on
   );
 }
 
-/** Pinned notice as a single warm strip. */
-export function PinnedStrip({ notice, onPress }: { notice: NoticeItem; onPress: () => void }) {
+/** Carousel card: source, title, day and a short preview. The whole card opens the notice. */
+function NoticeCard({ notice, important, onPress, containerStyle }: {
+  notice: NoticeItem;
+  important?: boolean;
+  onPress: () => void;
+  containerStyle?: StyleProp<ViewStyle>;
+}) {
+  const source = [notice.source, notice.followed ? 'Following' : null].filter(Boolean).join(', ');
+  const day = notice.event_date ? relativeDay(notice.event_date) : `Posted ${timeAgo(notice.created_at)}`;
+  const preview = notice.body.replace(/\s+/g, ' ').trim();
   return (
-    <PressableScale onPress={onPress} accessibilityLabel={`Important. ${notice.title}`} style={styles.pinned}>
-      <Feather name="bookmark" size={16} color={colors.warningText} />
-      <AppText variant="bodyMedium" numberOfLines={2} style={styles.rowText}>{notice.title}</AppText>
-      <Feather name="chevron-right" size={18} color={colors.warningText} />
+    <PressableScale
+      onPress={onPress}
+      accessibilityLabel={`${important ? 'Important. ' : ''}${notice.title}. ${source}, ${day}`}
+      containerStyle={containerStyle}
+      style={[styles.card, important && styles.cardImportant]}>
+      {important ? (
+        <View style={[styles.dateTile, styles.pinTile]}>
+          <Feather name="bookmark" size={18} color={colors.warningText} />
+        </View>
+      ) : (
+        <DateTile date={notice.event_date ?? notice.created_at.slice(0, 10)} tint={hueFor(notice.source)} />
+      )}
+      <View style={styles.rowText}>
+        <AppText variant="caption" color={important ? colors.warningText : colors.textMuted} numberOfLines={1}>
+          {important ? `Important, ${source}` : source}
+        </AppText>
+        <AppText variant="bodyMedium" numberOfLines={2}>{notice.title}</AppText>
+        <AppText variant="smallMedium" color={important ? colors.warningText : colors.blueText} numberOfLines={1}>{day}</AppText>
+        {!!preview && <AppText variant="small" color={colors.textMuted} numberOfLines={2}>{preview}</AppText>}
+      </View>
     </PressableScale>
+  );
+}
+
+const PEEK = 16; // cards are this much narrower than the gutters, so about 24px of the next one shows
+const CARD_GAP = space.sm + 2;
+// Web snaps with CSS scroll-snap (pagingEnabled); this keeps the screen gutter when a card snaps.
+const webSnapGutter = { scrollPaddingLeft: layout.screenPadding } as unknown as ViewStyle;
+
+function Dot({ active }: { active: boolean }) {
+  const width = useSharedValue(active ? 18 : 6);
+  useEffect(() => {
+    width.set(withTiming(active ? 18 : 6, { duration: 200 }));
+  }, [active, width]);
+  const animated = useAnimatedStyle(() => ({ width: width.get() }));
+  return <Animated.View style={[styles.dot, active && styles.dotOn, animated]} />;
+}
+
+/** Notices as swipeable cards, one per page with the next one peeking. A single notice is a plain card. */
+export function NoticeCarousel({ notices, important, onOpen }: { notices: NoticeItem[]; important?: boolean; onOpen: (id: string) => void }) {
+  const screen = useWindowDimensions();
+  const [width, setWidth] = useState(screen.width); // corrected by onLayout
+  const [page, setPage] = useState(0);
+  if (notices.length === 1) return <NoticeCard notice={notices[0]} important={important} onPress={() => onOpen(notices[0].id)} />;
+  const current = Math.min(page, notices.length - 1); // a refresh can bring fewer notices
+
+  const cardWidth = width - layout.screenPadding * 2 - PEEK;
+  const interval = cardWidth + CARD_GAP;
+  const onScroll = (e: NativeSyntheticEvent<NativeScrollEvent>) => {
+    const next = Math.min(notices.length - 1, Math.max(0, Math.round(e.nativeEvent.contentOffset.x / interval)));
+    if (next === page) return;
+    setPage(next);
+    Haptics.selectionAsync();
+  };
+  return (
+    <View>
+      <ScrollView
+        horizontal
+        showsHorizontalScrollIndicator={false}
+        onLayout={(e) => setWidth(e.nativeEvent.layout.width)}
+        onScroll={onScroll}
+        scrollEventThrottle={16}
+        snapToInterval={interval}
+        decelerationRate="fast"
+        disableIntervalMomentum
+        pagingEnabled={Platform.OS === 'web'}
+        style={[styles.bleed, Platform.OS === 'web' && webSnapGutter]}
+        contentContainerStyle={styles.pages}>
+        {notices.map((n) => (
+          <NoticeCard key={n.id} notice={n} important={important} onPress={() => onOpen(n.id)} containerStyle={[styles.page, { width: cardWidth }]} />
+        ))}
+      </ScrollView>
+      <View style={styles.dots} accessible accessibilityLabel={`${current + 1} of ${notices.length}`}>
+        {notices.map((n, i) => <Dot key={n.id} active={i === current} />)}
+      </View>
+    </View>
+  );
+}
+
+/** A small wave once when Home opens. Reduce Motion skips it (Reanimated default). */
+export function WaveHand() {
+  const turn = useSharedValue(0);
+  useEffect(() => {
+    turn.set(withDelay(300, withSequence(withTiming(16, { duration: 140 }), withTiming(-8, { duration: 140 }), withTiming(0, { duration: 160 }))));
+  }, [turn]);
+  const animated = useAnimatedStyle(() => ({ transform: [{ rotate: `${turn.get()}deg` }] }));
+  return (
+    <Animated.View style={[styles.wave, animated]} accessible={false} importantForAccessibility="no-hide-descendants">
+      <AppText variant="bodyMedium">👋</AppText>
+    </Animated.View>
   );
 }
 
@@ -151,16 +256,26 @@ const styles = StyleSheet.create({
   dateTile: { width: 46, height: 50, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
   dateDay: { lineHeight: 20 },
 
-  pinned: {
+  card: {
+    flexGrow: 1,
     flexDirection: 'row',
-    alignItems: 'center',
-    gap: space.sm + 2,
-    minHeight: 52,
-    paddingHorizontal: space.md - 2,
-    paddingVertical: space.sm + 2,
+    alignItems: 'flex-start',
+    gap: space.md - 4,
+    padding: space.md - 4,
     borderRadius: radius.lg,
-    backgroundColor: colors.warningTint,
+    backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.border,
   },
+  cardImportant: { backgroundColor: colors.warningTint, borderColor: colors.warningTint },
+  pinTile: { backgroundColor: colors.surface },
+  bleed: { marginHorizontal: -layout.screenPadding },
+  pages: { gap: CARD_GAP, paddingHorizontal: layout.screenPadding },
+  page: { flexGrow: 1 },
+  dots: { flexDirection: 'row', justifyContent: 'center', gap: 6, marginTop: space.sm + 2 },
+  dot: { height: 6, borderRadius: 3, backgroundColor: colors.borderStrong },
+  dotOn: { backgroundColor: colors.navy },
+  wave: { transformOrigin: '70% 80%' },
 
   skeleton: { gap: space.md, paddingHorizontal: layout.screenPadding },
   skelTiles: { flexDirection: 'row', gap: space.sm + 2, overflow: 'hidden' },

@@ -34,8 +34,8 @@ export default function LostFoundScreen() {
 
   const header = (
     <View style={styles.header}>
-      <AppText variant="largeTitle" accessibilityRole="header">Lost & Found</AppText>
-      <AppText color={colors.textMuted}>Lost something on campus, or found something? Post it here. Handovers happen in person.</AppText>
+      <AppText variant="largeTitle" accessibilityRole="header" style={styles.center}>Lost & Found</AppText>
+      <AppText color={colors.textMuted} style={styles.center}>Lost something on campus, or found something? Post it here. Handovers happen in person.</AppText>
       <View style={styles.actions}>
         <View style={styles.flex}><Button label="I lost something" onPress={() => router.push('/lost-found/new?kind=lost' as Href)} /></View>
         <View style={styles.flex}><Button variant="secondary" label="I found something" onPress={() => router.push('/lost-found/new?kind=found' as Href)} /></View>
@@ -120,6 +120,7 @@ const styles = StyleSheet.create({
   flex: { flex: 1, gap: 2 },
   list: { paddingHorizontal: layout.screenPadding, paddingBottom: space.xl, gap: space.sm + 2 },
   header: { gap: space.md - 4, paddingBottom: space.xs },
+  center: { textAlign: 'center' },
   actions: { flexDirection: 'row', gap: space.sm },
   tabs: { flexDirection: 'row', gap: space.sm, flexWrap: 'wrap' },
   tab: { minHeight: 40, justifyContent: 'center', paddingHorizontal: space.md, borderRadius: radius.pill, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border },

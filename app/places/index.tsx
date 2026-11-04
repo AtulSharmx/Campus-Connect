@@ -37,7 +37,7 @@ export default function PlacesScreen() {
 
   const header = (
     <View style={styles.header}>
-      <AppText variant="largeTitle" accessibilityRole="header">Find a place</AppText>
+      <AppText variant="largeTitle" accessibilityRole="header" style={styles.title}>Find a place</AppText>
       <Pressable
         onPress={() => Linking.openURL(CAMPUS_MAP_URL)}
         accessibilityRole="link"
@@ -140,6 +140,7 @@ const styles = StyleSheet.create({
   flex: { flex: 1 },
   list: { paddingHorizontal: layout.screenPadding, paddingBottom: space.xl, gap: space.sm + 2 },
   header: { gap: space.md - 4, paddingBottom: space.xs },
+  title: { textAlign: 'center' },
   search: {
     flexDirection: 'row',
     alignItems: 'center',

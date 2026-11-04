@@ -40,7 +40,7 @@ export default function ClubsScreen() {
 
   const header = (
     <View style={styles.header}>
-      <View style={styles.titleRow}>
+      <View style={styles.titleBlock}>
         <AppText variant="largeTitle" accessibilityRole="header">Clubs</AppText>
         {data && <AppText variant="small" color={colors.textMuted}>{data.clubs.length} listed</AppText>}
       </View>
@@ -133,7 +133,7 @@ const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: colors.background },
   list: { paddingHorizontal: layout.screenPadding, paddingBottom: space.xl, gap: space.sm + 2 },
   header: { gap: space.md - 4, paddingTop: space.sm, paddingBottom: space.xs },
-  titleRow: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between' },
+  titleBlock: { alignItems: 'center', gap: 2 },
   search: {
     flexDirection: 'row',
     alignItems: 'center',

@@ -38,6 +38,7 @@ export default function PollsScreen() {
   const [deleting, setDeleting] = useState<Poll | null>(null);
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState<{ tone: 'info' | 'error'; text: string } | null>(null);
+  const [createWidth, setCreateWidth] = useState(0); // left spacer matches it, so the title sits centred
   useReloadOnFocus(reload); // picks up a poll just created, and other students' votes
 
   const shown = useMemo(() => (data ?? []).filter(FILTERS.find((f) => f.key === filter)!.test), [data, filter]);
@@ -65,12 +66,13 @@ export default function PollsScreen() {
   const header = (
     <View style={styles.header}>
       <View style={styles.titleRow}>
-        <AppText variant="largeTitle" accessibilityRole="header" style={styles.flex}>Polls</AppText>
-        <View style={styles.create}>
+        <View style={{ width: createWidth }} />
+        <AppText variant="largeTitle" accessibilityRole="header" style={[styles.flex, styles.center]}>Polls</AppText>
+        <View onLayout={(e) => setCreateWidth(e.nativeEvent.layout.width)}>
           <Button label="Create poll" onPress={() => router.push('/polls/new' as Href)} />
         </View>
       </View>
-      <AppText color={colors.textMuted}>Vote on what students are deciding. Nobody sees how you voted.</AppText>
+      <AppText color={colors.textMuted} style={styles.center}>Vote on what students are deciding. Nobody sees how you voted.</AppText>
       <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.bleed} contentContainerStyle={styles.chips} accessibilityRole="tablist">
         {FILTERS.map((f) => {
           const on = f.key === filter;
@@ -163,8 +165,8 @@ const styles = StyleSheet.create({
   flex: { flex: 1 },
   list: { width: '100%', maxWidth: 560, alignSelf: 'center', paddingHorizontal: layout.screenPadding, paddingBottom: space.xl, gap: space.sm + 4 },
   header: { gap: space.md - 4, paddingBottom: space.xs },
-  titleRow: { flexDirection: 'row', alignItems: 'center', gap: space.md },
-  create: { minWidth: 140 },
+  titleRow: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
+  center: { textAlign: 'center' },
   bleed: { marginHorizontal: -layout.screenPadding },
   chips: { gap: space.sm, paddingHorizontal: layout.screenPadding },
   chip: { minHeight: 40, justifyContent: 'center', paddingHorizontal: space.md, borderRadius: radius.pill, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border },

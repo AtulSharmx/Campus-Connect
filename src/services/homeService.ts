@@ -21,7 +21,8 @@ export type HomeData = {
   following: Set<string>;
 };
 
-const LIMITS = { events: 4, pinned: 2, recruiting: 6, latest: 3 } as const;
+// Events and pinned notices show as swipeable cards on Home, so they can hold more.
+const LIMITS = { events: 10, pinned: 10, recruiting: 6, latest: 3 } as const;
 const OPEN_FOR_JOINING = ['recruiting_now', 'open_all_year'] as const;
 
 export async function loadHome(): Promise<HomeData> {
