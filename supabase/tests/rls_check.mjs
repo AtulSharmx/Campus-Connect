@@ -247,9 +247,12 @@ for (let i = 1; i <= 40; i++) assert.equal((await as(u4, 'select ai_take_quota()
 assert.equal((await as(u4, 'select ai_take_quota() as ok'))[0].ok, false, '41st AI answer today refused');
 assert.equal((await as(u3, 'select ai_take_quota() as ok'))[0].ok, true, 'limit is per student');
 await denied(as(u4, 'select * from ai_usage'), 'usage table is private');
-await db.query(`update ai_usage set count = 1500 where user_id = $1`, [u4]);
-assert.equal((await as(u3, 'select ai_take_quota() as ok'))[0].ok, false, 'daily total AI cap');
-await db.query(`update ai_usage set count = 41 where user_id = $1`, [u4]);
+for (let i = 0; i < 50; i++) await as(u4, 'select ai_take_quota()');
+assert.equal((await db.query('select count from ai_usage where user_id = $1', [u4])).rows[0].count, 41, 'counter stops past the limit');
+await db.query(`update ai_usage set count = 100000 where user_id = $1`, [u4]);
+assert.equal((await as(u3, 'select ai_take_quota() as ok'))[0].ok, true, 'one student cannot use up the daily total');
+await db.query(`update ai_usage set count = 1500 where user_id = $1`, [u3]);
+assert.equal((await as(u1, 'select ai_take_quota() as ok'))[0].ok, true, 'total counts each student at most 40');
 
 // Team account: signing up with the team email (e.g. a squatter via the public API) gets no profile,
 // so it can do nothing. The real one gets its profile by hand, for its exact user id.
@@ -323,7 +326,7 @@ assert.equal(r[0].going, 2); assert.equal(r[0].mine, true);
 await as(u3, 'select set_event_going($1, false)', [diwali]);
 assert.equal((await as(u3, 'select * from event_going_info($1)', [diwali]))[0].mine, false);
 
-await as(u3, `select post_lost_found('found', 'bag', 'Black bag', '', '', null, $1)`, [`https://abc.supabase.co/storage/v1/object/public/lost-found/${u3}/17-ab12.jpg`]);
+await as(u3, `select post_lost_found('found', 'bag', 'Black bag', '', '', null, $1)`, [`https://ubrabvsbvtkwktegbvhd.supabase.co/storage/v1/object/public/lost-found/${u3}/17-ab12.jpg`]);
 assert.equal((await as(u3, 'select lost_found_uploads_today() as n'))[0].n, 0);
 
 console.log('ALL SQL CHECKS PASSED');
