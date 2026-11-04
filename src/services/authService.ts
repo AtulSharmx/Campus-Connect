@@ -32,7 +32,7 @@ function toAuthError(message: string): AuthError {
   if (m.includes('already registered') || m.includes('duplicate key') || m.includes('already exists')) {
     return new AuthError('exists', 'An account with this registration number already exists.');
   }
-  if (m.includes('invalid login credentials')) return new AuthError('credentials', 'Registration number or password is incorrect.');
+  if (m.includes('invalid login credentials')) return new AuthError('credentials', 'Login ID or password is incorrect.');
   if (m.includes('network') || m.includes('fetch')) {
     return new AuthError('network', 'Could not reach the server. Check your internet connection and try again.');
   }
@@ -72,6 +72,18 @@ export async function signOut() {
 export async function changePassword(newPassword: string) {
   const { error } = await supabase.auth.updateUser({ password: newPassword });
   if (error) throw toAuthError(error.message);
+}
+
+/** First login of a club account: the president's details and a new password replace the team's one. */
+// Safe to retry: a password already set on an earlier try, or a profile already made, counts as done.
+// The password goes first so the team's temporary one never stays valid on a working club account.
+export async function setupClubAccount(d: { fullName: string; course: string; year: number; phone: string; password: string }) {
+  const pw = await supabase.auth.updateUser({ password: d.password });
+  if (pw.error && !/same_password|different from the old/i.test(pw.error.message)) throw toAuthError(pw.error.message);
+  const { error } = await supabase.rpc('setup_club_account', {
+    p_full_name: d.fullName.trim(), p_course: d.course, p_year: d.year, p_phone: d.phone,
+  });
+  if (error && !/already set up/i.test(error.message)) throw toAuthError(error.message);
 }
 
 /** Name, course and year are the only fields a student can change (database column grants). */

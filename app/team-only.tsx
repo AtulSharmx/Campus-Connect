@@ -13,7 +13,7 @@ export default function TeamOnlyScreen() {
         <MessageCard
           icon="smartphone"
           title="This website is for the Campus Connect team"
-          text="Students and club heads use the Campus Connect app on their phone. Download it from the Campus Connect website, then log in there with the same registration number and password.">
+          text="Students and club heads use the Campus Connect app on their phone. Download it from the Campus Connect website, then log in there with the same login ID and password.">
           <Button variant="secondary" label="Log out" onPress={signOut} />
         </MessageCard>
       </View>

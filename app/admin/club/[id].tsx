@@ -15,7 +15,7 @@ import { SwitchRow } from '@/components/SwitchRow';
 import { TextField } from '@/components/TextField';
 import { todayIST } from '@/lib/dates';
 import { friendlyError, useLoader } from '@/lib/useLoader';
-import { linkClubHead, loadAdminClub, saveClub, type AdminClub } from '@/services/adminService';
+import { loadAdminClub, saveClub, type AdminClub } from '@/services/adminService';
 import { loadPlaceOptions } from '@/services/portalService';
 import type { DataLabel, RecruitmentStatus } from '@/types/database';
 import { AdminPage, Panel } from '@/features/admin/AdminUI';
@@ -75,9 +75,6 @@ function ClubEditor({ existing, onSaved }: { existing: AdminClub | null; onSaved
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<{ tone: 'error' | 'info'; text: string } | null>(null);
 
-  const [headRegNo, setHeadRegNo] = useState('');
-  const [linking, setLinking] = useState(false);
-
   useEffect(() => {
     loadPlaceOptions().then((rows) => setPlaces(rows.map((p) => ({ value: p.id, label: p.block ? `${p.name} (${p.block})` : p.name })))).catch(() => {});
   }, []);
@@ -126,22 +123,6 @@ function ClubEditor({ existing, onSaved }: { existing: AdminClub | null; onSaved
     }
   };
 
-  const link = async () => {
-    if (!c || !headRegNo.trim()) return;
-    setLinking(true);
-    setMessage(null);
-    try {
-      const who = await linkClubHead(c.id, headRegNo);
-      setHeadRegNo('');
-      setMessage({ tone: 'info', text: `${who} is now the club head of ${c.name}.` });
-      onSaved(c.id);
-    } catch (e) {
-      setMessage({ tone: 'error', text: e instanceof Error ? e.message : friendlyError(e) });
-    } finally {
-      setLinking(false);
-    }
-  };
-
   return (
     <>
       {message && <InlineNotice tone={message.tone} text={message.text} />}
@@ -182,13 +163,12 @@ function ClubEditor({ existing, onSaved }: { existing: AdminClub | null; onSaved
 
       {c && (
         <View style={styles.card}>
-          <AppText variant="heading">Club head</AppText>
+          <AppText variant="heading">Club account</AppText>
           <AppText color={colors.textMuted}>
-            {existing?.heads.length ? `Linked: ${existing.heads.join(', ')}` : 'No club head linked yet.'}
+            {existing?.heads.length
+              ? `Set up by ${existing.heads.join(', ')}.`
+              : 'Not set up yet. The president logs in to the app with the club ID from the access sheet.'}
           </AppText>
-          <InlineNotice tone="warning" text="Accounts are not verified. Confirm the student in person, for example with their ID card, before linking." />
-          <TextField label="Student's registration number" value={headRegNo} onChangeText={setHeadRegNo} autoCapitalize="characters" autoCorrect={false} />
-          <Button variant="secondary" label="Link as club head" onPress={link} loading={linking} disabled={!headRegNo.trim()} />
         </View>
       )}
     </>

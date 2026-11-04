@@ -125,8 +125,6 @@ export async function loadAdminClub(id: string): Promise<AdminClub | null> {
     supabase.from('club_contacts').select('*').eq('club_id', id).maybeSingle().then(unwrap),
     supabase.from('club_admins').select('user_id').eq('club_id', id).then(unwrap),
     supabase.rpc('admin_list_users').then(unwrap),
-    supabase.rpc('admin_list_feedback').then(unwrap),
-    supabase.rpc('admin_list_lost_found').then(unwrap),
   ]);
   if (!club) return null;
   const heads = links.map((l) => users.find((u) => u.id === l.user_id)?.full_name ?? 'Unknown user');
@@ -145,12 +143,6 @@ export async function saveClub(id: string | null, fields: ClubForm, contact: Omi
   }
   fail((await supabase.from('club_contacts').upsert({ club_id: clubId, ...contact })).error);
   return clubId;
-}
-
-export async function linkClubHead(clubId: string, regNo: string): Promise<string> {
-  const { data, error } = await supabase.rpc('admin_link_club_head', { p_club: clubId, p_reg_no: regNo });
-  if (error) throw new Error(/no account/i.test(error.message) ? 'No account uses that registration number yet. Ask the student to sign up first.' : error.message);
-  return data as string;
 }
 
 /* ---------- places ---------- */

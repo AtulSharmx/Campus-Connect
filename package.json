@@ -46,7 +46,8 @@
     "typecheck": "tsc --noEmit",
     "check": "node --no-warnings --experimental-strip-types scripts/selfcheck.ts",
     "check:sql": "node supabase/tests/rls_check.mjs",
-    "check:ai": "node --no-warnings --experimental-strip-types scripts/askai-check.ts"
+    "check:ai": "node --no-warnings --experimental-strip-types scripts/askai-check.ts",
+    "club:accounts": "node --no-warnings --experimental-strip-types scripts/club-accounts.ts"
   },
   "private": true
 }

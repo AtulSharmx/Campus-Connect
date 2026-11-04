@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 
 import { DevOtpService, OTP_LIMITS } from '../src/services/otpService.ts';
 import {
+  clubEmailToLogin, clubLoginId, isClubEmail, isClubLogin,
   maskPhone, normalizePhone, normalizeRegNo, passwordStrength, regNoToEmail, validatePhone, validateRegNo,
 } from '../src/features/auth/validation.ts';
 import { addDays, greeting, relativeDay, shortDate, timeAgo, todayIST } from '../src/lib/dates.ts';
@@ -18,6 +19,14 @@ assert.notEqual(validateRegNo('23_BCA'), null);
 assert.equal(regNoToEmail('sgt/23/001'), 'sgt_23_001@students.campusconnect.invalid');
 assert.equal(regNoToEmail(' sgt@cc '), 'team@admin.campusconnect.invalid', 'team username');
 assert.notEqual(validateRegNo('SGT@CC'), null, 'sign up cannot use the team username');
+assert.equal(clubLoginId('Film Talkies'), 'FILM-TALKIES@CLUB');
+assert.equal(clubLoginId('  The Majesty! '), 'THE-MAJESTY@CLUB');
+assert.equal(regNoToEmail(' film-talkies@club '), 'film-talkies@clubs.campusconnect.invalid', 'club login');
+assert.ok(isClubLogin(normalizeRegNo('alankar@club')) && !isClubLogin('ALANKAR@CC'));
+assert.ok(isClubEmail('alankar@clubs.campusconnect.invalid') && !isClubEmail('alankar@students.campusconnect.invalid'));
+assert.equal(clubEmailToLogin('film-talkies@clubs.campusconnect.invalid'), 'FILM-TALKIES@CLUB');
+assert.notEqual(validateRegNo('ALANKAR@CLUB'), null, 'sign up cannot use a club login');
+assert.notEqual(validateRegNo('CLUB-1234'), null, 'CLUB- reg numbers are reserved');
 assert.equal(normalizePhone('+91 98765 43210'), '9876543210');
 assert.equal(validatePhone('9876543210'), null);
 assert.notEqual(validatePhone('1234567890'), null);

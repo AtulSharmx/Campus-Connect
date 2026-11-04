@@ -9,7 +9,7 @@ import { Button } from '@/components/Button';
 import { InlineNotice } from '@/components/InlineNotice';
 import { Screen } from '@/components/Screen';
 import { TextField } from '@/components/TextField';
-import { normalizeRegNo, TEAM_USERNAME, validateRegNo } from '@/features/auth/validation';
+import { isClubLogin, normalizeRegNo, TEAM_USERNAME, validateRegNo } from '@/features/auth/validation';
 import { AuthError, signIn } from '@/services/authService';
 import { IS_ADMIN_WEB } from '@/lib/platform';
 import { colors, fonts, layout, space } from '@/theme';
@@ -27,7 +27,7 @@ export default function LoginScreen() {
   const submit = async () => {
     const r = normalizeRegNo(regNo);
     const next = {
-      regNo: (r === TEAM_USERNAME ? null : validateRegNo(r)) ?? undefined,
+      regNo: (r === TEAM_USERNAME || isClubLogin(r) ? null : validateRegNo(r)) ?? undefined,
       password: password ? undefined : 'Enter your password.',
     };
     setErrors(next);
@@ -63,6 +63,7 @@ export default function LoginScreen() {
           autoCorrect={false}
           autoComplete="username"
           error={errors.regNo}
+          hint={isWeb ? undefined : 'Club presidents: use your club ID, like ALANKAR@CLUB.'}
         />
         <TextField
           label="Password"

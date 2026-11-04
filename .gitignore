@@ -44,3 +44,6 @@ example
 
 # env
 .env
+
+# club access sheet (logins and temporary passwords)
+private/

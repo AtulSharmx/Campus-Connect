@@ -255,6 +255,26 @@ assert.equal((await as(team, 'select * from profiles')).length, 0, 'team email g
 assert.equal((await as(team, 'select is_admin() as a'))[0].a, false, 'and is not admin');
 await denied(as(team, `select create_poll('A real question', '', array['A','B'], 24, false)`).then((rows) => { throw new Error('no-op'); }).catch((e) => { throw e; }), 'no profile, cannot post');
 
+// Club accounts: only emails the team listed in club_logins can exist; the first login fills in the profile.
+await denied(db.query(`insert into auth.users (email) values ('alankar@clubs.campusconnect.invalid')`), 'unlisted club email cannot sign up');
+await denied(signup('CLUB-ABC123'), 'CLUB- registration numbers are reserved');
+await db.query(`insert into club_logins (club_id, email) values ($1, 'alankar@clubs.campusconnect.invalid')`, [alankar]);
+const clubUser = (await db.query(`insert into auth.users (email) values ('alankar@clubs.campusconnect.invalid') returning id`)).rows[0].id;
+assert.equal((await as(clubUser, 'select * from profiles')).length, 0, 'club login starts without a profile');
+const setupClub = (uid) => as(uid, `select setup_club_account('Riya Sharma', 'BCA', 3, '9876501234')`);
+await denied(setupClub(clubUser), 'not set up until the script stores the user id');
+await db.query('update club_logins set user_id = $1 where club_id = $2', [clubUser, alankar]);
+await denied(setupClub(u3), 'a student cannot set up a club account');
+await setupClub(clubUser);
+r = await as(clubUser, 'select role, full_name from profiles');
+assert.equal(r[0].role, 'club_head'); assert.equal(r[0].full_name, 'Riya Sharma');
+assert.equal((await as(clubUser, 'select heads_club($1) as h', [alankar]))[0].h, true, 'linked to its club');
+assert.equal((await db.query('select president_name from club_contacts where club_id = $1', [alankar])).rows[0].president_name, 'Riya Sharma');
+await denied(setupClub(clubUser), 'setup runs once');
+await denied(as(clubUser, 'select * from club_logins'), 'club_logins is private');
+await as(clubUser, `insert into announcements (scope, club_id, title, body, created_by) values ('club', $1, 'Auditions', 'Body', $2)`, [alankar, clubUser]);
+await denied(db.query(`update auth.users set email = 'turing@clubs.campusconnect.invalid' where id = $1`, [u3]), 'nobody can move their login to another email');
+
 // Campus Voice: the team sees messages, never who sent them; students see only their own.
 const fb = (await as(u3, `select send_feedback('canteen', 'More veg options please') as id`))[0].id;
 assert.equal((await as(u4, 'select * from my_feedback()')).length, 0, 'others cannot see my feedback');

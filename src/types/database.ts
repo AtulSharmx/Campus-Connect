@@ -121,6 +121,7 @@ export type Database = {
       };
       admin_set_role: { Args: { p_user: string; p_role: UserRole }; Returns: undefined };
       admin_link_club_head: { Args: { p_club: string; p_reg_no: string }; Returns: string };
+      setup_club_account: { Args: { p_full_name: string; p_course: string; p_year: number; p_phone: string }; Returns: undefined };
       report_unanswered: { Args: { p_text: string }; Returns: undefined };
       admin_apply_club_edit: { Args: { p_edit: string }; Returns: undefined };
       ask_search: {

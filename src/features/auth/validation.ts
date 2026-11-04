@@ -7,12 +7,23 @@ export const SYNTHETIC_EMAIL_DOMAIN = 'students.campusconnect.invalid';
 export const TEAM_USERNAME = 'SGT@CC';
 export const TEAM_EMAIL = 'team@admin.campusconnect.invalid';
 
+// Each club has one login, like ALANKAR@CLUB, made by scripts/club-accounts.ts and handed to the
+// president. "@" never appears in a registration number, so the two cannot collide.
+export const CLUB_EMAIL_DOMAIN = 'clubs.campusconnect.invalid';
+export const isClubLogin = (id: string) => /^[A-Z0-9-]{2,30}@CLUB$/.test(id);
+export const isClubEmail = (email: string | undefined) => !!email?.endsWith(`@${CLUB_EMAIL_DOMAIN}`);
+export const clubLoginId = (clubName: string) =>
+  `${clubName.toUpperCase().replace(/[^A-Z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 24)}@CLUB`;
+export const clubLoginToEmail = (id: string) => `${normalizeRegNo(id).slice(0, -5).toLowerCase()}@${CLUB_EMAIL_DOMAIN}`;
+export const clubEmailToLogin = (email: string) => `${email.split('@')[0].toUpperCase()}@CLUB`;
+
 export function normalizeRegNo(input: string): string {
   return input.replace(/\s+/g, '').toUpperCase();
 }
 
 export function validateRegNo(regNo: string): string | null {
   if (!regNo) return 'Enter your registration number.';
+  if (regNo.startsWith('CLUB-')) return 'Enter your own registration number.';
   if (!/^[A-Z0-9][A-Z0-9/-]{3,29}$/.test(regNo)) {
     return 'Use letters and numbers only (hyphen and slash are allowed).';
   }
@@ -23,6 +34,7 @@ export function validateRegNo(regNo: string): string | null {
 // email local part, and "_" is not allowed in reg numbers, so the mapping is collision-free.
 export function regNoToEmail(regNo: string): string {
   if (normalizeRegNo(regNo) === TEAM_USERNAME) return TEAM_EMAIL;
+  if (isClubLogin(normalizeRegNo(regNo))) return clubLoginToEmail(regNo);
   return `${normalizeRegNo(regNo).toLowerCase().replace(/\//g, '_')}@${SYNTHETIC_EMAIL_DOMAIN}`;
 }
 
