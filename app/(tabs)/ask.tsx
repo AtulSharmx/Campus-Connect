@@ -152,7 +152,7 @@ export default function AskScreen() {
               ref={input}
               value={draft}
               onChangeText={setDraft}
-              placeholder="Ask anything about campus"
+              placeholder="Ask anything..."
               placeholderTextColor={colors.textFaint}
               accessibilityLabel="Your question"
               multiline
@@ -283,21 +283,28 @@ const styles = StyleSheet.create({
   bubbleBot: { backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, borderRadius: radius.lg, borderBottomLeftRadius: 6 },
   action: { flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 40, marginTop: 4, paddingTop: space.sm, borderTopWidth: 1, borderTopColor: colors.border },
   reported: { marginTop: 4 },
-  composerWrap: { paddingHorizontal: layout.screenPadding, paddingTop: space.sm, paddingBottom: space.sm, gap: space.xs + 2, borderTopWidth: 1, borderTopColor: colors.border, backgroundColor: colors.background },
+  // Floating pill like a search bar: no top border, soft shadow, round send button inside on the right.
+  composerWrap: { paddingHorizontal: layout.screenPadding, paddingTop: space.sm, paddingBottom: space.sm, gap: space.xs + 2, backgroundColor: colors.background },
   composer: {
     flexDirection: 'row',
-    alignItems: 'flex-end',
+    alignItems: 'center',
     gap: space.sm,
-    paddingLeft: space.md,
-    paddingRight: 5,
-    paddingVertical: 5,
-    borderRadius: 26,
+    minHeight: 58,
+    paddingLeft: space.lg - 4,
+    paddingRight: 7,
+    paddingVertical: 7,
+    borderRadius: 32,
     backgroundColor: colors.surface,
     borderWidth: 1,
     borderColor: colors.border,
+    shadowColor: colors.text,
+    shadowOpacity: 0.1,
+    shadowRadius: 14,
+    shadowOffset: { width: 0, height: 4 },
+    elevation: 4,
   },
-  input: { flex: 1, ...typeScale.body, color: colors.text, maxHeight: 110, paddingVertical: space.sm },
-  send: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.navy },
-  sendOff: { opacity: 0.35 },
+  input: { flex: 1, ...typeScale.body, color: colors.text, maxHeight: 110, paddingVertical: space.sm, outlineStyle: 'none' } as object,
+  send: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.text },
+  sendOff: { backgroundColor: colors.textFaint },
   note: { textAlign: 'center' },
 });
