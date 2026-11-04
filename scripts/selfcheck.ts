@@ -7,8 +7,8 @@ import {
 } from '../src/features/auth/validation.ts';
 import { addDays, greeting, relativeDay, shortDate, timeAgo, todayIST } from '../src/lib/dates.ts';
 import { PROGRAMMES, yearLabel, yearOptionsFor } from '../src/features/auth/options.ts';
-import { detectLang, isGreeting, personalize, pickOne, REPLIES, scrub } from '../src/features/ask/askText.ts';
-import { cleanHistory, pickTone, TONES } from '../supabase/functions/ask/prompts.ts';
+import { detectLang, isDistress, isGreeting, isSmallTalk, personalize, pickOne, REPLIES, scrub, stripName } from '../src/features/ask/askText.ts';
+import { cleanHistory, isDistress as serverDistress, pickTone, scrub as serverScrub, TONES } from '../supabase/functions/ask/prompts.ts';
 import { closesLabel, percent, validatePoll } from '../src/features/polls/pollRules.ts';
 
 // validation
@@ -111,6 +111,18 @@ assert.equal(hist.length, 6, 'at most 6 turns');
 assert.equal(hist.at(-1)?.text, 'call [removed]', 'history is scrubbed');
 assert.ok(hist.every((t) => t.role === 'user' || t.role === 'bot'), 'unknown roles dropped');
 assert.deepEqual(cleanHistory('nope'), []);
+assert.equal(personalize('{name}, kya scene?', ''), 'kya scene?', 'no dangling comma');
+for (const f of [scrub, serverScrub]) {
+  for (const n of ['call 98765.43210', '(98765) 43210', '+91-(98765)-43210', '९८७६५४३२१०']) assert.ok(!/\d{5}|[९८७६५४३२१०]{5}/.test(f(n)), `phone leak: ${n} -> ${f(n)}`);
+}
+assert.equal(stripName('hi I am Atul Sharma, exam hall kahan', 'Atul Sharma'), 'hi I am [name] [name], exam hall kahan');
+assert.equal(stripName('atul here', 'Atul'), '[name] here');
+assert.equal(stripName('Anatul library', 'Atul'), 'Anatul library', 'whole words only');
+for (const t of ['bahut stress ho raha hai', 'koi ragging kar raha hai', 'I feel unsafe', 'मुझे डर लग रहा है']) assert.ok(isDistress(t) && serverDistress(t), t);
+for (const t of ['library kahan hai', 'where is the canteen']) assert.ok(!isDistress(t) && !serverDistress(t), t);
+for (const t of ['thanks bro', 'kaise ho', 'ok', 'chutiya h kya']) assert.ok(isSmallTalk(t), t);
+assert.ok(!isSmallTalk('ok where is the library office'), 'questions are not small talk');
+assert.equal(detectLang('library kab khulta h'), 'hinglish', 'texting forms');
 
 // Polls
 assert.deepEqual(validatePoll('Best snack?', ['Samosa', 'Maggi', '']), {});

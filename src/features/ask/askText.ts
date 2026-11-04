@@ -29,7 +29,14 @@ export function isDistress(text: string): boolean {
 /** Thanks, "how are you", ok, insults... chat that needs a reply, not a "Tell us this question" button. */
 export function isSmallTalk(text: string): boolean {
   const t = text.trim().toLowerCase().replace(/[!.?,]+/g, '');
-  return t.split(/\s+/).length <= 6 && /^(thanks?|thank you|thx|ty|shukriya|dhanyavaad|ok+|okay|acha|accha|cool|nice|great|lol|haha+|how are you|how r u|kaise ho|kya haal|kya chal raha|who are you|tum kaun|bye|good night|gn|chutiya|pagal|idiot|stupid|bakwas|bekar|धन्यवाद|शुक्रिया)/.test(t);
+  return t.split(/\s+/).length <= 6 && /^(thanks?|thank you|thx|ty|shukriya|dhanyavaad|ok+|okay|acha|accha|cool|nice|great|lol|haha+|how are you|how r u|kaise ho|kya haal|kya chal raha|who are you|tum kaun|bye|good night|gn|chutiya|pagal|idiot|stupid|bakwas|bekar|धन्यवाद|शुक्रिया)(\s|$)/.test(t) && !/\b(where|kahan|kidhar|kab|kaise milega|how do|what is|kya hai)\b/.test(t);
+}
+
+/** Removes the student's own name if they type it, so it never reaches the AI provider. */
+export function stripName(text: string, fullName: string): string {
+  const words = fullName.split(/\s+/).filter((w) => w.length >= 3).map((w) => w.replace(/[^\p{L}]/gu, ''));
+  const parts = words.filter(Boolean);
+  return parts.length ? text.replace(new RegExp(`(?<!\\p{L})(${parts.join('|')})(?!\\p{L})`, 'giu'), '[name]') : text;
 }
 
 /** Removes anything that looks like personal data before a question is saved. The server scrubs again. */

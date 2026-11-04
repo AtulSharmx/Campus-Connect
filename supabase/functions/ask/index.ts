@@ -6,7 +6,7 @@
 // tells the app to use plain search.
 import { createClient } from 'npm:@supabase/supabase-js@2';
 
-import { cleanHistory, pickLang, pickTone, readJson, replyMessage, replyPrompt, scrub, tidy, UNDERSTAND_PROMPT, type Fact, type ReplyType } from './prompts.ts';
+import { cleanHistory, isDistress, pickLang, pickTone, readJson, replyMessage, replyPrompt, scrub, tidy, UNDERSTAND_PROMPT, type Fact, type ReplyType } from './prompts.ts';
 
 const MIN_SCORE = 0.3; // looser than plain search: the AI still refuses facts that do not fit
 const SURE_SCORE = 0.6; // a match this good needs no AI help to understand the message
@@ -26,12 +26,14 @@ const PROVIDERS = [
   { url: 'https://api.groq.com/openai/v1/chat/completions', key: 'GROQ_API_KEY', model: Deno.env.get('GROQ_MODEL') ?? 'openai/gpt-oss-20b' },
   { url: 'https://api.groq.com/openai/v1/chat/completions', key: 'GROQ_API_KEY', model: 'qwen/qwen3.8-27b' },
   { url: 'https://api.cerebras.ai/v1/chat/completions', key: 'CEREBRAS_API_KEY', model: Deno.env.get('CEREBRAS_MODEL') ?? 'gpt-oss-120b' },
-  // Last: best wording but slow (about 20-30 s when busy), so it gets a longer timeout.
-  { url: 'https://generativelanguage.googleapis.com/v1beta/openai/chat/completions', key: 'GEMINI_API_KEY', model: Deno.env.get('GEMINI_MODEL') ?? 'gemini-3.5-flash-lite', timeout: 30_000 },
+  // Best wording and Hindi, so it writes the replies first (see WRITER_ORDER); Groq reads the messages.
+  { url: 'https://generativelanguage.googleapis.com/v1beta/openai/chat/completions', key: 'GEMINI_API_KEY', model: Deno.env.get('GEMINI_MODEL') ?? 'gemini-3.5-flash-lite', timeout: 12_000 },
 ];
+// Replies: Gemini first, then the Groq models, then Cerebras. If Gemini is busy (503) or slow, the next one answers.
+const WRITER_ORDER = [PROVIDERS[3], PROVIDERS[0], PROVIDERS[1], PROVIDERS[2]];
 
-async function ai(system: string, user: string, temperature: number): Promise<string | undefined> {
-  for (const p of PROVIDERS) {
+async function ai(system: string, user: string, temperature: number, order = PROVIDERS): Promise<string | undefined> {
+  for (const p of order) {
     const key = Deno.env.get(p.key)?.trim();
     if (!key) continue;
     try {
@@ -72,14 +74,15 @@ Deno.serve(async (req) => {
   if (question.length < 1) return json({ kind: 'fallback' });
 
   try {
-    const { data: allowed, error: quotaError } = await db.rpc('ai_take_quota');
-    if (quotaError) return json({ error: 'not signed in' }, 401);
-    if (!allowed) return json({ kind: 'fallback' });
+    // Keys first, so a missing secret never uses up a student's daily AI answers.
     if (!PROVIDERS.some((p) => Deno.env.get(p.key))) {
       // Names only, never values: tells the team which Supabase secret is missing.
       console.log(`ai: no key. set: ${[...new Set(PROVIDERS.map((p) => p.key))].map((k) => `${k}=${Deno.env.get(k) ? 'yes' : 'no'}`).join(' ')}`);
       return json({ kind: 'fallback' });
     }
+    const { data: allowed, error: quotaError } = await db.rpc('ai_take_quota');
+    if (quotaError) return json({ error: 'not signed in' }, 401);
+    if (!allowed) return json({ kind: 'fallback' });
 
     type Row = { kind: string; id: string; score: number; title: string; answer: string | null; place_id: string | null };
     const found = new Map<string, Row>();
@@ -104,7 +107,14 @@ Deno.serve(async (req) => {
       if (smallTalk) found.clear(); // greetings and jokes need no campus facts
       else await search(scrub(u.search ?? ''));
     }
-    const top = [...found.values()].sort((a, b) => b.score - a.score).slice(0, 3);
+    // Stress, ragging, feeling unsafe: always bring the counselling and helpline facts, never small talk.
+    const distress = isDistress(question);
+    if (distress) {
+      smallTalk = false;
+      await search('counselling support helpline counsellor');
+      if (/ragging|harass|bully|threat|रैगिंग/i.test(question)) await search('ragging helpline complaint grievance');
+    }
+    const top = [...found.values()].sort((a, b) => b.score - a.score).slice(0, distress ? 4 : 3);
 
     const facts: Fact[] = [];
     for (const r of top) {
@@ -119,13 +129,19 @@ Deno.serve(async (req) => {
 
     // ponytail: tone is random per reply and the temperature is warmer for variety; facts stay pinned by the prompt.
     const tone = pickTone(Math.random() * 1000);
-    const reply = readJson<{ type?: ReplyType; reply?: string; fact?: number }>(
-      await ai(replyPrompt(lang, tone), replyMessage(question, facts, history, smallTalk), 0.8),
+    const reply = readJson<{ type?: ReplyType; reply?: string; fact?: number; followups?: unknown }>(
+      await ai(replyPrompt(lang, tone), replyMessage(question, facts, history, smallTalk), 0.8, WRITER_ORDER),
     );
     if (!reply?.reply) return json({ kind: 'fallback' });
     const type: ReplyType = smallTalk ? 'chat' : reply.type === 'answer' && top.length ? 'answer' : reply.type === 'unknown' ? 'unknown' : 'chat';
-    const used = type === 'answer' ? top[(reply.fact ?? 1) - 1] ?? top[0] : null;
-    return json({ kind: type, lang, text: tidy(reply.reply), placeId: used?.place_id ?? null });
+    // Only a valid fact number links a place; a guess could point at the wrong one.
+    const i = Number(reply.fact);
+    const used = type === 'answer' && Number.isInteger(i) && i >= 1 && i <= top.length ? top[i - 1] : null;
+    const followups = distress || !Array.isArray(reply.followups) ? [] : reply.followups
+      .filter((f): f is string => typeof f === 'string' && f.trim().length > 2)
+      .map((f) => f.trim().slice(0, 80))
+      .slice(0, 2);
+    return json({ kind: type, lang, text: tidy(reply.reply), placeId: used?.place_id ?? null, followups });
   } catch (e) {
     console.log(`ai: fallback, ${(e as Error).message}`);
     return json({ kind: 'fallback' });
