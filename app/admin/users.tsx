@@ -109,6 +109,7 @@ export default function UsersScreen() {
                     ) : (
                       <SelectField
                         label=""
+                        title={`Role for ${u.full_name}`}
                         value={u.role}
                         options={ROLES.map(({ value, label }) => ({ value, label }))}
                         onChange={(next) => next && next !== u.role && setPending({ id: u.id, name: u.full_name, role: next })}

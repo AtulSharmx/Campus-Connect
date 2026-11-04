@@ -1,6 +1,6 @@
 import Feather from '@expo/vector-icons/Feather';
 import { useMemo, useState } from 'react';
-import { FlatList, KeyboardAvoidingView, Modal, Platform, Pressable, StyleSheet, TextInput, View } from 'react-native';
+import { FlatList, KeyboardAvoidingView, Modal, Platform, Pressable, StyleSheet, TextInput, useWindowDimensions, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { colors, layout, radius, space, type as typeScale } from '@/theme';
@@ -18,14 +18,19 @@ type Props<T extends string | number> = {
   optional?: boolean;
   /** Shown instead of opening the list, e.g. "Choose your course first". */
   disabledText?: string;
+  /** Heading of the list when the field has no visible label (e.g. inside an admin table). */
+  title?: string;
 };
 
 const SEARCH_FROM = 10; // long lists get a search box
 
 // Bottom-sheet list: predictable on Android, fully themed, works in Expo Go.
 export function SelectField<T extends string | number>({
-  label, value, options, onChange, placeholder = 'Select', error, optional, disabledText,
+  label, value, options, onChange, placeholder = 'Select', error, optional, disabledText, title,
 }: Props<T>) {
+  // Phones get a bottom sheet; a laptop (admin website) gets a small centred dialog.
+  const wide = useWindowDimensions().width >= 700;
+  const heading = title ?? label;
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState('');
   const selected = options.find((o) => o.value === value);
@@ -47,13 +52,15 @@ export function SelectField<T extends string | number>({
 
   return (
     <View style={styles.wrap}>
-      <AppText variant="label">
-        {label}
-        {optional && <AppText variant="small" color={colors.textMuted}> (optional)</AppText>}
-      </AppText>
+      {!!label && (
+        <AppText variant="label">
+          {label}
+          {optional && <AppText variant="small" color={colors.textMuted}> (optional)</AppText>}
+        </AppText>
+      )}
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel={`${label}: ${selected?.label ?? disabledText ?? 'not selected'}`}
+        accessibilityLabel={`${heading}: ${selected?.label ?? disabledText ?? 'not selected'}`}
         accessibilityState={{ disabled }}
         disabled={disabled}
         onPress={() => setOpen(true)}
@@ -65,12 +72,12 @@ export function SelectField<T extends string | number>({
       </Pressable>
       {!!error && <AppText variant="small" color={colors.danger}>{error}</AppText>}
 
-      <Modal visible={open} animationType="slide" transparent onRequestClose={close}>
-        <Pressable style={styles.scrim} onPress={close} accessibilityLabel="Close" />
-        <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-          <SafeAreaView edges={['bottom']} style={[styles.sheet, options.length >= SEARCH_FROM && styles.sheetTall]}>
+      <Modal visible={open} animationType={wide ? 'fade' : 'slide'} transparent onRequestClose={close}>
+        <Pressable style={[styles.scrim, wide && styles.scrimFill]} onPress={close} accessibilityLabel="Close" />
+        <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={wide && styles.dialogWrap} pointerEvents="box-none">
+          <SafeAreaView edges={['bottom']} style={[styles.sheet, options.length >= SEARCH_FROM && styles.sheetTall, wide && styles.dialog]}>
             <View style={styles.sheetHeader}>
-              <AppText variant="heading">{label}</AppText>
+              <AppText variant="heading">{heading}</AppText>
               <Pressable accessibilityRole="button" accessibilityLabel="Close" onPress={close} hitSlop={12}>
                 <Feather name="x" size={22} color={colors.text} />
               </Pressable>
@@ -81,9 +88,9 @@ export function SelectField<T extends string | number>({
                 <TextInput
                   value={query}
                   onChangeText={setQuery}
-                  placeholder={`Search ${label.toLowerCase()}`}
+                  placeholder={`Search ${heading.toLowerCase()}`}
                   placeholderTextColor={colors.textFaint}
-                  accessibilityLabel={`Search ${label}`}
+                  accessibilityLabel={`Search ${heading}`}
                   autoCorrect={false}
                   style={styles.searchInput}
                 />
@@ -150,6 +157,9 @@ const styles = StyleSheet.create({
     borderTopRightRadius: radius.xl,
   },
   sheetTall: { height: '85%', maxHeight: '85%' },
+  scrimFill: StyleSheet.absoluteFill,
+  dialogWrap: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: space.lg },
+  dialog: { width: '100%', maxWidth: 440, maxHeight: '70%', borderRadius: radius.lg, overflow: 'hidden' },
   sheetHeader: {
     flexDirection: 'row',
     alignItems: 'center',
