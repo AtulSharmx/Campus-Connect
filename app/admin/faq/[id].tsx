@@ -1,5 +1,5 @@
 import * as Haptics from 'expo-haptics';
-import { router, useLocalSearchParams, type Href } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
@@ -7,7 +7,6 @@ import { Button } from '@/components/Button';
 import { ConfirmDialog } from '@/components/ConfirmDialog';
 import { DateField } from '@/components/DateField';
 import { ErrorState } from '@/components/ErrorState';
-import { FormScreen } from '@/components/FormScreen';
 import { InlineNotice } from '@/components/InlineNotice';
 import { SelectField, type Option } from '@/components/SelectField';
 import { Skeleton } from '@/components/Skeleton';
@@ -18,6 +17,7 @@ import { friendlyError, useLoader } from '@/lib/useLoader';
 import { deleteFaq, loadFaq, saveFaq } from '@/services/adminService';
 import { loadPlaceOptions } from '@/services/portalService';
 import type { FaqCard } from '@/types/database';
+import { AdminPage, Panel } from '@/features/admin/AdminUI';
 import { colors, radius, space } from '@/theme';
 
 export default function AdminFaqScreen() {
@@ -27,7 +27,8 @@ export default function AdminFaqScreen() {
   const { data, error, loading, retry } = useLoader(useCallback(async () => (isNew ? null : loadFaq(id)), [id, isNew]));
 
   return (
-    <FormScreen title={isNew ? 'Add an answer' : 'Edit answer'} back={{ label: 'Answers', fallback: '/admin/faqs' as Href }}>
+    <AdminPage narrow title={isNew ? 'Add an answer' : 'Edit answer'} crumbs={[{ label: 'Ask Me answers', href: '/admin/faqs' }]}>
+      <Panel>
       {loading ? (
         <Skeleton height={320} round={radius.lg} />
       ) : error ? (
@@ -35,7 +36,8 @@ export default function AdminFaqScreen() {
       ) : (
         <FaqEditor card={data?.card ?? null} aliases={data?.aliases ?? (question ? [question] : [])} fromQuestionId={from} />
       )}
-    </FormScreen>
+      </Panel>
+    </AdminPage>
   );
 }
 

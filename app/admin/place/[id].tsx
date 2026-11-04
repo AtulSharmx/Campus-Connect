@@ -1,5 +1,5 @@
 import * as Haptics from 'expo-haptics';
-import { router, useLocalSearchParams, type Href } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
@@ -7,7 +7,6 @@ import { Button } from '@/components/Button';
 import { ConfirmDialog } from '@/components/ConfirmDialog';
 import { DateField } from '@/components/DateField';
 import { ErrorState } from '@/components/ErrorState';
-import { FormScreen } from '@/components/FormScreen';
 import { InlineNotice } from '@/components/InlineNotice';
 import { Skeleton } from '@/components/Skeleton';
 import { SwitchRow } from '@/components/SwitchRow';
@@ -16,6 +15,7 @@ import { todayIST } from '@/lib/dates';
 import { friendlyError, useLoader } from '@/lib/useLoader';
 import { deletePlace, loadAdminPlace, savePlace } from '@/services/adminService';
 import type { Place } from '@/types/database';
+import { AdminPage, Panel } from '@/features/admin/AdminUI';
 import { colors, radius, space } from '@/theme';
 
 export default function AdminPlaceScreen() {
@@ -24,9 +24,11 @@ export default function AdminPlaceScreen() {
   const { data, error, loading, retry } = useLoader(useCallback(async () => (isNew ? null : loadAdminPlace(id)), [id, isNew]));
 
   return (
-    <FormScreen title={isNew ? 'Add a place' : data?.name ?? 'Place'} back={{ label: 'Places', fallback: '/admin/places' as Href }}>
+    <AdminPage narrow title={isNew ? 'Add a place' : data?.name ?? 'Place'} crumbs={[{ label: 'Places', href: '/admin/places' }]}>
+      <Panel>
       {loading ? <Skeleton height={300} round={radius.lg} /> : error ? <ErrorState message={error} onRetry={retry} /> : <PlaceEditor place={data} />}
-    </FormScreen>
+      </Panel>
+    </AdminPage>
   );
 }
 

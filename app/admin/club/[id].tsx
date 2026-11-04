@@ -7,7 +7,6 @@ import { AppText } from '@/components/AppText';
 import { Button } from '@/components/Button';
 import { DateField } from '@/components/DateField';
 import { ErrorState } from '@/components/ErrorState';
-import { FormScreen } from '@/components/FormScreen';
 import { InlineNotice } from '@/components/InlineNotice';
 import { SelectField, type Option } from '@/components/SelectField';
 import { Skeleton } from '@/components/Skeleton';
@@ -19,6 +18,7 @@ import { friendlyError, useLoader } from '@/lib/useLoader';
 import { linkClubHead, loadAdminClub, saveClub, type AdminClub } from '@/services/adminService';
 import { loadPlaceOptions } from '@/services/portalService';
 import type { DataLabel, RecruitmentStatus } from '@/types/database';
+import { AdminPage, Panel } from '@/features/admin/AdminUI';
 import { colors, radius, space } from '@/theme';
 
 const labelOptions: Option<DataLabel>[] = [
@@ -35,7 +35,8 @@ export default function AdminClubScreen() {
   const { data, error, loading, retry, reload } = useLoader(useCallback(async () => (isNew ? null : loadAdminClub(id)), [id, isNew]));
 
   return (
-    <FormScreen title={isNew ? 'Add a club' : data?.club.name ?? 'Club'} back={{ label: 'Clubs', fallback: '/admin/clubs' as Href }}>
+    <AdminPage narrow title={isNew ? 'Add a club' : data?.club.name ?? 'Club'} crumbs={[{ label: 'Clubs', href: '/admin/clubs' }]}>
+      <Panel>
       {loading ? (
         <Skeleton height={400} round={radius.lg} />
       ) : error ? (
@@ -43,7 +44,8 @@ export default function AdminClubScreen() {
       ) : (
         <ClubEditor existing={data} onSaved={(newId) => (isNew ? router.replace(`/admin/club/${newId}` as Href) : reload())} />
       )}
-    </FormScreen>
+      </Panel>
+    </AdminPage>
   );
 }
 
