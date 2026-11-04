@@ -20,7 +20,7 @@ export async function loadAdminHome() {
     return r.count ?? 0;
   };
   const head = { count: 'exact' as const, head: true };
-  const [notices, edits, questions, suggestions, settings, polls, clubs, places, faqs, live, users] = await Promise.all([
+  const [notices, edits, questions, suggestions, settings, polls, clubs, places, faqs, live, users, feedback, lostFound] = await Promise.all([
     count(supabase.from('announcements').select('id', head).eq('status', 'pending')),
     count(supabase.from('club_edits').select('id', head).eq('status', 'pending')),
     count(supabase.from('unanswered_questions').select('id', head).eq('status', 'new')),
@@ -32,6 +32,8 @@ export async function loadAdminHome() {
     count(supabase.from('faq_cards').select('id', head).eq('is_published', true).eq('is_sample', false)),
     count(supabase.from('announcements').select('id', head).eq('status', 'approved')),
     supabase.rpc('admin_list_users').then(unwrap),
+    supabase.rpc('admin_list_feedback').then(unwrap),
+    supabase.rpc('admin_list_lost_found').then(unwrap),
   ]);
   return {
     pending: notices + edits,
@@ -45,6 +47,8 @@ export async function loadAdminHome() {
     users: users.length,
     clubHeads: users.filter((u) => u.role === 'club_head').length,
     activePolls: polls.filter((p) => !p.is_hidden && new Date(p.closes_at) > new Date()).length,
+    newFeedback: feedback.filter((f) => f.status === 'received').length,
+    reportedLostFound: lostFound.filter((i) => i.reports > 0 && i.status !== 'resolved').length,
   };
 }
 
@@ -121,6 +125,8 @@ export async function loadAdminClub(id: string): Promise<AdminClub | null> {
     supabase.from('club_contacts').select('*').eq('club_id', id).maybeSingle().then(unwrap),
     supabase.from('club_admins').select('user_id').eq('club_id', id).then(unwrap),
     supabase.rpc('admin_list_users').then(unwrap),
+    supabase.rpc('admin_list_feedback').then(unwrap),
+    supabase.rpc('admin_list_lost_found').then(unwrap),
   ]);
   if (!club) return null;
   const heads = links.map((l) => users.find((u) => u.id === l.user_id)?.full_name ?? 'Unknown user');

@@ -73,6 +73,10 @@ function RootNavigator() {
             <Stack.Screen name="profile" />
             <Stack.Screen name="privacy" />
             <Stack.Screen name="change-password" />
+            <Stack.Screen name="voice" />
+            <Stack.Screen name="lost-found/index" />
+            <Stack.Screen name="lost-found/new" />
+            <Stack.Screen name="lost-found/[id]" />
             <Stack.Protected guard={isClubHead}>
               <Stack.Screen name="manage" />
             </Stack.Protected>

@@ -19,6 +19,7 @@ await db.exec(`
   create table storage.buckets (id text primary key, name text, public boolean, file_size_limit bigint, allowed_mime_types text[]);
   create table storage.objects (id uuid primary key default gen_random_uuid(), bucket_id text, name text, owner uuid);
   alter table storage.objects enable row level security;
+  create function storage.foldername(name text) returns text[] language sql immutable as $$ select string_to_array(name, '/') $$;
   create function auth.uid() returns uuid language sql stable as $$ select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid $$;
   grant usage on schema public, auth, extensions to anon, authenticated;
   grant execute on function auth.uid() to anon, authenticated;
@@ -253,5 +254,48 @@ const team = (await db.query(`insert into auth.users (email, raw_user_meta_data)
 assert.equal((await as(team, 'select * from profiles')).length, 0, 'team email gets no profile on signup');
 assert.equal((await as(team, 'select is_admin() as a'))[0].a, false, 'and is not admin');
 await denied(as(team, `select create_poll('A real question', '', array['A','B'], 24, false)`).then((rows) => { throw new Error('no-op'); }).catch((e) => { throw e; }), 'no profile, cannot post');
+
+// Campus Voice: the team sees messages, never who sent them; students see only their own.
+const fb = (await as(u3, `select send_feedback('canteen', 'More veg options please') as id`))[0].id;
+assert.equal((await as(u4, 'select * from my_feedback()')).length, 0, 'others cannot see my feedback');
+assert.equal((await as(u3, 'select * from my_feedback()'))[0].status, 'received');
+await denied(as(u3, 'select * from admin_list_feedback()'), 'students cannot list feedback');
+await db.exec(`update profiles set role = 'admin' where reg_no = '23BCA001'`);
+r = await as(u1, 'select * from admin_list_feedback()');
+assert.equal(r.length, 1); assert.ok(!('created_by' in r[0]), 'sender never shown to the team');
+await as(u1, `select admin_update_feedback($1, 'done', 'Added from Monday')`, [fb]);
+assert.equal((await as(u3, 'select team_reply from my_feedback()'))[0].team_reply, 'Added from Monday');
+await denied(as(u3, `select send_feedback('canteen', 'hi')`), 'too short');
+await denied(as(u3, 'select * from feedback'), 'no direct read of feedback');
+
+// Lost & Found
+const item = (await as(u3, `select post_lost_found('found', 'bottle', 'Blue steel bottle', 'Near E Block lift', 'E Block', null, null) as id`))[0].id;
+await denied(as(u3, `select post_lost_found('lost', 'id_card', 'My ID card', '', '', null, 'https://x/y.jpg')`), 'no ID card photos');
+r = await as(u4, 'select * from list_lost_found()');
+assert.equal(r[0].poster, 'Test', 'first name only'); assert.ok(!('created_by' in r[0])); assert.equal(r[0].is_mine, false);
+await denied(as(u3, `select claim_lost_found($1, 'mine')`, [item]), 'cannot claim own item');
+await as(u4, `select claim_lost_found($1, 'Has a sticker')`, [item]);
+assert.equal((await as(u4, 'select my_claim from list_lost_found()'))[0].my_claim, 'pending');
+assert.equal((await as(u2, 'select * from lost_found_claims_for($1)', [item])).length, 0, 'only the poster sees claims');
+const claims = await as(u3, 'select * from lost_found_claims_for($1)', [item]);
+assert.equal(claims[0].message, 'Has a sticker');
+assert.equal((await as(u4, 'select lost_found_my_match($1) as n', [item]))[0].n, null, 'no match before accept');
+await denied(as(u4, 'select respond_lost_found_claim($1, true)', [claims[0].id]), 'claimant cannot accept own claim');
+await as(u3, 'select respond_lost_found_claim($1, true)', [claims[0].id]);
+assert.equal((await as(u4, 'select lost_found_my_match($1) as n', [item]))[0].n, 'Test');
+await as(u3, 'select close_lost_found($1)', [item]);
+assert.equal((await as(u4, 'select * from list_lost_found()')).length, 0, 'resolved items leave the feed');
+await denied(as(u4, 'select * from lost_found'), 'no direct read of lost and found');
+
+// I'm going
+const diwali = (await db.query(`select id from announcements where title = 'Diwali'`)).rows[0].id;
+await db.query(`update announcements set event_date = current_date + 3 where id = $1`, [diwali]);
+await as(u3, 'select set_event_going($1, true)', [diwali]);
+await as(u4, 'select set_event_going($1, true)', [diwali]);
+await as(u4, 'select set_event_going($1, true)', [diwali]);
+r = await as(u3, 'select * from event_going_info($1)', [diwali]);
+assert.equal(r[0].going, 2); assert.equal(r[0].mine, true);
+await as(u3, 'select set_event_going($1, false)', [diwali]);
+assert.equal((await as(u3, 'select * from event_going_info($1)', [diwali]))[0].mine, false);
 
 console.log('ALL SQL CHECKS PASSED');

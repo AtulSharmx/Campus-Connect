@@ -33,6 +33,8 @@ const QUICK: { title: string; hint: string; icon: IconName; tint: { bg: string; 
   { title: 'Polls', hint: 'Vote on campus questions', icon: 'bar-chart-2', tint: colors.hues[1], go: () => router.push('/polls' as Href), isNew: true },
   { title: 'Find a place', hint: 'Library, canteen and more', icon: 'map-pin', tint: colors.hues[2], go: () => router.push('/places') },
   { title: 'Clubs', hint: 'Find a club to join', icon: 'users', tint: colors.hues[0], go: openClubs },
+  { title: 'Lost & Found', hint: 'Lost it? Found it?', icon: 'search', tint: colors.hues[5], go: () => router.push('/lost-found' as Href), isNew: true },
+  { title: 'Campus Voice', hint: 'Tell the team, privately', icon: 'message-square', tint: colors.hues[4], go: () => router.push('/voice' as Href), isNew: true },
 ];
 
 export default function HomeScreen() {

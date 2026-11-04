@@ -1,7 +1,7 @@
 import Feather from '@expo/vector-icons/Feather';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useMemo, useState } from 'react';
-import { Pressable, RefreshControl, SectionList, StyleSheet, TextInput, View } from 'react-native';
+import { Linking, Pressable, RefreshControl, SectionList, StyleSheet, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { AppText } from '@/components/AppText';
@@ -13,6 +13,9 @@ import { useLoader } from '@/lib/useLoader';
 import { loadPlaces, placeAddress, placeIcon } from '@/services/placeService';
 import type { Place } from '@/types/database';
 import { colors, layout, radius, space, type as typeScale } from '@/theme';
+
+// Published by the university on sgtuniversity.ac.in.
+const CAMPUS_MAP_URL = 'https://sgtuniversity.ac.in/assets/docs/SGT-University-Map.pdf';
 
 export default function PlacesScreen() {
   const { category } = useLocalSearchParams<{ category?: string }>();
@@ -35,6 +38,18 @@ export default function PlacesScreen() {
   const header = (
     <View style={styles.header}>
       <AppText variant="largeTitle" accessibilityRole="header">Find a place</AppText>
+      <Pressable
+        onPress={() => Linking.openURL(CAMPUS_MAP_URL)}
+        accessibilityRole="link"
+        accessibilityLabel="Open the official SGT campus map"
+        style={({ pressed }) => [styles.map, pressed && styles.mapPressed]}>
+        <View style={styles.icon}><Feather name="map" size={18} color={colors.navy} /></View>
+        <View style={styles.flex}>
+          <AppText variant="bodyMedium">Campus map</AppText>
+          <AppText variant="small" color={colors.textMuted}>The official SGT map (PDF): every block, hostel and gate</AppText>
+        </View>
+        <Feather name="external-link" size={16} color={colors.textFaint} />
+      </Pressable>
       <View style={styles.search}>
         <Feather name="search" size={18} color={colors.textMuted} />
         <TextInput
@@ -143,6 +158,8 @@ const styles = StyleSheet.create({
   sectionTitle: { marginTop: space.md, marginBottom: space.sm },
   row: { flexDirection: 'row', alignItems: 'center', gap: space.md - 4, padding: space.md - 4, borderRadius: radius.lg, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border },
   icon: { width: 40, height: 40, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.blueTint },
+  map: { flexDirection: 'row', alignItems: 'center', gap: space.md - 4, padding: space.md - 4, borderRadius: radius.lg, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.borderStrong },
+  mapPressed: { backgroundColor: colors.surfaceMuted },
   gap: { height: space.sm },
   empty: { paddingVertical: space.xl, textAlign: 'center' },
 });

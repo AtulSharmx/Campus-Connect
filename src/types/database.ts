@@ -77,6 +77,20 @@ export type AdminPoll = {
 };
 export type PollAction = 'hide' | 'show' | 'dismiss' | 'delete' | 'pause_author';
 
+export type FeedbackCategory = 'facilities' | 'canteen' | 'events' | 'academics' | 'safety' | 'app' | 'other';
+export type FeedbackStatus = 'received' | 'seen' | 'forwarded' | 'done' | 'hidden';
+export type Feedback = {
+  id: string; category: FeedbackCategory; body: string; status: FeedbackStatus; team_reply: string | null; created_at: string; updated_at: string;
+};
+export type LfCategory = 'id_card' | 'wallet' | 'phone' | 'earphones' | 'bottle' | 'keys' | 'bag' | 'books' | 'other';
+export type LfItem = {
+  id: string; kind: 'lost' | 'found'; category: LfCategory; title: string; details: string | null; place_text: string | null;
+  happened_on: string; photo_url: string | null; status: 'open' | 'resolved' | 'hidden'; created_at: string;
+  poster: string; is_mine: boolean; my_claim: 'pending' | 'accepted' | 'declined' | null; pending_claims: number;
+};
+export type LfClaim = { id: string; name: string; message: string | null; status: 'pending' | 'accepted' | 'declined'; created_at: string };
+export type AdminLfItem = Omit<LfItem, 'poster' | 'is_mine' | 'my_claim' | 'pending_claims'> & { reports: number; claims: number };
+
 type Opt<T, K extends keyof T> =Omit<T, K> & Partial<Pick<T, K>>;
 
 export type Database = {
@@ -123,6 +137,25 @@ export type Database = {
       delete_my_poll: { Args: { p_poll: string }; Returns: undefined };
       admin_list_polls: { Args: Record<string, never>; Returns: AdminPoll[] };
       admin_moderate_poll: { Args: { p_poll: string; p_action: PollAction; p_days?: number }; Returns: undefined };
+      send_feedback: { Args: { p_category: FeedbackCategory; p_body: string }; Returns: string };
+      my_feedback: { Args: Record<string, never>; Returns: Feedback[] };
+      admin_list_feedback: { Args: Record<string, never>; Returns: Feedback[] };
+      admin_update_feedback: { Args: { p_id: string; p_status: FeedbackStatus; p_reply: string }; Returns: undefined };
+      list_lost_found: { Args: Record<string, never>; Returns: LfItem[] };
+      post_lost_found: {
+        Args: { p_kind: 'lost' | 'found'; p_category: LfCategory; p_title: string; p_details: string; p_place: string; p_date: string | null; p_photo: string | null };
+        Returns: string;
+      };
+      claim_lost_found: { Args: { p_item: string; p_message: string }; Returns: undefined };
+      lost_found_claims_for: { Args: { p_item: string }; Returns: LfClaim[] };
+      lost_found_my_match: { Args: { p_item: string }; Returns: string | null };
+      respond_lost_found_claim: { Args: { p_claim: string; p_accept: boolean }; Returns: undefined };
+      close_lost_found: { Args: { p_item: string }; Returns: undefined };
+      report_lost_found: { Args: { p_item: string }; Returns: undefined };
+      admin_list_lost_found: { Args: Record<string, never>; Returns: AdminLfItem[] };
+      admin_set_lost_found_status: { Args: { p_item: string; p_status: 'open' | 'resolved' | 'hidden' }; Returns: undefined };
+      event_going_info: { Args: { p_notice: string }; Returns: { going: number; mine: boolean }[] };
+      set_event_going: { Args: { p_notice: string; p_going: boolean }; Returns: undefined };
     };
     Enums: {
       user_role: UserRole;

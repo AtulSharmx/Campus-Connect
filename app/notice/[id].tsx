@@ -1,8 +1,9 @@
 import Feather from '@expo/vector-icons/Feather';
 import { Image } from 'expo-image';
 import { router, useLocalSearchParams } from 'expo-router';
-import { useCallback } from 'react';
-import { ScrollView, StyleSheet, View } from 'react-native';
+import * as Haptics from 'expo-haptics';
+import { useCallback, useState } from 'react';
+import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { AppText } from '@/components/AppText';
@@ -13,6 +14,7 @@ import { PressableScale } from '@/components/PressableScale';
 import { Skeleton } from '@/components/Skeleton';
 import { relativeDay, shortDate } from '@/lib/dates';
 import { useLoader } from '@/lib/useLoader';
+import { loadGoing, setGoing } from '@/services/communityService';
 import { loadNotice } from '@/services/noticeService';
 import { placeAddress } from '@/services/placeService';
 import { colors, hueFor, layout, radius, space } from '@/theme';
@@ -62,6 +64,7 @@ export default function NoticeScreen() {
               <AppText variant="smallMedium" color={hueFor(data.source).fg}>Event: {relativeDay(data.event_date)}</AppText>
             </View>
           )}
+          {data.event_date && <GoingButton noticeId={data.id} />}
 
           {!!data.image_url && (
             <Image
@@ -96,7 +99,45 @@ export default function NoticeScreen() {
   );
 }
 
+/** "I'm going" for events: a count helps clubs plan; nobody sees who is going. */
+function GoingButton({ noticeId }: { noticeId: string }) {
+  const { data, reload } = useLoader(useCallback(() => loadGoing(noticeId), [noticeId]));
+  const [mine, setMine] = useState<boolean | null>(null);
+  const on = mine ?? data?.mine ?? false;
+  const count = (data?.going ?? 0) + (mine === null || mine === data?.mine ? 0 : mine ? 1 : -1);
+  const toggle = async () => {
+    const next = !on;
+    setMine(next);
+    Haptics.selectionAsync();
+    try {
+      await setGoing(noticeId, next);
+      await reload();
+      setMine(null);
+    } catch {
+      setMine(!next);
+    }
+  };
+  return (
+    <View style={styles.going}>
+      <Pressable
+        onPress={toggle}
+        disabled={!data}
+        accessibilityRole="button"
+        accessibilityState={{ selected: on }}
+        style={({ pressed }) => [styles.goingBtn, on && styles.goingOn, pressed && styles.goingPressed]}>
+        <Feather name={on ? 'check' : 'plus'} size={16} color={on ? colors.onPrimary : colors.navy} />
+        <AppText variant="bodyMedium" color={on ? colors.onPrimary : colors.navy}>{on ? "I'm going" : 'I am going'}</AppText>
+      </Pressable>
+      {data && <AppText variant="small" color={colors.textMuted}>{count} {count === 1 ? 'student is' : 'students are'} going</AppText>}
+    </View>
+  );
+}
+
 const styles = StyleSheet.create({
+  going: { flexDirection: 'row', alignItems: 'center', gap: space.md - 4, flexWrap: 'wrap' },
+  goingBtn: { flexDirection: 'row', alignItems: 'center', gap: space.sm, minHeight: 44, paddingHorizontal: space.md, borderRadius: radius.pill, borderWidth: 1, borderColor: colors.navy },
+  goingOn: { backgroundColor: colors.navy },
+  goingPressed: { opacity: 0.85 },
   root: { flex: 1, backgroundColor: colors.background },
   flex: { flex: 1 },
   body: { paddingHorizontal: layout.screenPadding, paddingBottom: space.xl, gap: space.md },

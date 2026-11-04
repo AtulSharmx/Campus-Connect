@@ -19,12 +19,12 @@ export async function pickImage(): Promise<string | null> {
   return saved.uri;
 }
 
-/** Uploads a picked image and returns its public URL. */
-export async function uploadNoticeImage(localUri: string): Promise<string> {
+/** Uploads a picked image and returns its public URL. Lost & Found photos go into the student's own folder. */
+export async function uploadNoticeImage(localUri: string, bucket = BUCKET, folder = ''): Promise<string> {
   const body = await fetch(localUri).then((r) => r.arrayBuffer());
   if (body.byteLength > 1024 * 1024) throw new Error('This photo is still larger than 1 MB. Please choose a smaller one.');
-  const path = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}.jpg`;
-  const { error } = await supabase.storage.from(BUCKET).upload(path, body, { contentType: 'image/jpeg', upsert: false });
+  const path = `${folder ? `${folder}/` : ''}${Date.now()}-${Math.random().toString(36).slice(2, 8)}.jpg`;
+  const { error } = await supabase.storage.from(bucket).upload(path, body, { contentType: 'image/jpeg', upsert: false });
   if (error) throw new Error(error.message);
-  return supabase.storage.from(BUCKET).getPublicUrl(path).data.publicUrl;
+  return supabase.storage.from(bucket).getPublicUrl(path).data.publicUrl;
 }

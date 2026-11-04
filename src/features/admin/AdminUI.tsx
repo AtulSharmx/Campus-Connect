@@ -23,7 +23,7 @@ const WIDE = 960; // below this the sidebar becomes a top bar
 
 /* ---------------------------------------------------------------- shell */
 
-type NavItem = { label: string; href: string; icon: IconName; badge?: 'pending' | 'inbox' | 'reportedPolls'; exact?: boolean };
+type NavItem = { label: string; href: string; icon: IconName; badge?: 'pending' | 'inbox' | 'reportedPolls' | 'newFeedback' | 'reportedLostFound'; exact?: boolean };
 const NAV: { title: string; items: NavItem[] }[] = [
   { title: 'Overview', items: [{ label: 'Dashboard', href: '/admin', icon: 'grid', exact: true }] },
   {
@@ -31,7 +31,9 @@ const NAV: { title: string; items: NavItem[] }[] = [
     items: [
       { label: 'Approvals', href: '/admin/queue', icon: 'check-square', badge: 'pending' },
       { label: 'Inbox', href: '/admin/inbox', icon: 'inbox', badge: 'inbox' },
+      { label: 'Campus Voice', href: '/admin/voice', icon: 'message-square', badge: 'newFeedback' },
       { label: 'Polls', href: '/admin/polls', icon: 'bar-chart-2', badge: 'reportedPolls' },
+      { label: 'Lost & Found', href: '/admin/lost-found', icon: 'search', badge: 'reportedLostFound' },
     ],
   },
   {
