@@ -206,3 +206,37 @@ The password is never in the code.
    insert into public.profiles (id, full_name, reg_no, course, year, phone, role)
    values ('<id from step 2>', 'Campus Connect team', 'SGTCC-TEAM', 'Campus Connect team', 1, '9000000000', 'admin');
    ```
+
+## Club accounts (one login per club)
+
+Each club gets one login, such as `ALANKAR@CLUB`. The team hands it to the president from the access
+sheet. Logins are never shown on the admin website.
+
+1. Put the service key in `.env.admin.local`. This file is gitignored and the app never loads it:
+   `SUPABASE_SERVICE_ROLE_KEY=sb_secret_...` (Supabase > Project Settings > API Keys > Secret key).
+2. Run `npm run club:accounts`. It creates a login for every club that does not have one yet, then
+   writes `private/club-access.csv`, which opens in Excel. The `private/` folder is gitignored. Do not
+   share it.
+3. The president logs in to the app with the Login ID and the temporary password. On that first login
+   the app asks for the president's details and a new password. The account then has the club tools
+   under Me > Manage my club. The sheet then shows "Set up" and the president's name.
+4. When a new president takes over, run `npm run club:accounts -- --reset ALANKAR@CLUB`. This recreates
+   the login with a fresh password. The old president is logged out and can no longer get in. The
+   club's notices stay.
+
+Only logins listed in `club_logins` can exist (migration 0013). Signing up through the public API with
+a club email fails, and registration numbers starting with `CLUB-` are reserved.
+
+## Domain (campusconnets.in, bought at BigRock)
+
+`render.yaml` already names the domains. After the Blueprint creates both sites, add these records in
+BigRock > Manage Orders > campusconnets.in > DNS Management. Use the values Render shows under each
+site's Settings > Custom Domains if they differ:
+
+| Type  | Host    | Value                              |
+|-------|---------|------------------------------------|
+| A     | `@`     | `216.24.57.1` (Render)             |
+| CNAME | `www`   | `campus-connect-site.onrender.com`  |
+| CNAME | `admin` | `campus-connect-admin.onrender.com` |
+
+Render issues the HTTPS certificates by itself once DNS points at it, which can take up to a few hours.

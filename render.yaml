@@ -1,6 +1,10 @@
 # Render Blueprint: both sites are free static sites. In Render: New > Blueprint > pick this repo.
 # The Supabase URL and publishable key are public by design (the app ships them too); never add a
 # service-role key or AI keys here. AI keys live only in Supabase secrets.
+#
+# Domains (DNS at BigRock, see README "Domain"):
+#   campusconnets.in        landing page (Render also redirects www.campusconnets.in here)
+#   admin.campusconnets.in  admin website for the team
 services:
   # Landing page with the QR code and the APK download.
   - type: web
@@ -9,10 +13,21 @@ services:
     rootDir: website
     buildCommand: echo "Static site, nothing to build"
     staticPublishPath: .
+    domains:
+      - campusconnets.in
     headers:
       - path: /*
         name: X-Content-Type-Options
         value: nosniff
+      - path: /*
+        name: X-Frame-Options
+        value: DENY
+      - path: /*
+        name: Referrer-Policy
+        value: strict-origin-when-cross-origin
+      - path: /*
+        name: Strict-Transport-Security
+        value: max-age=31536000
 
   # Admin website (the same Expo code built for the web; only the team account can use it).
   - type: web
@@ -20,6 +35,8 @@ services:
     name: campus-connect-admin
     buildCommand: npm ci && npx expo export -p web
     staticPublishPath: dist
+    domains:
+      - admin.campusconnets.in
     envVars:
       - key: NODE_VERSION
         value: "22"
@@ -36,3 +53,16 @@ services:
       - path: /*
         name: X-Frame-Options
         value: DENY
+      - path: /*
+        name: X-Content-Type-Options
+        value: nosniff
+      - path: /*
+        name: Referrer-Policy
+        value: no-referrer
+      - path: /*
+        name: Strict-Transport-Security
+        value: max-age=31536000
+      # Keep the team's login page out of Google.
+      - path: /*
+        name: X-Robots-Tag
+        value: noindex, nofollow
