@@ -20,7 +20,7 @@
       },
       "predictiveBackGestureEnabled": false,
       "package": "com.campusconnect.sgt",
-      "versionCode": 6
+      "versionCode": 7
     },
     "web": {
       "output": "single",
