@@ -2,7 +2,8 @@ import { addDays, todayIST } from '@/lib/dates';
 import { unwrap } from '@/lib/db';
 import { supabase } from '@/lib/supabase';
 import type { Place } from '@/types/database';
-import { NOTICE_FIELDS, type NoticeItem } from './homeService';
+import { publishedNotices } from './noticePublishing';
+import type { NoticeItem } from './homeService';
 
 export type NoticePlace = Pick<Place, 'id' | 'name' | 'block' | 'floor' | 'room'>;
 
@@ -19,13 +20,9 @@ async function sourceMaps() {
 /** All approved notices. New notices from followed clubs come first, then everything newest first. */
 export async function loadNotices(): Promise<NoticeItem[]> {
   const [rows, { clubName, followed }] = await Promise.all([
-    supabase
-      .from('announcements')
-      .select(NOTICE_FIELDS)
-      .eq('status', 'approved')
+    publishedNotices((q) => q
       .order('created_at', { ascending: false })
-      .limit(100)
-      .then(unwrap),
+      .limit(100)),
     sourceMaps(),
   ]);
   const freshSince = addDays(todayIST(), -FRESH_DAYS);
@@ -42,7 +39,7 @@ export type NoticeDetail = NoticeItem & { place: NoticePlace | null };
 
 export async function loadNotice(id: string): Promise<NoticeDetail | null> {
   const [row, { clubName, followed }] = await Promise.all([
-    supabase.from('announcements').select(NOTICE_FIELDS).eq('id', id).eq('status', 'approved').maybeSingle().then(unwrap),
+    publishedNotices<Omit<NoticeItem, 'source' | 'followed'> | null>((q) => q.eq('id', id).maybeSingle()),
     sourceMaps(),
   ]);
   if (!row) return null;

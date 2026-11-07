@@ -27,7 +27,7 @@ function eventWhen(isoDate: string, today = todayIST()) {
 }
 
 /** Event date as a calendar tile, with "I'm going" in the same card until the day has passed. */
-export function EventCard({ noticeId, date, source }: { noticeId: string; date: string; source: string }) {
+export function EventCard({ noticeId, date, source, allowGoing = true, dateRange }: { noticeId: string; date: string; source: string; allowGoing?: boolean; dateRange?: string | null }) {
   const hue = hueFor(source);
   const when = eventWhen(date);
   return (
@@ -38,12 +38,12 @@ export function EventCard({ noticeId, date, source }: { noticeId: string; date: 
           <AppText variant="title" color={hue.fg}>{dayNumber(date)}</AppText>
         </View>
         <View style={styles.flex}>
-          <AppText variant="heading">{when.weekday}</AppText>
+          <AppText variant="heading">{dateRange ?? when.weekday}</AppText>
           <AppText variant="small" color={colors.textMuted}>{when.rel}</AppText>
         </View>
       </View>
       {/* Saying "I am going" only makes sense before the day. */}
-      {!when.past && <Going noticeId={noticeId} />}
+      {allowGoing && !when.past && <Going noticeId={noticeId} />}
     </View>
   );
 }

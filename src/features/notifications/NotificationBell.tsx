@@ -7,30 +7,37 @@ import Animated, { FadeIn, FadeInUp } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AppText } from '@/components/AppText';
+import { ErrorState } from '@/components/ErrorState';
+import { useAuth } from '@/features/auth/AuthProvider';
 import { Monogram } from '@/components/Monogram';
 import { PressableScale } from '@/components/PressableScale';
 import { timeAgo } from '@/lib/dates';
 import { secureStorage } from '@/lib/secureStorage';
 import { useLoader, useReloadOnFocus } from '@/lib/useLoader';
 import type { NoticeItem } from '@/services/homeService';
+import { loadTeammateNotifications } from '@/services/teammateService';
 import { loadNotices } from '@/services/noticeService';
 import { colors, layout, radius, space } from '@/theme';
 
 const SEEN_KEY = 'cc.notifications.seenAt';
 const DAYS = 14;
 
-// Notifications = recent notices from the university and from clubs you follow. No push messages
-// (out of scope); "read" is remembered on this phone only.
+// This inbox and phone push share university/followed-club notices and team updates.
+// Inbox "read" state is remembered on this phone only.
 async function loadNotifications(): Promise<NoticeItem[]> {
   const since = Date.now() - DAYS * 24 * 3_600_000;
-  return (await loadNotices())
+  const [notices, teammates] = await Promise.all([loadNotices(), loadTeammateNotifications().catch(() => [])]);
+  const teammateItems: NoticeItem[] = teammates.map(n => ({ id: `teammates:${n.post_id}:${n.id}`, title: n.title, created_at: new Date(n.created_at).toISOString(), source: 'Find teammates', scope: 'club', club_id: null, body: '', image_url: null, place_id: null, event_date: null, is_pinned: false, followed: true }));
+  return [...notices, ...teammateItems]
     .filter((n) => (n.scope === 'university' || n.followed) && new Date(n.created_at).getTime() >= since)
     .sort((a, b) => b.created_at.localeCompare(a.created_at))
     .slice(0, 20);
 }
 
 export function NotificationBell() {
-  const { data, reload } = useLoader(loadNotifications);
+  const { data, reload, loading, error, retry } = useLoader(loadNotifications);
+  const { profile } = useAuth();
+  const seenKey = `${SEEN_KEY}.${profile?.id ?? 'signed-out'}`;
   const [seenAt, setSeenAt] = useState<string | null>(null);
   const [open, setOpen] = useState(false);
   const insets = useSafeAreaInsets();
@@ -38,8 +45,8 @@ export function NotificationBell() {
   useReloadOnFocus(reload);
 
   useEffect(() => {
-    secureStorage.getItem(SEEN_KEY).then((v) => setSeenAt(v ?? ''));
-  }, []);
+    secureStorage.getItem(seenKey).then((v) => setSeenAt(v ?? ''));
+  }, [seenKey]);
 
   const isNew = useCallback((n: NoticeItem) => seenAt !== null && n.created_at > seenAt, [seenAt]);
   const unread = (data ?? []).filter(isNew).length;
@@ -47,6 +54,7 @@ export function NotificationBell() {
   const show = () => {
     Haptics.selectionAsync();
     setOpen(true);
+    reload();
   };
   const close = () => {
     setOpen(false);
@@ -54,17 +62,18 @@ export function NotificationBell() {
     const latest = data?.[0]?.created_at;
     if (latest && (!seenAt || latest > seenAt)) {
       setSeenAt(latest);
-      secureStorage.setItem(SEEN_KEY, latest);
+      secureStorage.setItem(seenKey, latest);
     }
   };
   const openNotice = (id: string) => {
     close();
-    router.push({ pathname: '/notice/[id]', params: { id } });
+    if (id.startsWith('teammates:')) router.push({ pathname: '/teammates/[id]', params: { id: id.split(':')[1] } });
+    else router.push({ pathname: '/notice/[id]', params: { id } });
   };
 
   return (
     <>
-      <PressableScale onPress={show} accessibilityLabel={unread ? `Notifications, ${unread} new` : 'Notifications'} style={styles.button}>
+      <PressableScale onPress={show} accessibilityLabel={unread ? `Notifications, ${unread} new` : 'Notifications'} containerStyle={styles.touchTarget} style={styles.button}>
         <Feather name="bell" size={20} color={colors.navy} />
         {unread > 0 && (
           <View style={styles.count}>
@@ -88,12 +97,12 @@ export function NotificationBell() {
             </Pressable>
           </View>
 
-          {!data?.length ? (
+          {loading ? <View style={styles.empty}><AppText color={colors.textMuted}>Loading notifications...</AppText></View> : error && !data ? <ErrorState message={error} onRetry={retry} /> : !data?.length ? (
             <View style={styles.empty}>
               <View style={styles.emptyIcon}><Feather name="bell" size={26} color={colors.navy} /></View>
               <AppText variant="bodyMedium">Your notifications live here</AppText>
               <AppText variant="small" color={colors.textMuted} style={styles.center}>
-                New notices from the university and the clubs you follow will show up here.
+                Notices from the university, followed clubs and teammate request updates will show up here.
               </AppText>
             </View>
           ) : (
@@ -139,10 +148,11 @@ export function NotificationBell() {
 const styles = StyleSheet.create({
   flex: { flex: 1, gap: 2 },
   center: { textAlign: 'center' },
+  touchTarget: { width: layout.minTouch, height: layout.minTouch, alignItems: 'center', justifyContent: 'center' },
   button: {
-    width: layout.minTouch,
-    height: layout.minTouch,
-    borderRadius: layout.minTouch / 2,
+    width: layout.minTouch - space.xs,
+    height: layout.minTouch - space.xs,
+    borderRadius: (layout.minTouch - space.xs) / 2,
     alignItems: 'center',
     justifyContent: 'center',
     backgroundColor: colors.surface,

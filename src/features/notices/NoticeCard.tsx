@@ -3,10 +3,11 @@ import { Image } from 'expo-image';
 import { StyleSheet, View } from 'react-native';
 
 import { AppText } from '@/components/AppText';
+import { noticeDateRange, noticeTitle } from './presentation';
 import { Monogram } from '@/components/Monogram';
 import { PressableScale } from '@/components/PressableScale';
 import { Skeleton } from '@/components/Skeleton';
-import { dayNumber, monthShort, relativeDay, timeAgo } from '@/lib/dates';
+import { dayNumber, monthShort, relativeDay, shortDate, timeAgo, todayIST } from '@/lib/dates';
 import type { NoticeItem } from '@/services/homeService';
 import { colors, hueFor, radius, space } from '@/theme';
 
@@ -38,7 +39,7 @@ export function NoticeCard({ notice, onPress }: { notice: NoticeItem; onPress: (
           </View>
         )}
         <View style={styles.flex}>
-          <AppText variant="heading" numberOfLines={2}>{notice.title}</AppText>
+          <AppText variant="heading" numberOfLines={2}>{noticeTitle(notice.title)}</AppText>
           <AppText variant="small" color={colors.textMuted} numberOfLines={2} style={styles.body}>{notice.body}</AppText>
         </View>
       </View>
@@ -52,7 +53,7 @@ export function NoticeCard({ notice, onPress }: { notice: NoticeItem; onPress: (
           {notice.event_date && (
             <View style={[styles.chip, { backgroundColor: tint.bg }]}>
               <Feather name="calendar" size={12} color={tint.fg} />
-              <AppText variant="caption" color={tint.fg}>{relativeDay(notice.event_date)}</AppText>
+              <AppText variant="caption" color={tint.fg}>{noticeDateRange(notice.title, notice.event_date) ?? (notice.event_date < todayIST() ? `Ended ${shortDate(notice.event_date)}` : relativeDay(notice.event_date))}</AppText>
             </View>
           )}
           {notice.place_id && (

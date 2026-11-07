@@ -5,13 +5,13 @@ import { unwrap } from '@/lib/db';
 import { supabase } from '@/lib/supabase';
 import type { Place } from '@/types/database';
 
-// RLS decides what is visible: published places, plus sample rows while the sample switch is on.
+// The student directory shows published places; the admin service still includes hidden entries.
 export async function loadPlaces(): Promise<Place[]> {
-  return supabase.from('places').select('*').order('category').order('name').then(unwrap);
+  return supabase.from('places').select('*').eq('is_published', true).order('category').order('name').then(unwrap);
 }
 
 export async function loadPlace(id: string): Promise<Place | null> {
-  return supabase.from('places').select('*').eq('id', id).maybeSingle().then(unwrap);
+  return supabase.from('places').select('*').eq('id', id).eq('is_published', true).maybeSingle().then(unwrap);
 }
 
 type IconName = ComponentProps<typeof Feather>['name'];
@@ -33,5 +33,6 @@ export function placeIcon(category: string): IconName {
 
 /** "Block C, 2nd floor, Room 204" from whatever parts are known. */
 export function placeAddress(p: Pick<Place, 'block' | 'floor' | 'room'>): string {
-  return [p.block, p.floor, p.room && `Room ${p.room}`].filter(Boolean).join(', ');
+  const block = p.block && (/\bblock\b/i.test(p.block) ? p.block : `Block ${p.block}`);
+  return [block, p.floor, p.room && `Room ${p.room}`].filter(Boolean).join(', ');
 }

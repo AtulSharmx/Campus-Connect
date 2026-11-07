@@ -14,8 +14,8 @@ type Action = { label: string; icon: ComponentProps<typeof Feather>['name']; go:
 
 const ACTIONS: Action[] = [
   { label: 'Post notice', icon: 'send', go: (id) => router.push({ pathname: '/manage/notice', params: { id } }) },
-  { label: 'Edit details', icon: 'edit-3', go: (id) => router.push({ pathname: '/manage/edit', params: { id } }) },
-  { label: 'Submissions', icon: 'inbox', go: () => router.push('/manage/submissions' as Href) },
+  { label: 'Edit club', icon: 'edit-3', go: (id) => router.push({ pathname: '/manage/edit', params: { id } }) },
+  { label: 'Posts & edits', icon: 'inbox', go: () => router.push('/manage/submissions' as Href) },
 ];
 
 /** Shown on Home only to a club head: the same account, with the club's tools one tap away. */
@@ -47,7 +47,7 @@ export function ClubHeadCard() {
             accessibilityLabel={a.label}
             style={({ pressed }) => [styles.action, pressed && styles.pressed]}>
             <Feather name={a.icon} size={16} color={colors.onPrimary} />
-            <AppText variant="smallMedium" color={colors.onPrimary}>{a.label}</AppText>
+            <AppText variant="smallMedium" color={colors.onPrimary} style={styles.actionLabel}>{a.label}</AppText>
           </Pressable>
         ))}
       </View>
@@ -56,19 +56,22 @@ export function ClubHeadCard() {
 }
 
 const styles = StyleSheet.create({
-  card: { marginHorizontal: layout.screenPadding, marginTop: -space.sm, padding: space.md - 2, gap: space.md - 4, borderRadius: radius.xl, backgroundColor: colors.navy },
+  card: { marginHorizontal: layout.screenPadding, padding: space.md, gap: space.md, borderRadius: radius.lg, backgroundColor: colors.navy },
   head: { flexDirection: 'row', alignItems: 'center', gap: space.md - 4 },
   flex: { flex: 1 },
   actions: { flexDirection: 'row', gap: space.sm },
   action: {
     flex: 1,
-    flexDirection: 'row',
+    minWidth: 0,
     alignItems: 'center',
     justifyContent: 'center',
     gap: 6,
-    minHeight: 40,
-    borderRadius: radius.pill,
+    minHeight: 64,
+    paddingHorizontal: space.xs,
+    paddingVertical: space.sm,
+    borderRadius: radius.sm,
     backgroundColor: colors.onNavyTint,
   },
+  actionLabel: { textAlign: 'center', fontSize: 13, lineHeight: 18 },
   pressed: { backgroundColor: colors.onNavyTintPressed },
 });

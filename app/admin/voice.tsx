@@ -95,6 +95,7 @@ export default function AdminVoiceScreen() {
                 style={styles.reply}
               />
               <View style={styles.actions}>
+                <AdminButton label="Save reply" icon="save" disabled={busyId === f.id || (replies[f.id] ?? f.team_reply ?? '') === (f.team_reply ?? '')} onPress={() => set(f, f.status)} />
                 {NEXT.filter((n) => n.status !== f.status).map((n) => (
                   <AdminButton key={n.status} label={n.label} variant={n.variant} disabled={busyId === f.id} onPress={() => set(f, n.status)} />
                 ))}

@@ -2,6 +2,7 @@
 import { unwrap } from '@/lib/db';
 import { supabase } from '@/lib/supabase';
 import type { Announcement, Club, ClubContact, ClubEdit, FaqCard, Place, QuestionStatus, UserRole } from '@/types/database';
+import { uploadNoticeImage } from './storageService';
 
 const fail = (error: { message: string } | null) => {
   if (error) throw new Error(error.message);
@@ -44,7 +45,7 @@ export async function loadAdminHome() {
     places,
     answers: faqs,
     liveNotices: live,
-    users: users.length,
+    users: users.filter((u) => u.role === 'student').length,
     clubHeads: users.filter((u) => u.role === 'club_head').length,
     activePolls: polls.filter((p) => !p.is_hidden && new Date(p.closes_at) > new Date()).length,
     newFeedback: feedback.filter((f) => f.status === 'received').length,
@@ -106,6 +107,23 @@ export async function loadAllNotices(): Promise<QueueNotice[]> {
 
 export async function setPinned(id: string, pinned: boolean) {
   fail((await supabase.from('announcements').update({ is_pinned: pinned }).eq('id', id)).error);
+}
+
+export async function loadAdminNotice(id: string): Promise<Announcement | null> {
+  return supabase.from('announcements').select('*').eq('id', id).maybeSingle().then(unwrap);
+}
+
+/** Editing content preserves the author, source and review status. RLS allows only admins. */
+export async function updateNotice(id: string, fields: {
+  title: string; body: string; imageUri: string | null; eventDate: string | null; placeId: string | null; pinned: boolean;
+}, previousImage: string | null) {
+  const imageUrl = fields.imageUri && fields.imageUri !== previousImage
+    ? await uploadNoticeImage(fields.imageUri) : fields.imageUri;
+  const result = await supabase.from('announcements').update({
+    title: fields.title.trim(), body: fields.body.trim(), image_url: imageUrl,
+    event_date: fields.eventDate, place_id: fields.placeId, is_pinned: fields.pinned,
+  }).eq('id', id).select('id').single();
+  fail(result.error);
 }
 
 export async function deleteNotice(id: string) {

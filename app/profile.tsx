@@ -12,13 +12,14 @@ import { SelectField } from '@/components/SelectField';
 import { TextField } from '@/components/TextField';
 import { useAuth } from '@/features/auth/AuthProvider';
 import { courseOptions, roleLabel, yearLabel, yearOptionsFor } from '@/features/auth/options';
-import { maskPhone, validateName } from '@/features/auth/validation';
+import { clubEmailToLogin, isClubEmail, maskPhone, validateName } from '@/features/auth/validation';
 import { friendlyError } from '@/lib/useLoader';
 import { updateProfile } from '@/services/authService';
 import { colors, space } from '@/theme';
 
 export default function ProfileScreen() {
-  const { profile, refreshProfile } = useAuth();
+  const { profile, session, refreshProfile } = useAuth();
+  const clubAccount = isClubEmail(session?.user.email);
   const [editing, setEditing] = useState(false);
   const [name, setName] = useState(profile?.full_name ?? '');
   const [course, setCourse] = useState<string | null>(profile?.course ?? null);
@@ -106,12 +107,12 @@ export default function ProfileScreen() {
               <ListRow icon="user" title="Name" value={profile.full_name} />
               <ListRow icon="book-open" title="Course" value={profile.course} />
               <ListRow icon="calendar" title="Year" value={yearLabel(profile.course, profile.year)} />
-              <ListRow icon="hash" title="Registration no." value={profile.reg_no} />
+              <ListRow icon="hash" title={clubAccount ? 'Club login' : 'Registration no.'} value={clubAccount && session?.user.email ? clubEmailToLogin(session.user.email) : profile.reg_no} />
               <ListRow icon="phone" title="Mobile" value={maskPhone(profile.phone)} />
             </ListGroup>
             <Button variant="secondary" label="Edit name, course or year" onPress={startEdit} />
             <AppText variant="caption" color={colors.textFaint} style={styles.center}>
-              Your registration number and mobile number cannot be changed here. Ask the Campus Connect team if they are wrong.
+              {clubAccount ? 'Your club login belongs to the club. Ask the Campus Connect team if account details need correcting.' : 'Your registration number and mobile number cannot be changed here. Ask the Campus Connect team if they are wrong.'}
             </AppText>
           </Animated.View>
         )}

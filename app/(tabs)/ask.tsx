@@ -1,15 +1,17 @@
 import Feather from '@expo/vector-icons/Feather';
 import * as Haptics from 'expo-haptics';
+import * as Clipboard from 'expo-clipboard';
 import { Image } from 'expo-image';
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useRef, useState, type ComponentRef } from 'react';
-import { AccessibilityInfo, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
+import { AccessibilityInfo, Keyboard, KeyboardAvoidingView, Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
 import Animated, { FadeIn, FadeInDown } from 'react-native-reanimated';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { AppText } from '@/components/AppText';
-import { friendlyError } from '@/lib/useLoader';
-import { ask, reportQuestion, type AskReply, type AskTurn } from '@/services/askService';
+import { TypingIndicator } from '@/features/ask/TypingIndicator';
+import { friendlyError, useLoader } from '@/lib/useLoader';
+import { ask, loadMostAsked, reportQuestion, type AskReply, type AskTurn } from '@/services/askService';
 import { useAuth } from '@/features/auth/AuthProvider';
 import { firstName } from '@/features/auth/validation';
 import { personalize, stripName } from '@/features/ask/askText';
@@ -19,7 +21,7 @@ type Message =
   | { id: number; from: 'me'; text: string }
   | { id: number; from: 'bot'; pending: true }
   | { id: number; from: 'bot'; pending?: false; reply: AskReply; reported?: 'sending' | string }
-  | { id: number; from: 'bot'; pending?: false; error: string };
+  | { id: number; from: 'bot'; pending?: false; error: string; question?: string };
 
 export default function AskScreen() {
   // focus: opened from the Home search bar. q + n: a question tapped on Home (n makes each tap new).
@@ -28,11 +30,14 @@ export default function AskScreen() {
   const { profile } = useAuth();
   const name = profile ? firstName(profile.full_name) : '';
   const fullName = profile?.full_name ?? '';
+  const { data: suggestions } = useLoader(loadMostAsked);
   const [messages, setMessages] = useState<Message[]>([]);
   const [draft, setDraft] = useState('');
   const nextId = useRef(1);
   const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
   const input = useRef<ComponentRef<typeof TextInput>>(null);
+  const followLatest = useRef(true);
+  const sending = useRef(false);
 
   // Opened from the Home search bar: put the cursor straight in the box.
   useFocusEffect(
@@ -48,7 +53,9 @@ export default function AskScreen() {
   const send = async (text = draft) => {
     const question = text.trim();
     // One question at a time, so the history sent with the next one includes this answer.
-    if (question.length < 2 || waiting) return;
+    if (question.length < 2 || sending.current) return;
+    sending.current = true;
+    followLatest.current = true;
     setDraft('');
     Haptics.selectionAsync();
     const me = nextId.current++;
@@ -63,7 +70,9 @@ export default function AskScreen() {
       update(bot, { id: bot, from: 'bot', reply });
       AccessibilityInfo.announceForAccessibility(personalize(reply.text, name));
     } catch (e) {
-      update(bot, { id: bot, from: 'bot', error: friendlyError(e) });
+      update(bot, { id: bot, from: 'bot', error: friendlyError(e), question });
+    } finally {
+      sending.current = false;
     }
   };
 
@@ -73,6 +82,12 @@ export default function AskScreen() {
     send(q);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- run once per tapped question, not when send changes
   }, [q, n]);
+
+  // The composer rises with the keyboard; keep the newest reply visible above it.
+  useEffect(() => {
+    const sub = Keyboard.addListener('keyboardDidShow', () => scroll.current?.scrollToEnd({ animated: true }));
+    return () => sub.remove();
+  }, []);
 
   const report = async (m: Extract<Message, { reply: AskReply }>) => {
     if (m.reply.kind !== 'unknown' || m.reported) return;
@@ -105,18 +120,28 @@ export default function AskScreen() {
         </Pressable>
       </View>
 
-      <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+      <KeyboardAvoidingView style={styles.flex} behavior="padding">
         <ScrollView
           ref={scroll}
           style={styles.flex}
           contentContainerStyle={styles.chat}
           keyboardShouldPersistTaps="handled"
-          onContentSizeChange={() => scroll.current?.scrollToEnd({ animated: true })}>
+          onScroll={({ nativeEvent: e }) => { followLatest.current = e.contentSize.height - e.layoutMeasurement.height - e.contentOffset.y < 80; }}
+          scrollEventThrottle={100}
+          onContentSizeChange={() => { if (followLatest.current && messages.length) scroll.current?.scrollToEnd({ animated: true }); }}>
           {messages.length === 0 && (
             <Animated.View entering={FadeIn.duration(300)} style={styles.empty}>
               <Image source={require('../../assets/images/logo-mark.png')} style={styles.logo} contentFit="contain" accessible={false} />
-              <AppText variant="heading" style={styles.center}>Ask me anything about campus</AppText>
-              <AppText variant="caption" color={colors.textFaint} style={styles.center}>English, Hindi or Hinglish</AppText>
+              <AppText variant="title" style={styles.center}>What do you need on campus?</AppText>
+              <AppText variant="small" color={colors.textMuted} style={styles.center}>Places, timings, fees and clubs. Ask in English, Hindi or Hinglish.</AppText>
+              <View style={styles.suggestions}>
+                {(suggestions?.length ? suggestions.slice(0, 4) : ['Where is the library?', 'How do I join a club?', 'How do I pay my fees?']).map((question) => (
+                  <Pressable key={question} onPress={() => send(question)} accessibilityRole="button" style={styles.suggestion}>
+                    <AppText variant="smallMedium" style={styles.flex}>{question.replace(/^\[Sample\]\s*/, '')}</AppText>
+                    <Feather name="arrow-up-right" size={16} color={colors.blueText} />
+                  </Pressable>
+                ))}
+              </View>
             </Animated.View>
           )}
 
@@ -128,11 +153,12 @@ export default function AskScreen() {
                 </View>
               ) : 'pending' in m && m.pending ? (
                 <View style={[styles.bubble, styles.bubbleBot]} accessibilityLabel="Looking for an answer">
-                  <AppText color={colors.textMuted}>Looking…</AppText>
+                  <TypingIndicator />
                 </View>
               ) : 'error' in m ? (
                 <View style={[styles.bubble, styles.bubbleBot]}>
                   <AppText color={colors.danger}>{m.error}</AppText>
+                  {!!m.question && <Pressable disabled={waiting} onPress={() => send(m.question)} accessibilityRole="button" style={styles.action}><AppText variant="smallMedium" color={colors.blueText}>Try again</AppText></Pressable>}
                 </View>
               ) : 'reply' in m ? (
                 <BotReply message={m} name={name} onReport={() => report(m)} />
@@ -178,12 +204,26 @@ function BotReply({ message, name, onReport }: {
   onReport: () => void;
 }) {
   const { reply, reported } = message;
+  const [copied, setCopied] = useState(false);
+  const [copyError, setCopyError] = useState(false);
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(() => () => { if (timer.current) clearTimeout(timer.current); }, []);
+  const copy = async () => {
+    try {
+      const success = await Clipboard.setStringAsync(personalize(reply.text, name));
+      if (!success) throw new Error('Clipboard unavailable');
+      setCopied(true); setCopyError(false);
+      if (timer.current) clearTimeout(timer.current);
+      timer.current = setTimeout(() => setCopied(false), 2000);
+      AccessibilityInfo.announceForAccessibility('Answer copied');
+    } catch { setCopyError(true); }
+  };
   return (
-    <View style={[styles.bubble, styles.bubbleBot]} accessibilityLiveRegion="polite">
+    <Animated.View entering={FadeIn.duration(180)} style={[styles.bubble, styles.bubbleBot]} accessibilityLiveRegion="polite">
       {reply.kind === 'answer' ? (
         <>
           {!!reply.intro && <AppText variant="smallMedium" color={colors.textMuted}>{reply.intro}</AppText>}
-          <AppText>{personalize(reply.text, name)}</AppText>
+          <AppText selectable>{personalize(reply.text, name)}</AppText>
           {reply.placeId && (
             <Pressable
               onPress={() => router.push({ pathname: '/place/[id]', params: { id: reply.placeId! } })}
@@ -196,7 +236,7 @@ function BotReply({ message, name, onReport }: {
         </>
       ) : (
         <>
-          <AppText>{personalize(reply.text, name)}</AppText>
+          <AppText selectable>{personalize(reply.text, name)}</AppText>
           {reported && reported !== 'sending' ? (
             <AppText variant="small" color={colors.successText} style={styles.reported}>{reported}</AppText>
           ) : (
@@ -209,7 +249,12 @@ function BotReply({ message, name, onReport }: {
           )}
         </>
       )}
-    </View>
+      <Pressable onPress={copy} accessibilityRole="button" accessibilityLabel={copied ? 'Answer copied' : 'Copy answer'} style={styles.copy}>
+        <Feather name={copied ? 'check' : 'copy'} size={13} color={colors.textMuted} />
+        <AppText variant="caption" color={colors.textMuted}>{copied ? 'Copied' : 'Copy'}</AppText>
+      </Pressable>
+      {copyError && <AppText variant="caption" color={colors.danger}>Could not copy. Long press the answer to select it.</AppText>}
+    </Animated.View>
   );
 }
 
@@ -231,7 +276,9 @@ const styles = StyleSheet.create({
   headButton: { borderRadius: 20, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border },
   headButtonPressed: { backgroundColor: colors.surfaceMuted },
   chat: { padding: layout.screenPadding, gap: space.sm + 2, flexGrow: 1 },
-  empty: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: space.xs, paddingBottom: space.xl },
+  empty: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: space.sm, paddingVertical: space.lg },
+  suggestions: { width: '100%', maxWidth: 420, gap: space.sm, marginTop: space.md },
+  suggestion: { flexDirection: 'row', alignItems: 'center', gap: space.sm, minHeight: layout.minTouch, padding: space.md - 4, backgroundColor: colors.surface, borderRadius: radius.md, borderWidth: 1, borderColor: colors.border },
   logo: { width: 56, height: 56, marginBottom: space.sm },
   rowMe: { alignItems: 'flex-end' },
   rowBot: { alignItems: 'flex-start' },
@@ -240,8 +287,9 @@ const styles = StyleSheet.create({
   bubbleBot: { backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, borderRadius: radius.lg, borderBottomLeftRadius: 6 },
   action: { flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 40, marginTop: 4, paddingTop: space.sm, borderTopWidth: 1, borderTopColor: colors.border },
   reported: { marginTop: 4 },
+  copy: { flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 44, alignSelf: 'flex-start', paddingRight: 12 },
   // Floating pill like a search bar: no top border, soft shadow, round send button inside on the right.
-  composerWrap: { paddingHorizontal: layout.screenPadding, paddingTop: space.sm, paddingBottom: space.sm, backgroundColor: colors.background },
+  composerWrap: { paddingHorizontal: layout.screenPadding, paddingTop: space.sm, paddingBottom: space.lg, backgroundColor: colors.background },
   composer: {
     flexDirection: 'row',
     alignItems: 'center',

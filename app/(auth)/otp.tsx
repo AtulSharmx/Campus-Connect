@@ -9,10 +9,11 @@ import { Button } from '@/components/Button';
 import { InlineNotice } from '@/components/InlineNotice';
 import { MessageCard } from '@/components/MessageCard';
 import { Screen } from '@/components/Screen';
-import { TextField } from '@/components/TextField';
+import { OtpInput } from '@/components/OtpInput';
 import { maskPhone } from '@/features/auth/validation';
 import { AuthError, getPendingSignup, setPendingSignup, signUp } from '@/services/authService';
-import { OTP_LIMITS, OtpError, otpService } from '@/services/otpService';
+import { OTP_LIMITS, OtpError } from '@/services/otpService';
+import { otpService } from '@/services/smsOtpService';
 import { colors, space } from '@/theme';
 
 export default function OtpScreen() {
@@ -25,15 +26,23 @@ export default function OtpScreen() {
   const [resendAt, setResendAt] = useState(0);
   const [now, setNow] = useState(() => Date.now());
   const sentOnce = useRef(false);
+  const lock = useRef(false);
 
   const send = useCallback(async () => {
+    if (lock.current) return;
+    lock.current = true;
+    setBusy(true);
     setError(null);
     try {
       const { resendAvailableAt } = await otpService.send(phone);
+      setCode('');
       setResendAt(resendAvailableAt);
-      setInfo(`We sent a ${OTP_LIMITS.codeLength}-digit code to ${maskPhone(phone)}.`);
+      setInfo(otpService.isTestMode ? `Demo signup for ${maskPhone(phone)}. No SMS is sent.` : `We sent a ${OTP_LIMITS.codeLength}-digit code to ${maskPhone(phone)}.`);
     } catch (e) {
       setError(e instanceof OtpError ? e.message : 'Could not send the code. Please try again.');
+    } finally {
+      lock.current = false;
+      setBusy(false);
     }
   }, [phone]);
 
@@ -58,10 +67,12 @@ export default function OtpScreen() {
   }
 
   const verify = async () => {
+    if (lock.current) return;
     if (!new RegExp(`^\\d{${OTP_LIMITS.codeLength}}$`).test(code)) {
       setError(`Enter the ${OTP_LIMITS.codeLength}-digit code.`);
       return;
     }
+    lock.current = true;
     setBusy(true);
     setError(null);
     try {
@@ -78,6 +89,7 @@ export default function OtpScreen() {
       }
       setError(e instanceof OtpError || e instanceof AuthError ? e.message : 'Something went wrong. Please try again.');
     } finally {
+      lock.current = false;
       setBusy(false);
     }
   };
@@ -110,28 +122,23 @@ export default function OtpScreen() {
 
   return (
     <Screen scroll>
-      <AuthHeader back title="Enter the code" subtitle={info ?? `Sending a code to ${maskPhone(phone)}…`} />
+      <AuthHeader back title="Enter the code" subtitle={info ?? (error ? "Your code could not be prepared. Please try again." : "Preparing your code…")} />
 
-      {otpService.isTestMode && <InlineNotice tone="warning" text="Pilot build: test OTP in use." />}
-      {!!error && <InlineNotice tone="error" text={error} />}
-
-      <TextField
-        label="Code"
+      {otpService.isTestMode && <InlineNotice tone="warning" text="Demo mode: enter 123456. This does not verify your mobile number." />}
+      <OtpInput
         value={code}
-        onChangeText={(t) => setCode(t.replace(/\D/g, ''))}
-        keyboardType="number-pad"
-        autoComplete="one-time-code"
-        textContentType="oneTimeCode"
-        maxLength={OTP_LIMITS.codeLength}
-        onSubmitEditing={verify}
+        onChangeText={t => { setCode(t); setError(null); }}
+        error={error}
+        disabled={busy}
+        onSubmit={verify}
       />
-      <Button label="Verify and create account" onPress={verify} loading={busy} />
+      <Button label="Verify and create account" onPress={verify} loading={busy} disabled={code.length !== OTP_LIMITS.codeLength} />
 
       <View style={styles.resend}>
         {wait > 0 ? (
           <AppText color={colors.textMuted}>You can request a new code in {wait} s.</AppText>
         ) : (
-          <Button variant="ghost" label="Send a new code" onPress={send} />
+          <Button variant="ghost" label="Send a new code" onPress={send} disabled={busy} />
         )}
       </View>
     </Screen>

@@ -1,6 +1,21 @@
 // Hand-written to match supabase/migrations. Once a Supabase project exists you can
 // replace this file with: npx supabase gen types typescript --project-id <ref> > src/types/database.ts
 
+export type TeammateRequestStatus = 'pending' | 'accepted' | 'declined' | 'withdrawn' | 'closed';
+export type TeammatePost = {
+  id: string; kind: 'find_team' | 'find_members'; title: string; details: string;
+  setting: 'campus' | 'external' | 'online'; location: string; skills: string; slots: number;
+  event_date: string | null; state: 'open' | 'complete'; is_hidden: boolean; created_at: string; expires_at: string;
+  is_mine: boolean; author_name: string; course: string; year: number; accepted: number; my_request: TeammateRequestStatus | null;
+};
+export type TeammateRequest = {
+  id: string; post_id: string; post_title: string; message: string; status: TeammateRequestStatus;
+  created_at: string; updated_at: string; incoming: boolean; requester_name: string; course: string; year: number;
+  owner_name: string; post_hidden: boolean; post_open: boolean; contact: string | null;
+};
+export type TeammateNotification = { id: string; post_id: string; created_at: string; title: string };
+export type AdminTeammatePost = TeammatePost & { reports: number; reasons: string[] };
+
 export type UserRole = 'student' | 'club_head' | 'admin';
 export type RecruitmentStatus = 'recruiting_now' | 'opens_soon' | 'open_all_year' | 'closed' | 'info_coming';
 export type DataLabel = 'confirmed_by_president' | 'university_list' | 'info_coming';
@@ -41,7 +56,7 @@ export type ClubFollow = { user_id: string; club_id: string; created_at: string 
 export type Announcement = {
   id: string; scope: AnnouncementScope; club_id: string | null; title: string; body: string; image_url: string | null;
   place_id: string | null; event_date: string | null; is_pinned: boolean; status: ReviewStatus; reject_reason: string | null;
-  created_by: string | null; approved_by: string | null; created_at: string; expires_at: string | null;
+  created_by: string | null; approved_by: string | null; created_at: string; expires_at: string | null; publish_at: string;
 };
 
 export type ClubEdit = {
@@ -103,7 +118,7 @@ export type Database = {
       club_contacts: Table<ClubContact, ClubContact>;
       club_admins: Table<ClubAdmin, ClubAdmin>;
       club_follows: Table<ClubFollow, Opt<ClubFollow, 'user_id' | 'created_at'>>;
-      announcements: Table<Announcement, Opt<Announcement, 'id' | 'created_at' | 'is_pinned' | 'status' | 'reject_reason' | 'approved_by' | 'image_url' | 'place_id' | 'event_date' | 'expires_at' | 'club_id' | 'created_by'>>;
+      announcements: Table<Announcement, Opt<Announcement, 'id' | 'created_at' | 'is_pinned' | 'status' | 'reject_reason' | 'approved_by' | 'image_url' | 'place_id' | 'event_date' | 'expires_at' | 'publish_at' | 'club_id' | 'created_by'>>;
       club_edits: Table<ClubEdit, Opt<ClubEdit, 'id' | 'created_at' | 'status' | 'reject_reason' | 'submitted_by' | 'reviewed_by' | 'reviewed_at'>>;
       club_suggestions: Table<ClubSuggestion, Opt<ClubSuggestion, 'id' | 'created_at' | 'status'>>;
       faq_cards: Table<FaqCard, Opt<FaqCard, 'id' | 'created_at' | 'is_published' | 'is_most_asked' | 'is_sample'>>;
@@ -114,6 +129,23 @@ export type Database = {
       clubs_public: { Row: ClubPublic; Relationships: [] };
     };
     Functions: {
+      register_push_device: { Args: { p_token: string; p_platform: string }; Returns: undefined };
+      unregister_push_device: { Args: { p_token: string }; Returns: undefined };
+      save_teammate_post: { Args: { p_id: string | null; p_kind: string; p_title: string; p_details: string; p_setting: string; p_location: string; p_skills: string; p_slots: number; p_date?: string | null }; Returns: string };
+      list_teammate_posts: { Args: { p_mine?: boolean }; Returns: TeammatePost[] };
+      get_teammate_post: { Args: { p_id: string }; Returns: TeammatePost | null };
+      request_teammate: { Args: { p_post: string; p_message: string; p_contact: string; p_consent: boolean }; Returns: string };
+      respond_teammate: { Args: { p_request: string; p_accept: boolean; p_contact?: string | null; p_consent?: boolean }; Returns: undefined };
+      withdraw_teammate: { Args: { p_request: string }; Returns: undefined };
+      manage_teammate_post: { Args: { p_post: string; p_action: 'close' | 'reopen' | 'delete' }; Returns: undefined };
+      my_teammate_requests: { Args: { p_post?: string | null }; Returns: TeammateRequest[] };
+      my_teammate_notifications: { Args: Record<string, never>; Returns: TeammateNotification[] };
+      report_teammate_post: { Args: { p_post: string; p_reason: string }; Returns: undefined };
+      admin_teammate_posts: { Args: Record<string, never>; Returns: AdminTeammatePost[] };
+      admin_moderate_teammate: { Args: { p_post: string; p_action: 'hide' | 'show' | 'dismiss' }; Returns: undefined };
+      create_club_notice: { Args: { p_club: string; p_title: string; p_body: string; p_image?: string | null; p_date?: string | null; p_place?: string | null }; Returns: string };
+      edit_club_notice: { Args: { p_notice: string; p_title: string; p_body: string; p_image?: string | null; p_date?: string | null; p_place?: string | null }; Returns: undefined };
+      delete_club_notice: { Args: { p_notice: string }; Returns: undefined };
       is_admin: { Args: Record<string, never>; Returns: boolean };
       admin_list_users: {
         Args: Record<string, never>;

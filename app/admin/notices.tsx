@@ -1,6 +1,6 @@
 import { router, type Href } from 'expo-router';
 import { useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 
 import { AppText } from '@/components/AppText';
 import { ConfirmDialog } from '@/components/ConfirmDialog';
@@ -83,7 +83,7 @@ export default function AdminNoticesScreen() {
                 items={[
                   { key: 'all', label: 'All', count: data ? all.length : undefined },
                   { key: 'pending', label: 'Waiting', count: data ? count('pending') : undefined },
-                  { key: 'approved', label: 'Live', count: data ? count('approved') : undefined },
+                  { key: 'approved', label: 'Published / scheduled', count: data ? count('approved') : undefined },
                   { key: 'rejected', label: 'Rejected', count: data ? count('rejected') : undefined },
                 ]}
               />
@@ -102,11 +102,14 @@ export default function AdminNoticesScreen() {
                 )
               }>
               {rows.map((n) => {
-                const s = STATUS[n.status];
+                const s = n.status === 'approved' && n.publish_at > new Date().toISOString() ? { label: 'Scheduled', tone: 'warning' as const } : STATUS[n.status];
                 return (
                   <Row key={n.id}>
                     <Cell {...COLS.title}>
-                      <AppText variant="smallMedium" numberOfLines={2}>{n.title}</AppText>
+                      <Pressable onPress={() => router.push({ pathname: '/admin/notice/[id]', params: { id: n.id } })} accessibilityRole="link" accessibilityLabel={`Preview and edit ${n.title}`} style={styles.titleLink}>
+                        <AppText variant="smallMedium" color={colors.blueText} numberOfLines={2}>{n.title}</AppText>
+                        <AppText variant="caption" color={colors.textMuted}>Preview and edit</AppText>
+                      </Pressable>
                     </Cell>
                     <Cell {...COLS.source}>
                       <AppText variant="small" color={colors.textMuted} numberOfLines={1}>{n.source}</AppText>
@@ -157,6 +160,7 @@ export default function AdminNoticesScreen() {
 }
 
 const styles = StyleSheet.create({
+  titleLink: { paddingVertical: space.sm, gap: 2 },
   toolbar: { paddingHorizontal: space.lg - 4, paddingVertical: space.sm + 4 },
   actions: { flexDirection: 'row', gap: space.xs },
 });

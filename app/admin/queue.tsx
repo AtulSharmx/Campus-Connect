@@ -2,7 +2,7 @@ import Feather from '@expo/vector-icons/Feather';
 import { Image } from 'expo-image';
 import * as Haptics from 'expo-haptics';
 import { useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 
 import { AppText } from '@/components/AppText';
 import { ConfirmDialog } from '@/components/ConfirmDialog';
@@ -177,20 +177,28 @@ export default function QueueScreen() {
 function NoticeRow({ n, open, onToggle, actions }: { n: QueueNotice; open: boolean; onToggle: () => void; actions: React.ReactNode }) {
   const [c0, c1, c2, c3, c4] = NOTICE_COLS;
   return (
-    <Row onPress={onToggle} accessibilityLabel={`${n.title}. ${open ? 'Hide' : 'Show'} full notice`}>
-      <Cell {...c0}>
-        <View style={styles.stack}>
-          <AppText variant="smallMedium" numberOfLines={open ? undefined : 1}>{n.title}</AppText>
-          <AppText variant="small" color={colors.textMuted} numberOfLines={open ? undefined : 2}>{n.body}</AppText>
-          {open && n.image_url && <Image source={n.image_url} style={styles.image} contentFit="cover" />}
-          {!open && n.image_url && <AppText variant="caption" color={colors.textFaint}>Has an image. Click to see it.</AppText>}
-        </View>
-      </Cell>
-      <Cell {...c1}><Badge label={n.source} /></Cell>
-      <Cell {...c2}>
-        {n.event_date ? <Badge label={relativeDay(n.event_date)} tone="info" /> : <AppText variant="small" color={colors.textFaint}>None</AppText>}
-      </Cell>
-      <Cell {...c3}><AppText variant="small" color={colors.textMuted}>{shortDate(n.created_at)}</AppText></Cell>
+    <Row>
+      {/* The row's main area expands the notice; the action buttons stay outside it so a
+          button is never rendered inside another button on the web. */}
+      <Pressable
+        onPress={onToggle}
+        accessibilityRole="button"
+        accessibilityLabel={`${n.title}. ${open ? 'Hide' : 'Show'} full notice`}
+        style={({ hovered }) => [styles.summary, hovered && styles.summaryHover]}>
+        <Cell {...c0}>
+          <View style={styles.stack}>
+            <AppText variant="smallMedium" numberOfLines={open ? undefined : 1}>{n.title}</AppText>
+            <AppText variant="small" color={colors.textMuted} numberOfLines={open ? undefined : 2}>{n.body}</AppText>
+            {open && n.image_url && <Image source={n.image_url} style={styles.image} contentFit="cover" />}
+            {!open && n.image_url && <AppText variant="caption" color={colors.textFaint}>Has an image. Click to see it.</AppText>}
+          </View>
+        </Cell>
+        <Cell {...c1}><Badge label={n.source} /></Cell>
+        <Cell {...c2}>
+          {n.event_date ? <Badge label={relativeDay(n.event_date)} tone="info" /> : <AppText variant="small" color={colors.textFaint}>None</AppText>}
+        </Cell>
+        <Cell {...c3}><AppText variant="small" color={colors.textMuted}>{shortDate(n.created_at)}</AppText></Cell>
+      </Pressable>
       <Cell {...c4}>{actions}</Cell>
     </Row>
   );
@@ -230,6 +238,8 @@ function EditRow({ e, actions }: { e: QueueEdit; actions: React.ReactNode }) {
 const styles = StyleSheet.create({
   toolbar: { paddingHorizontal: space.lg - 4, paddingVertical: space.md - 4, borderBottomWidth: 1, borderBottomColor: colors.border },
   rowActions: { flexDirection: 'row', gap: space.xs + 2 },
+  summary: { flex: 1, flexDirection: 'row', alignItems: 'center', alignSelf: 'stretch', minWidth: 0 },
+  summaryHover: { backgroundColor: colors.rowHover },
   stack: { gap: 2 },
   image: { width: '100%', maxWidth: 360, aspectRatio: 16 / 10, borderRadius: radius.sm, marginTop: space.xs },
   changes: { gap: space.xs + 2 },

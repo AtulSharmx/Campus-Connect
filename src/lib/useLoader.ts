@@ -15,24 +15,31 @@ export function friendlyError(e: unknown): string {
 /** Loads data once, with pull-to-refresh and retry. `load` must be stable (a module-level function or useCallback). */
 export function useLoader<T>(load: () => Promise<T>) {
   const [state, setState] = useState<State<T>>({ data: null, error: null, loading: true, refreshing: false });
+  const request = useRef(0);
 
   const run = useCallback(
     async (mode: 'initial' | 'refresh' | 'silent') => {
+      const current = ++request.current;
       if (mode !== 'silent') setState((s) => ({ ...s, error: null, loading: mode === 'initial', refreshing: mode === 'refresh' }));
       try {
         const data = await load();
+        if (current !== request.current) return;
         setState({ data, error: null, loading: false, refreshing: false });
       } catch (e) {
+        if (current !== request.current) return;
         // A failed background reload keeps showing the data we already have.
-        if (mode === 'silent') return;
-        setState((s) => ({ ...s, error: friendlyError(e), loading: false, refreshing: false }));
+        setState((s) => mode === 'silent' && s.data !== null
+          ? { ...s, loading: false, refreshing: false }
+          : { ...s, error: friendlyError(e), loading: false, refreshing: false });
       }
     },
     [load],
   );
 
   useEffect(() => {
+    const activeRequest = request;
     run('initial');
+    return () => { ++activeRequest.current; };
   }, [run]);
 
   return {

@@ -30,7 +30,7 @@ export default function SignupScreen() {
 
   useEffect(() => {
     listSignupBlocks().then((rows) =>
-      setBlocks(rows.map((p) => ({ value: p.id, label: p.block ? `${p.name} (${p.block})` : p.name }))),
+      setBlocks(rows.map((p) => ({ value: p.id, label: p.name }))),
     );
   }, []);
 

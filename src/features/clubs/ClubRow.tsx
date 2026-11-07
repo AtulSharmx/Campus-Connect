@@ -43,11 +43,11 @@ export function ClubRow({ club, following, onPress }: Props) {
           {[club.short_description, club.time_commitment?.replace(/^(About|Usually) /, '').toLowerCase()].filter(Boolean).join(', ')}
         </AppText>
         <View style={styles.meta}>
-          <StatusPill status={club.recruitment_status} />
+          {club.recruitment_status !== 'info_coming' && <StatusPill status={club.recruitment_status} />}
           {confirmed && (
             <View style={styles.label}>
               <Feather name="check-circle" size={12} color={colors.successText} />
-              <AppText variant="caption" color={colors.successText}>Confirmed</AppText>
+              <AppText variant="caption" color={colors.successText}>Details checked</AppText>
             </View>
           )}
         </View>

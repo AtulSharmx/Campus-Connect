@@ -1,14 +1,15 @@
 // Run: npm run club:accounts                    creates a login for every club that has none
-//      npm run club:accounts -- --reset ALANKAR@CLUB   new president: fresh login, old one stops working
+//      npm run club:accounts -- --reset alankar@club   new president: fresh login, old one stops working
 //
-// Writes the access sheet private/club-access.csv (opens in Excel; private/ is gitignored).
-// Needs the service key in .env.admin.local (gitignored, never loaded by the app):
+// Writes the access sheet private/club-access.csv (opens in Excel) and a readable copy in
+// private/club-access.md. Both are gitignored. Needs the service key in .env.admin.local
+// (gitignored, never loaded by the app):
 //   SUPABASE_SERVICE_ROLE_KEY=sb_secret_...   (Supabase > Project Settings > API Keys > Secret key)
 import { createClient } from '@supabase/supabase-js';
 import { randomInt } from 'node:crypto';
 import fs from 'node:fs';
 
-import { clubEmailToLogin, clubLoginId, clubLoginToEmail, normalizeRegNo } from '../src/features/auth/validation.ts';
+import { clubEmailToLogin, clubLoginId, clubLoginToEmail, normalizeRegNo, TEAM_USERNAME } from '../src/features/auth/validation.ts';
 
 for (const f of ['.env', '.env.admin.local']) if (fs.existsSync(f)) process.loadEnvFile(f);
 const url = process.env.EXPO_PUBLIC_SUPABASE_URL;
@@ -20,10 +21,11 @@ if (!url || !key) {
 const db = createClient(url, key, { auth: { persistSession: false, autoRefreshToken: false } });
 
 const SHEET = 'private/club-access.csv';
+const DOC = 'private/club-access.md';
 const BOM = '﻿';
 const HEADER = ['Club', 'Login ID', 'Temporary password', 'President', 'Status'];
 const resetIdx = process.argv.indexOf('--reset');
-const reset = resetIdx > 0 ? normalizeRegNo(process.argv[resetIdx + 1] ?? '') : null;
+const reset = resetIdx > 0 ? normalizeRegNo(process.argv[resetIdx + 1] ?? '').toLowerCase() : null;
 
 // No look-alike characters (0/O, 1/l/I), so it can be read out or typed from paper.
 const ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789';
@@ -40,7 +42,7 @@ if (fs.existsSync(SHEET)) {
   for (const line of fs.readFileSync(SHEET, 'utf8').replace(BOM, '').split(/\r?\n/).slice(1)) {
     if (!line) continue;
     const [, id, pw] = parseRow(line);
-    if (id) oldPasswords.set(id, pw ?? '');
+    if (id) oldPasswords.set(id.toLowerCase(), pw ?? '');
   }
   // Fail now, before any login changes, if Excel has the sheet open (Windows locks it).
   fs.closeSync(fs.openSync(SHEET, 'r+'));
@@ -77,7 +79,7 @@ for (const club of clubs) {
   // A renamed club keeps its first login ID; the president already knows it.
   const email = existing?.email ?? clubLoginToEmail(clubLoginId(club.name));
   const id = clubEmailToLogin(email);
-  const password = oldPasswords.get(id) ?? '';
+  const password = oldPasswords.get(id.toLowerCase()) ?? '';
 
   try {
     if (!existing?.user_id || reset === id) {
@@ -112,14 +114,51 @@ for (const club of clubs) {
 }
 
 const text = BOM + [HEADER, ...rows].map(csvRow).join('\r\n') + '\r\n';
+const mdCell = (s: string) => s.replace(/\|/g, '\\|');
+// The team password is set by hand in the admin dashboard, so keep whatever was written in the
+// previous copy of this file instead of erasing it on the next run.
+const oldDoc = fs.existsSync(DOC) ? fs.readFileSync(DOC, 'utf8') : '';
+const oldTeam = oldDoc.match(/^\|\s*`SGT@CC`\s*\|\s*(.*?)\s*\|\s*$/m)?.[1] ?? '';
+const teamPassword = oldTeam.startsWith('Set in Supabase') ? '' : oldTeam;
+const markdown = [
+  '# Campus Connect logins',
+  '',
+  'One file for every login: the admin website and all club accounts. Keep it private.',
+  '',
+  '## Admin website (staff)',
+  '',
+  'URL: https://admin.campusconnets.in (local: `npm run web` → http://localhost:8081)',
+  '',
+  '| Login ID | Password |',
+  '| --- | --- |',
+  `| \`${TEAM_USERNAME}\` | ${teamPassword ? mdCell(teamPassword) : 'Set in Supabase Dashboard → Authentication → Users → team@admin.campusconnect.invalid. Write the team password here after resetting it; this file is private and gitignored.'} |`,
+  '',
+  'Any other account with role `admin` can also log in with its registration number and password.',
+  '',
+  '## Students',
+  '',
+  'Each student creates their own account in the app with their registration number and a password. There is no shared student login.',
+  '',
+  '## Clubs',
+  '',
+  'Presidents log in to the phone app with the ID below. On the first login the app asks for their details and a new password; after that the temporary password stops working. All IDs are lower case.',
+  '',
+  '| Club | Login ID | Temporary password | President | Status |',
+  '| --- | --- | --- | --- | --- |',
+  ...rows.map((r) => `| ${r.map(mdCell).join(' | ')} |`),
+  '',
+  `Generated ${new Date().toISOString().slice(0, 10)}.`,
+  '',
+].join('\n');
 try {
   // Owner-only where the OS supports it (Windows ignores these modes; keep the folder off shared drives).
   fs.mkdirSync('private', { recursive: true, mode: 0o700 });
-  if (fs.existsSync(SHEET)) fs.chmodSync(SHEET, 0o600);
+  for (const f of [SHEET, DOC]) if (fs.existsSync(f)) fs.chmodSync(f, 0o600);
   fs.writeFileSync(SHEET, text, { mode: 0o600 });
+  fs.writeFileSync(DOC, markdown, { mode: 0o600 });
 } catch (e) {
   // Last resort so new passwords are not lost: print the sheet. Copy it, then clear the terminal.
-  console.error(`Could not write ${SHEET} (${e instanceof Error ? e.message : e}). The sheet:\n${text}`);
+  console.error(`Could not write the access sheet (${e instanceof Error ? e.message : e}). The sheet:\n${text}`);
   process.exit(1);
 }
-console.log(`${clubs.length} clubs, ${made} new login(s)${failed ? `, ${failed} failed (run again)` : ''}. Access sheet: ${SHEET}`);
+console.log(`${clubs.length} clubs, ${made} new login(s)${failed ? `, ${failed} failed (run again)` : ''}. Access sheet: ${DOC}`);

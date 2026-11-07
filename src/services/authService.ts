@@ -1,5 +1,7 @@
-import { regNoToEmail } from '@/features/auth/validation';
+import { normalizeRegNo, regNoToEmail } from '@/features/auth/validation';
+import { readSeen, setReturning } from '@/features/auth/welcomeBack';
 import { supabase } from '@/lib/supabase';
+import { clearSignupSms, signupSmsProof } from './smsOtpService';
 
 export type SignupDetails = {
   fullName: string;
@@ -46,6 +48,7 @@ export async function signUp(d: SignupDetails): Promise<{ signedIn: boolean }> {
     password: d.password,
     options: {
       data: {
+        ...signupSmsProof(d.phone),
         full_name: d.fullName.trim(),
         reg_no: d.regNo,
         course: d.course,
@@ -56,16 +59,29 @@ export async function signUp(d: SignupDetails): Promise<{ signedIn: boolean }> {
     },
   });
   if (error) throw toAuthError(error.message);
+  clearSignupSms(d.phone);
   // With "Confirm email" turned on in Supabase no session is returned (see README).
   return { signedIn: !!data.session };
 }
 
 export async function signIn(regNo: string, password: string) {
-  const { error } = await supabase.auth.signInWithPassword({ email: regNoToEmail(regNo), password });
-  if (error) throw toAuthError(error.message);
+  const loginId = normalizeRegNo(regNo);
+  // Read before the password check, but only Home can see it, and only after a successful login.
+  const seen = await readSeen(loginId).catch(() => false);
+  setReturning(seen);
+  const { data, error } = await supabase.auth.signInWithPassword({ email: regNoToEmail(regNo), password });
+  if (error) {
+    setReturning(false);
+    throw toAuthError(error.message);
+  }
+  // Home records the first completed visit, so a club that stops at setup does not count yet.
+  return data.user;
 }
 
 export async function signOut() {
+  // Best effort: do not trap an offline user on the logout screen.
+  const { disablePhonePush } = await import('./pushNotifications');
+  await Promise.race([disablePhonePush().catch(() => undefined), new Promise(resolve => setTimeout(resolve, 5000))]);
   // Local only: the team shares one account, so one member logging out must not log out the rest.
   await supabase.auth.signOut({ scope: 'local' });
 }
@@ -99,6 +115,11 @@ export async function listSignupBlocks() {
     .from('places')
     .select('id, name, block')
     .eq('is_published', true)
+    .eq('category', 'Blocks')
     .order('name');
-  return data ?? [];
+  if (!data) return [];
+  return ['A', 'B', 'C', 'D', 'E'].flatMap((block) => {
+    const place = data.find((p) => p.block?.trim().toUpperCase() === block);
+    return place ? [{ ...place, name: `Block ${block}` }] : [];
+  });
 }

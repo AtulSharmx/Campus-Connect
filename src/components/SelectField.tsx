@@ -1,7 +1,7 @@
 import Feather from '@expo/vector-icons/Feather';
 import { useMemo, useState } from 'react';
-import { FlatList, KeyboardAvoidingView, Modal, Platform, Pressable, StyleSheet, TextInput, useWindowDimensions, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { FlatList, Keyboard, KeyboardAvoidingView, Modal, Platform, Pressable, StyleSheet, TextInput, useWindowDimensions, View } from 'react-native';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { colors, layout, radius, space, type as typeScale } from '@/theme';
 import { AppText } from './AppText';
@@ -20,16 +20,26 @@ type Props<T extends string | number> = {
   disabledText?: string;
   /** Heading of the list when the field has no visible label (e.g. inside an admin table). */
   title?: string;
+  /** Disable search for small numeric choices even if there are ten options. */
+  searchable?: boolean;
 };
 
 const SEARCH_FROM = 10; // long lists get a search box
 
 // Bottom-sheet list: predictable on Android, fully themed, works in Expo Go.
 export function SelectField<T extends string | number>({
-  label, value, options, onChange, placeholder = 'Select', error, optional, disabledText, title,
+  label, value, options, onChange, placeholder = 'Select', error, optional, disabledText, title, searchable,
 }: Props<T>) {
   // Phones get a bottom sheet; a laptop (admin website) gets a small centred dialog.
-  const wide = useWindowDimensions().width >= 700;
+  const { width, height } = useWindowDimensions();
+  const insets = useSafeAreaInsets();
+  const wide = width >= 700;
+  const hasSearch = searchable ?? options.length >= SEARCH_FROM;
+  const sheetHeight = Math.min(
+    height - insets.top - space.md,
+    height * (wide ? 0.7 : 0.85),
+    80 + insets.bottom + (hasSearch ? 72 : 0) + Math.max(1, options.length + (optional ? 1 : 0)) * 64,
+  );
   const heading = title ?? label;
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState('');
@@ -42,6 +52,7 @@ export function SelectField<T extends string | number>({
   }, [options, query]);
 
   const close = () => {
+    Keyboard.dismiss();
     setOpen(false);
     setQuery('');
   };
@@ -63,7 +74,7 @@ export function SelectField<T extends string | number>({
         accessibilityLabel={`${heading}: ${selected?.label ?? disabledText ?? 'not selected'}`}
         accessibilityState={{ disabled }}
         disabled={disabled}
-        onPress={() => setOpen(true)}
+        onPress={() => { Keyboard.dismiss(); setOpen(true); }}
         style={({ pressed }) => [styles.box, !!error && styles.boxError, disabled && styles.boxDisabled, pressed && styles.pressed]}>
         <AppText color={selected ? colors.text : colors.textFaint} style={styles.flex} numberOfLines={1}>
           {selected?.label ?? disabledText ?? placeholder}
@@ -73,43 +84,46 @@ export function SelectField<T extends string | number>({
       {!!error && <AppText variant="small" color={colors.danger}>{error}</AppText>}
 
       <Modal visible={open} animationType={wide ? 'fade' : 'slide'} transparent onRequestClose={close}>
-        <Pressable style={[styles.scrim, wide && styles.scrimFill]} onPress={close} accessibilityLabel="Close" />
-        <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={wide && styles.dialogWrap} pointerEvents="box-none">
-          <SafeAreaView edges={['bottom']} style={[styles.sheet, options.length >= SEARCH_FROM && styles.sheetTall, wide && styles.dialog]}>
-            <View style={styles.sheetHeader}>
-              <AppText variant="heading">{heading}</AppText>
-              <Pressable accessibilityRole="button" accessibilityLabel="Close" onPress={close} hitSlop={12}>
-                <Feather name="x" size={22} color={colors.text} />
-              </Pressable>
-            </View>
-            {options.length >= SEARCH_FROM && (
-              <View style={styles.search}>
-                <Feather name="search" size={17} color={colors.textMuted} />
-                <TextInput
-                  value={query}
-                  onChangeText={setQuery}
-                  placeholder={`Search ${heading.toLowerCase()}`}
-                  placeholderTextColor={colors.textFaint}
-                  accessibilityLabel={`Search ${heading}`}
-                  autoCorrect={false}
-                  style={styles.searchInput}
-                />
+        <View style={styles.modalRoot}>
+          <Pressable style={styles.scrim} onPress={close} accessibilityLabel="Close" />
+          <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : 'height'} style={[styles.sheetWrap, wide && styles.dialogWrap]} pointerEvents="box-none">
+            <SafeAreaView edges={['bottom']} style={[styles.sheet, { height: sheetHeight }, wide && styles.dialog]} accessibilityViewIsModal>
+              <View style={styles.sheetHeader}>
+                <AppText variant="heading">{heading}</AppText>
+                <Pressable accessibilityRole="button" accessibilityLabel="Close" onPress={close} hitSlop={12}>
+                  <Feather name="x" size={22} color={colors.text} />
+                </Pressable>
               </View>
-            )}
-            <FlatList
-              data={shown}
-              keyExtractor={(o) => String(o.value)}
-              keyboardShouldPersistTaps="handled"
-              ListHeaderComponent={optional ? <Row label="Skip for now" muted onPress={() => pick(null)} active={value === null} /> : undefined}
-              ListEmptyComponent={
-                <AppText color={colors.textMuted} style={styles.empty}>No match. Try another word, or choose Other.</AppText>
-              }
-              renderItem={({ item }) => (
-                <Row label={item.label} hint={item.hint} onPress={() => pick(item.value)} active={item.value === value} />
+              {hasSearch && (
+                <View style={styles.search}>
+                  <Feather name="search" size={17} color={colors.textMuted} />
+                  <TextInput
+                    value={query}
+                    onChangeText={setQuery}
+                    placeholder={`Search ${heading.toLowerCase()}`}
+                    placeholderTextColor={colors.textFaint}
+                    accessibilityLabel={`Search ${heading}`}
+                    autoCorrect={false}
+                    style={styles.searchInput}
+                  />
+                </View>
               )}
-            />
-          </SafeAreaView>
-        </KeyboardAvoidingView>
+              <FlatList
+                style={styles.list}
+                data={shown}
+                keyExtractor={(o) => String(o.value)}
+                keyboardShouldPersistTaps="handled"
+                ListHeaderComponent={optional ? <Row label="Skip for now" muted onPress={() => pick(null)} active={value === null} /> : undefined}
+                ListEmptyComponent={
+                  <AppText color={colors.textMuted} style={styles.empty}>No match. Try another word, or choose Other.</AppText>
+                }
+                renderItem={({ item }) => (
+                  <Row label={item.label} hint={item.hint} onPress={() => pick(item.value)} active={item.value === value} />
+                )}
+              />
+            </SafeAreaView>
+          </KeyboardAvoidingView>
+        </View>
       </Modal>
     </View>
   );
@@ -149,17 +163,21 @@ const styles = StyleSheet.create({
   boxError: { borderColor: colors.danger },
   boxDisabled: { backgroundColor: colors.surfaceMuted },
   pressed: { backgroundColor: colors.surfaceMuted },
-  scrim: { flex: 1, backgroundColor: colors.scrim },
+  modalRoot: { flex: 1 },
+  scrim: { ...StyleSheet.absoluteFill, backgroundColor: colors.scrim },
+  sheetWrap: { flex: 1, justifyContent: 'flex-end' },
+  list: { flex: 1 },
   sheet: {
-    maxHeight: '70%',
+    width: '100%',
+    maxHeight: '100%',
+    flexShrink: 1,
+    overflow: 'hidden',
     backgroundColor: colors.surface,
     borderTopLeftRadius: radius.xl,
     borderTopRightRadius: radius.xl,
   },
-  sheetTall: { height: '85%', maxHeight: '85%' },
-  scrimFill: StyleSheet.absoluteFill,
   dialogWrap: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: space.lg },
-  dialog: { width: '100%', maxWidth: 440, maxHeight: '70%', borderRadius: radius.lg, overflow: 'hidden' },
+  dialog: { maxWidth: 440, borderRadius: radius.lg },
   sheetHeader: {
     flexDirection: 'row',
     alignItems: 'center',

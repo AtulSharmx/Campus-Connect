@@ -1,14 +1,13 @@
 import Feather from '@expo/vector-icons/Feather';
 import { Image } from 'expo-image';
 import { router, type Href } from 'expo-router';
-import { useMemo, useState } from 'react';
+import { useMemo, useState, type ComponentProps } from 'react';
 import { FlatList, Pressable, RefreshControl, StyleSheet, View } from 'react-native';
 import Animated, { FadeInDown } from 'react-native-reanimated';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { AppText } from '@/components/AppText';
 import { BackBar } from '@/components/BackBar';
-import { Button } from '@/components/Button';
 import { ErrorState } from '@/components/ErrorState';
 import { PressableScale } from '@/components/PressableScale';
 import { Skeleton } from '@/components/Skeleton';
@@ -37,8 +36,18 @@ export default function LostFoundScreen() {
       <AppText variant="largeTitle" accessibilityRole="header" style={styles.center}>Lost & Found</AppText>
       <AppText color={colors.textMuted} style={styles.center}>Lost something on campus, or found something? Post it here. Handovers happen in person.</AppText>
       <View style={styles.actions}>
-        <View style={styles.flex}><Button label="I lost something" onPress={() => router.push('/lost-found/new?kind=lost' as Href)} /></View>
-        <View style={styles.flex}><Button variant="secondary" label="I found something" onPress={() => router.push('/lost-found/new?kind=found' as Href)} /></View>
+        <PostButton
+          icon="search"
+          label="I lost something"
+          tone="lost"
+          onPress={() => router.push('/lost-found/new?kind=lost' as Href)}
+        />
+        <PostButton
+          icon="check-circle"
+          label="I found something"
+          tone="found"
+          onPress={() => router.push('/lost-found/new?kind=found' as Href)}
+        />
       </View>
       <View style={styles.tabs} accessibilityRole="tablist">
         {TABS.map((t) => {
@@ -67,16 +76,38 @@ export default function LostFoundScreen() {
           ListHeaderComponent={header}
           renderItem={({ item, index }) => <ItemRow item={item} index={index} />}
           ItemSeparatorComponent={() => <View style={styles.gap} />}
-          ListEmptyComponent={
-            <AppText color={colors.textMuted} style={styles.empty}>
-              {tab === 'mine' ? "You haven't posted anything yet." : 'Nothing here right now. That is good news.'}
-            </AppText>
-          }
+          ListEmptyComponent={<View style={styles.emptyState}>
+            <View style={styles.emptyIcon}><Feather name={tab === 'found' ? 'check-circle' : 'search'} size={25} color={colors.navy} /></View>
+            <AppText variant="heading">{tab === 'mine' ? 'Your posts will appear here' : tab === 'lost' ? 'No lost items reported' : tab === 'found' ? 'No found items reported' : 'Help something find its way back'}</AppText>
+            <AppText color={colors.textMuted} style={styles.center}>{tab === 'mine' ? 'Report an item above, then follow replies and close your post when it is resolved.' : 'Use the buttons above to report an item. Share enough detail to recognise it, without exposing personal information.'}</AppText>
+          </View>}
           contentContainerStyle={styles.list}
           refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={colors.navy} colors={[colors.navy]} />}
         />
       )}
     </SafeAreaView>
+  );
+}
+
+function PostButton({ icon, label, tone, onPress }: {
+  icon: ComponentProps<typeof Feather>['name'];
+  label: string;
+  tone: 'lost' | 'found';
+  onPress: () => void;
+}) {
+  const fg = tone === 'lost' ? colors.danger : colors.successText;
+  return (
+    <PressableScale
+      onPress={onPress}
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      containerStyle={styles.flex}
+      style={[styles.postButton, tone === 'lost' ? styles.postLost : styles.postFound]}>
+      <View style={[styles.postIcon, { backgroundColor: colors.surface }]}>
+        <Feather name={icon} size={15} color={fg} />
+      </View>
+      <AppText variant="smallMedium" color={fg} numberOfLines={1}>{label}</AppText>
+    </PressableScale>
   );
 }
 
@@ -122,6 +153,20 @@ const styles = StyleSheet.create({
   header: { gap: space.md - 4, paddingBottom: space.xs },
   center: { textAlign: 'center' },
   actions: { flexDirection: 'row', gap: space.sm },
+  postButton: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 5,
+    minHeight: layout.minTouch,
+    paddingHorizontal: space.sm,
+    borderRadius: radius.pill,
+    borderWidth: 1,
+  },
+  postLost: { backgroundColor: colors.dangerTint, borderColor: colors.danger },
+  postFound: { backgroundColor: colors.successTint, borderColor: colors.successText },
+  postIcon: { width: 24, height: 24, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
   tabs: { flexDirection: 'row', gap: space.sm, flexWrap: 'wrap' },
   tab: { minHeight: 40, justifyContent: 'center', paddingHorizontal: space.md, borderRadius: radius.pill, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border },
   tabOn: { backgroundColor: colors.navy, borderColor: colors.navy },
@@ -134,4 +179,6 @@ const styles = StyleSheet.create({
   kindFound: { backgroundColor: colors.successTint },
   gap: { height: space.sm },
   empty: { paddingVertical: space.xl, textAlign: 'center' },
+  emptyState: { paddingVertical: space.xl, gap: 12, alignItems: 'center' },
+  emptyIcon: { width: 56, height: 56, borderRadius: 18, backgroundColor: colors.blueTint, alignItems: 'center', justifyContent: 'center' },
 });

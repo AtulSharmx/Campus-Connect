@@ -1,0 +1,3 @@
+-- Superseded by campus-directions-2026-11-07.json after the owner clarified the campus layout.
+-- Apply with: node scripts/apply-campus-directions.mjs --apply
+-- The runner preserves IDs, backs up existing rows, and also updates matching Ask Me answers.

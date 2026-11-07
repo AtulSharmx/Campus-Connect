@@ -2,9 +2,8 @@ import { addDays, todayIST } from '@/lib/dates';
 import { unwrap } from '@/lib/db';
 import { supabase } from '@/lib/supabase';
 import type { Announcement, ClubPublic } from '@/types/database';
+import { publishedNotices } from './noticePublishing';
 import { loadMostAsked } from './askService';
-
-export const NOTICE_FIELDS = 'id, scope, club_id, title, body, image_url, place_id, event_date, is_pinned, created_at';
 
 export type NoticeItem = Pick<
   Announcement,
@@ -27,16 +26,15 @@ const OPEN_FOR_JOINING = ['recruiting_now', 'open_all_year'] as const;
 
 export async function loadHome(): Promise<HomeData> {
   const today = todayIST();
-  const approved = () => supabase.from('announcements').select(NOTICE_FIELDS).eq('status', 'approved');
 
   const [clubs, follows, events, pinned, recent, asked] = await Promise.all([
     supabase.from('clubs_public').select('*').then(unwrap),
     supabase.from('club_follows').select('club_id').then(unwrap),
-    approved().gte('event_date', today).lte('event_date', addDays(today, 7)).order('event_date').limit(LIMITS.events).then(unwrap),
-    approved().eq('is_pinned', true).order('created_at', { ascending: false }).limit(LIMITS.pinned).then(unwrap),
+    publishedNotices((q) => q.gte('event_date', today).lte('event_date', addDays(today, 7)).order('event_date').limit(LIMITS.events)),
+    publishedNotices((q) => q.eq('is_pinned', true).order('created_at', { ascending: false }).limit(LIMITS.pinned)),
     // Fetch a few extra so notices from followed clubs can move to the top.
-    approved().order('created_at', { ascending: false }).limit(15).then(unwrap),
-    loadMostAsked(),
+    publishedNotices((q) => q.order('created_at', { ascending: false }).limit(15)),
+    loadMostAsked().catch(() => []),
   ]);
 
   const clubName = new Map(clubs.map((c) => [c.id, c.name]));
@@ -57,9 +55,11 @@ export async function loadHome(): Promise<HomeData> {
     })
     .slice(0, LIMITS.recruiting);
 
-  const latest = withSource(recent)
+  const featured = new Set([...events, ...pinned].map((n) => n.id));
+  const latest = withSource(recent.filter((n) => !featured.has(n.id)))
     .sort((a, b) => Number(b.followed) - Number(a.followed)) // stable: keeps newest-first within each group
     .slice(0, LIMITS.latest);
 
-  return { events: withSource(events), pinned: withSource(pinned), recruiting, latest, asked, following: followed };
+  const pinnedIds = new Set(pinned.map((n) => n.id));
+  return { events: withSource(events.filter((n) => !pinnedIds.has(n.id))), pinned: withSource(pinned), recruiting, latest, asked, following: followed };
 }

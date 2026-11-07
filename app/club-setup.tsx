@@ -10,7 +10,7 @@ import { TextField } from '@/components/TextField';
 import { useAuth } from '@/features/auth/AuthProvider';
 import { courseOptions, yearOptionsFor } from '@/features/auth/options';
 import {
-  clubEmailToLogin, normalizePhone, passwordStrength, strengthHint, validateName, validatePassword, validatePhone,
+  normalizePhone, passwordStrength, strengthHint, validateName, validatePassword, validatePhone,
 } from '@/features/auth/validation';
 import { AuthError, setupClubAccount, signOut } from '@/services/authService';
 
@@ -19,7 +19,7 @@ type Errors = Partial<Record<'fullName' | 'course' | 'year' | 'phone' | 'passwor
 // First login with a club ID from the team. The president's details become this account's profile,
 // and the team's password is replaced, so only the president can log in from now on.
 export default function ClubSetupScreen() {
-  const { session, refreshProfile } = useAuth();
+  const { refreshProfile } = useAuth();
   const [fullName, setFullName] = useState('');
   const [course, setCourse] = useState<string | null>(null);
   const [year, setYear] = useState<number | null>(null);
@@ -28,8 +28,6 @@ export default function ClubSetupScreen() {
   const [confirm, setConfirm] = useState('');
   const [errors, setErrors] = useState<Errors>({});
   const [busy, setBusy] = useState(false);
-
-  const loginId = session?.user.email ? clubEmailToLogin(session.user.email) : 'your club';
 
   const submit = async () => {
     const p = normalizePhone(phone);
@@ -59,7 +57,7 @@ export default function ClubSetupScreen() {
     <Screen scroll>
       <AuthHeader
         title="Set up your club account"
-        subtitle={`You are logged in as ${loginId}. Add the president's details and choose your own password.`}
+        subtitle="You are logged in with your club ID. Add the president's details and choose your own password."
       />
 
       {!!errors.form && <InlineNotice tone="error" text={errors.form} />}

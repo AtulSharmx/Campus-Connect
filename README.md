@@ -81,14 +81,8 @@ Re-run `npm run check:sql` after every change.
 ## Decisions
 Choices made where the brief was open, or where it needed a safer alternative.
 
-1. **Forgot password is not self-service in the pilot.** With the test OTP (`123456`), a self-service reset would let
-   anyone reset anyone's password. Real resets also need the code checked on a server. The screen explains that
-   the team resets passwords, using the SQL above. When real SMS exists, add an Edge Function that verifies the code
-   server-side and updates the password.
-2. **The OTP check runs on the phone and is not a security control.** `DevOtpService` enforces every limit
-   (5-minute expiry, 3 sends per hour, 5 wrong attempts, 30-second resend), but only in the app. Someone using the API
-   directly could create an account without a code. That is acceptable for a small pilot. The fix is SMS sending plus
-   signup through an Edge Function. `SmsOtpService` documents this plan.
+1. **Signup and password recovery use real Twilio Verify SMS.** Both public Edge Functions enforce a server-only test-phone allowlist, shared 30-second cooldown, 3 sends/hour, 5 sends/24 hours, 5-minute expiry and 5 verification attempts. Provider credentials never enter the mobile bundle. Trial mode is not public-launch SMS support.
+2. **The database requires a one-use server-issued SMS proof to create a student.** Migration `0021_real_sms_verification.sql` consumes the proof in the same transaction as signup, binds it to the verified phone and strips it from saved user metadata. Direct API signup cannot skip verification. Club and admin provisioning retain their existing path. `DevOtpService` is only an offline test fixture; the app imports `smsOtpService`. See `docs/features/real-sms.md`.
 3. **President and faculty names are in a separate `club_contacts` table**, not in `clubs`. RLS can then hide the whole
    row from students when `show_president` is false. Students read clubs through the `clubs_public` view.
 4. **Recruitment auto-closes in `clubs_public`.** After `recruitment_last_date` (India time), `recruiting_now`,
@@ -148,7 +142,7 @@ Choices made where the brief was open, or where it needed a safer alternative.
 22. **Admin panel is web-only; the phone app is for students and club heads.** The same code runs as a website
     (`npx expo export --platform web`): on the web only login, the admin panel and a "team only" page exist, and
     students who log in there are told to use the app. In the app, club heads get Me → Manage my club. RLS enforces
-    the same rules on the server. Club heads send notices and club-detail changes for approval.
+    the same rules on the server. Club heads publish notices immediately without approval (migration 0019). They can edit or delete their own club posts before or after publication from Posts & edits. Club-detail changes still go through approval.
     Approving a club change copies only the editable fields (`admin_apply_club_edit`, migration 0006) and marks the
     club "confirmed by president" with today's date. Admins publish university notices directly and can pin up to 2
     to Home. Rejections carry an optional reason the club head sees in My submissions.
@@ -209,18 +203,18 @@ The password is never in the code.
 
 ## Club accounts (one login per club)
 
-Each club gets one login, such as `ALANKAR@CLUB`. The team hands it to the president from the access
+Each club gets one login, such as `alankar@club`. The team hands it to the president from the access
 sheet. Logins are never shown on the admin website.
 
 1. Put the service key in `.env.admin.local`. This file is gitignored and the app never loads it:
    `SUPABASE_SERVICE_ROLE_KEY=sb_secret_...` (Supabase > Project Settings > API Keys > Secret key).
 2. Run `npm run club:accounts`. It creates a login for every club that does not have one yet, then
-   writes `private/club-access.csv`, which opens in Excel. The `private/` folder is gitignored. Do not
-   share it.
+   writes `private/club-access.md` (readable) and `private/club-access.csv` (opens in Excel). The
+   `private/` folder is gitignored. Do not share it.
 3. The president logs in to the app with the Login ID and the temporary password. On that first login
    the app asks for the president's details and a new password. The account then has the club tools
    under Me > Manage my club. The sheet then shows "Set up" and the president's name.
-4. When a new president takes over, run `npm run club:accounts -- --reset ALANKAR@CLUB`. This recreates
+4. When a new president takes over, run `npm run club:accounts -- --reset alankar@club`. This recreates
    the login with a fresh password. The old president is logged out and can no longer get in. The
    club's notices stay.
 

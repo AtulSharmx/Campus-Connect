@@ -46,10 +46,10 @@ export default function ManageClubScreen() {
           <NavRow
             icon="send"
             title="New notice or event"
-            subtitle="Sent to an admin for approval"
+            subtitle="Publishes immediately; edit or delete anytime"
             onPress={() => router.push({ pathname: '/manage/notice', params: { id: club.id } })}
           />
-          <NavRow icon="inbox" title="My submissions" subtitle="See what is pending, approved or rejected" onPress={() => router.push('/manage/submissions')} />
+          <NavRow icon="inbox" title="Posts & edits" subtitle="Edit or delete posts and track club detail changes" onPress={() => router.push('/manage/submissions')} />
           <NavRow icon="eye" title="View club page" onPress={() => router.push({ pathname: '/club/[id]', params: { id: club.id } })} />
         </>
       )}

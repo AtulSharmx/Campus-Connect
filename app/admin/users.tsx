@@ -101,7 +101,7 @@ export default function UsersScreen() {
                     </View>
                   </Cell>
                   <Cell {...COLS.course}><AppText variant="small" color={colors.textMuted} numberOfLines={1}>{u.course}</AppText></Cell>
-                  <Cell {...COLS.year}><AppText variant="small" color={colors.textMuted}>{yearLabel(u.course, u.year)}</AppText></Cell>
+                  <Cell {...COLS.year}><AppText variant="small" color={colors.textMuted}>{u.role === 'admin' ? '—' : yearLabel(u.course, u.year)}</AppText></Cell>
                   <Cell {...COLS.role}><Badge label={r.label} tone={r.tone} /></Cell>
                   <Cell {...COLS.change}>
                     {me ? (

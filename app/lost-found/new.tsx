@@ -73,7 +73,7 @@ export default function NewLostFoundScreen() {
       {noPhoto ? (
         <InlineNotice text="No photos for ID cards and wallets, because they show names and numbers. A short description is enough, like 'ID card, name starts with A'." />
       ) : (
-        <ImageField label="Photo (optional)" uri={photo} onChange={setPhoto} />
+        <ImageField label="Photo" uri={photo} onChange={setPhoto} />
       )}
     </FormScreen>
   );

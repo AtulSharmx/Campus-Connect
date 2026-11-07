@@ -16,6 +16,7 @@ import {
 import Animated, { useAnimatedStyle, useSharedValue, withDelay, withSequence, withTiming } from 'react-native-reanimated';
 
 import { AppText } from '@/components/AppText';
+import { homeNoticeTitle, isHolidayNotice, noticeDateRange, noticeTitle } from '@/features/notices/presentation';
 import { Monogram } from '@/components/Monogram';
 import { PressableScale } from '@/components/PressableScale';
 import { Skeleton } from '@/components/Skeleton';
@@ -26,10 +27,11 @@ import type { ClubPublic } from '@/types/database';
 import { colors, hueFor, layout, radius, space } from '@/theme';
 
 /** Club taking members: navy card with a Follow button. Follow updates right away and rolls back if it fails. */
-export function ClubCard({ club, following, onPress }: { club: ClubPublic; following: boolean; onPress: () => void }) {
+export function ClubCard({ club, following, onPress, horizontal = false }: { club: ClubPublic; following: boolean; onPress: () => void; horizontal?: boolean }) {
   const [on, setOn] = useState(following);
   const [busy, setBusy] = useState(false);
   const toggle = async () => {
+    if (busy) return;
     const next = !on;
     setOn(next);
     setBusy(true);
@@ -44,13 +46,13 @@ export function ClubCard({ club, following, onPress }: { club: ClubPublic; follo
   };
   return (
     // Two separate buttons (open the club, follow it): a button inside a button breaks on the web and for screen readers.
-    <View style={styles.club}>
-      <PressableScale onPress={onPress} accessibilityLabel={`${club.name}. ${club.short_description ?? ''}`} style={styles.clubOpen}>
+    <View style={[styles.club, horizontal && styles.clubWide]}>
+      <PressableScale onPress={onPress} accessibilityLabel={`${club.name}. ${club.short_description ?? ''}`} containerStyle={horizontal && styles.clubOpenWideWrap} style={[styles.clubOpen, horizontal && styles.clubOpenWide]}>
         <Monogram name={club.name} />
-        <View style={styles.clubText}>
+        <View style={[styles.clubText, horizontal && styles.clubTextWide]}>
           <AppText variant="bodyMedium" color={colors.onPrimary} numberOfLines={1}>{club.name}</AppText>
           <AppText variant="caption" color={colors.onNavyMuted} numberOfLines={1}>
-            {club.recruitment_last_date ? `Joining until ${shortDate(club.recruitment_last_date)}` : 'Taking members'}
+            {club.recruitment_last_date ? `Joining until ${shortDate(club.recruitment_last_date)}` : 'Open for members'}
           </AppText>
         </View>
       </PressableScale>
@@ -60,7 +62,7 @@ export function ClubCard({ club, following, onPress }: { club: ClubPublic; follo
         accessibilityRole="button"
         accessibilityState={{ selected: on }}
         accessibilityLabel={on ? `Following ${club.name}` : `Follow ${club.name}`}
-        style={[styles.follow, on && styles.followOn]}>
+        style={[styles.follow, horizontal && styles.followWide, on && styles.followOn]}>
         {on && <Feather name="check" size={14} color={colors.onPrimary} />}
         <AppText variant="smallMedium" color={on ? colors.onPrimary : colors.navy}>{on ? 'Following' : 'Follow'}</AppText>
       </Pressable>
@@ -87,7 +89,7 @@ export function NoticeRow({ notice, onPress, showDay }: { notice: NoticeItem; on
     <PressableScale onPress={onPress} accessibilityLabel={`${notice.title}. ${meta}`} style={styles.row}>
       <DateTile date={date} tint={hueFor(notice.source)} />
       <View style={styles.rowText}>
-        <AppText variant="bodyMedium" numberOfLines={2}>{notice.title}</AppText>
+        <AppText variant="bodyMedium" numberOfLines={2}>{noticeTitle(notice.title)}</AppText>
         <AppText variant="small" color={colors.textMuted} numberOfLines={1}>{meta}</AppText>
       </View>
       <Feather name="chevron-right" size={18} color={colors.textFaint} />
@@ -103,7 +105,7 @@ function NoticeCard({ notice, important, onPress, containerStyle }: {
   containerStyle?: StyleProp<ViewStyle>;
 }) {
   const source = [notice.source, notice.followed ? 'Following' : null].filter(Boolean).join(', ');
-  const day = notice.event_date ? relativeDay(notice.event_date) : `Posted ${timeAgo(notice.created_at)}`;
+  const day = noticeDateRange(notice.title, notice.event_date) ?? (notice.event_date ? relativeDay(notice.event_date) : `Posted ${timeAgo(notice.created_at)}`);
   const preview = notice.body.replace(/\s+/g, ' ').trim();
   return (
     <PressableScale
@@ -122,9 +124,9 @@ function NoticeCard({ notice, important, onPress, containerStyle }: {
         <AppText variant="caption" color={important ? colors.warningText : colors.textMuted} numberOfLines={1}>
           {important ? `Important, ${source}` : source}
         </AppText>
-        <AppText variant="bodyMedium" numberOfLines={2}>{notice.title}</AppText>
+        <AppText variant="bodyMedium" numberOfLines={2}>{homeNoticeTitle(notice.title, notice.event_date)}</AppText>
         <AppText variant="smallMedium" color={important ? colors.warningText : colors.blueText} numberOfLines={1}>{day}</AppText>
-        {!!preview && <AppText variant="small" color={colors.textMuted} numberOfLines={2}>{preview}</AppText>}
+        {!!preview && !isHolidayNotice(notice.title) && <AppText variant="small" color={colors.textMuted} numberOfLines={1}>{preview}</AppText>}
       </View>
     </PressableScale>
   );
@@ -228,6 +230,10 @@ export function HomeSkeleton() {
 
 const styles = StyleSheet.create({
   club: { width: 168, gap: space.sm + 2, padding: space.md - 4, borderRadius: radius.lg, backgroundColor: colors.navy },
+  clubWide: { width: '100%', flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', padding: space.md },
+  clubOpenWideWrap: { flexGrow: 1, flexBasis: 160 },
+  clubOpenWide: { flexDirection: 'row', alignItems: 'center', minHeight: layout.minTouch },
+  clubTextWide: { flex: 1 },
   clubOpen: { gap: space.sm + 2 },
   clubText: { gap: 2 },
   follow: {
@@ -240,6 +246,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surface,
   },
   followOn: { backgroundColor: colors.onNavyTint },
+  followWide: { minHeight: layout.minTouch, minWidth: 88, paddingHorizontal: space.md },
 
   row: {
     flexDirection: 'row',

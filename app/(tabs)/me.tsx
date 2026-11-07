@@ -1,5 +1,4 @@
 import Feather from '@expo/vector-icons/Feather';
-import Constants from 'expo-constants';
 import { router, type Href } from 'expo-router';
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
@@ -13,17 +12,18 @@ import { Screen } from '@/components/Screen';
 import { useAuth } from '@/features/auth/AuthProvider';
 import { roleLabel, yearLabel } from '@/features/auth/options';
 import { signOut } from '@/services/authService';
+import { canUsePhonePush, phonePushSettings } from '@/services/pushNotifications';
 import { colors, radius, space } from '@/theme';
 
 const go = (path: string) => router.push(path as Href);
 // Sections slide in one after another, briefly; skipped when the phone asks for less motion.
 const enter = (i: number) => FadeInDown.duration(260).delay(40 * i);
-const version = Constants.expoConfig?.version;
 
 export default function MeScreen() {
   const { profile } = useAuth();
   const [confirmLogout, setConfirmLogout] = useState(false);
   const [loggingOut, setLoggingOut] = useState(false);
+  const [pushMessage, setPushMessage] = useState('Notices and team request updates on your phone');
   const leadsClub = profile?.role === 'club_head';
 
   return (
@@ -65,6 +65,8 @@ export default function MeScreen() {
         <ListGroup title="Account">
           <ListRow icon="user" title="Profile" subtitle="Your details and course" onPress={() => go('/profile')} />
           <ListRow icon="lock" title="Change password" onPress={() => go('/change-password')} />
+          {canUsePhonePush && profile && <ListRow icon="bell" title="Phone notifications" subtitle={pushMessage}
+            onPress={async () => setPushMessage(await phonePushSettings(profile.id))} />}
         </ListGroup>
       </Animated.View>
 
@@ -84,7 +86,6 @@ export default function MeScreen() {
       <View style={styles.footer}>
         <AppText variant="smallMedium" color={colors.textMuted}>Campus Connect</AppText>
         <AppText variant="small" color={colors.textMuted}>Made by students, for students.</AppText>
-        {!!version && <AppText variant="caption" color={colors.textFaint}>Version {version}</AppText>}
       </View>
 
       <ConfirmDialog

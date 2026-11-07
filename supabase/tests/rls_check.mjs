@@ -12,6 +12,7 @@ const db = new PGlite({ extensions: { pg_trgm } });
 // Minimal stand-in for what Supabase provides.
 await db.exec(`
   create role anon nologin; create role authenticated nologin;
+  create role service_role nologin bypassrls;
   create schema extensions;
   create schema auth;
   create table auth.users (id uuid primary key default gen_random_uuid(), email text unique, raw_user_meta_data jsonb);
@@ -34,10 +35,17 @@ for (const f of fs.readdirSync(`${ROOT}/migrations`).sort()) {
 await db.exec(fs.readFileSync(`${ROOT}/seed.sql`, 'utf8'));
 console.log('seeded');
 
-const signup = (reg, email = `${reg.toLowerCase().replace(/\//g, '_')}@students.campusconnect.invalid`, extra = {}) =>
-  db.query(`insert into auth.users (email, raw_user_meta_data) values ($1, $2) returning id`, [
-    email, { full_name: 'Test ' + reg, reg_no: reg, course: 'BCA', year: 2, phone: '9876543210', block_place_id: '', ...extra },
+// Offline fixtures simulate a provider-approved proof; no live SMS or users.
+const signup = async (reg, email = `${reg.toLowerCase().replace(/\//g, '_')}@students.campusconnect.invalid`, extra = {}) => {
+  const token = crypto.randomUUID() + crypto.randomUUID();
+  const proof = (await db.query(`insert into sms_challenges(phone,purpose,provider_sid,token_hash)
+    values ('+919876543210','signup','VE00000000000000000000000000000000',encode(sha256(convert_to($1,'UTF8')),'hex'))
+    on conflict(phone,purpose) do update set id=gen_random_uuid(), token_hash=excluded.token_hash, consumed=false, expires_at=now()+interval '5 minutes'
+    returning id`, [token])).rows[0].id;
+  return db.query(`insert into auth.users (email, raw_user_meta_data) values ($1, $2) returning id`, [
+    email, { full_name: 'Test ' + reg, reg_no: reg, course: 'BCA', year: 2, phone: '9876543210', block_place_id: '', _sms_challenge_id: proof, _sms_token: token, ...extra },
   ]).then((r) => r.rows[0].id);
+};
 
 async function as(uid, sql, params = []) {
   const role = uid ? 'authenticated' : 'anon';
@@ -60,6 +68,9 @@ const denied = async (p, label) => {
 
 const u1 = await signup('23BCA001', undefined, { role: 'admin' });
 const u2 = await signup('SGT/23/002');
+await denied(as(null, 'select * from password_recovery_challenges'), 'anonymous cannot read recovery challenges');
+await denied(as(u1, 'select * from password_recovery_challenges'), 'students cannot read recovery challenges');
+await denied(as(u1, `insert into password_recovery_challenges(user_id,sent_at,expires_at,window_start) values ($1,now(),now(),now())`, [u1]), 'students cannot create recovery challenges');
 await denied(signup('23BCA003', 'someone@else.com'), 'email must match reg no');
 await denied(signup('23BCA001'), 'duplicate reg no');
 
@@ -132,14 +143,57 @@ assert.equal((await as(u1, 'select count(*)::int as n from profiles'))[0].n, 1, 
 assert.equal((await as(u1, `select admin_link_club_head($1, ' sgt/23/002 ')`, [alankar]))[0].admin_link_club_head, 'Test SGT/23/002');
 
 assert.equal((await as(u2, 'select role from profiles'))[0].role, 'club_head');
-await as(u2, `insert into announcements (scope, club_id, title, body, created_by) values ('club', $1, 'Workshop', 'Body', $2)`, [alankar, u2]);
+const workshop = (await as(u2, `select create_club_notice($1, 'Workshop', 'Body') id`, [alankar]))[0].id;
 await denied(as(u2, `insert into announcements (scope, club_id, title, body, created_by) values ('club', $1, 'Workshop', 'Body', $2)`, [turing, u2]), 'club head: other club');
 await denied(as(u2, `insert into announcements (scope, club_id, title, body, created_by, status) values ('club', $1, 'Workshop', 'Body', $2, 'approved')`, [alankar, u2]), 'club head: self-approve');
 await denied(as(u2, `insert into announcements (scope, title, body, created_by) values ('university', 'Uni', 'Body', $1)`, [u2]), 'club head: university notice');
 r = await as(u2, 'select title, status from announcements order by title');
-assert.deepEqual(r.map((x) => x.title), ['Diwali', 'Workshop'], 'club head sees own pending');
-assert.equal((await as(u1, `select count(*)::int as n from announcements where status = 'pending'`))[0].n, 1);
+assert.deepEqual(r.map((x) => x.title), ['Diwali', 'Workshop'], 'club head sees own published post');
+assert.equal((await as(u1, `select count(*)::int as n from announcements where status = 'pending'`))[0].n, 0);
 assert.equal((await as(u1, 'select count(*)::int n from announcements'))[0].n, 2);
+
+// Immediate publication, ownership and legacy future-visibility protection.
+const viewer = await signup('TESTVIEWER');
+assert.equal((await as(viewer, 'select id from announcements where id=$1', [workshop])).length, 1, 'club notice visible immediately without approval');
+const created = (await db.query('select created_at,publish_at from announcements where id=$1', [workshop])).rows[0];
+assert.equal(new Date(created.publish_at).getTime(), new Date(created.created_at).getTime(), 'no publication delay');
+// A future timestamp set by an admin is still protected; club heads cannot bypass it.
+await db.query("update announcements set publish_at=now()+interval '1 minute' where id=$1", [workshop]);
+assert.equal((await as(viewer, 'select id from announcements where id=$1', [workshop])).length, 0, 'scheduled post hidden from students');
+assert.equal((await as(viewer, 'select * from event_going_info($1)', [workshop])).length, 0);
+await denied(as(viewer, 'select set_event_going($1,true)', [workshop]), 'scheduled event RSVP blocked');
+const deadline = (await db.query('select publish_at from announcements where id=$1', [workshop])).rows[0].publish_at;
+await as(u2, `select edit_club_notice($1,'Workshop','Edited before publishing',null,current_date+2)`, [workshop]);
+assert.deepEqual((await db.query('select publish_at from announcements where id=$1', [workshop])).rows[0].publish_at, deadline, 'edit preserves countdown');
+await as(u2, 'update announcements set publish_at=now(), is_pinned=true where id=$1', [workshop]);
+assert.equal((await db.query('select is_pinned from announcements where id=$1', [workshop])).rows[0].is_pinned, false, 'cannot bypass timer via direct update');
+await denied(as(viewer, `select create_club_notice($1,'Hack','Body')`, [alankar]), 'student cannot use publishing RPC');
+await denied(as(u2, `select create_club_notice($1,'Hack','Body')`, [turing]), 'RPC cannot post to another club');
+await denied(as(viewer, `select edit_club_notice($1,'Hack','Body')`, [workshop]), 'student cannot edit club notice');
+await denied(as(viewer, 'select delete_club_notice($1)', [workshop]), 'student cannot delete club notice');
+const uniNotice = (await db.query("insert into announcements(scope,title,body,status) values ('university','University test','Body','approved') returning id")).rows[0].id;
+await denied(as(u2, 'select delete_club_notice($1)', [uniNotice]), 'head cannot delete university notice');
+await db.query('delete from announcements where id=$1', [uniNotice]);
+const otherNotice = (await db.query("insert into announcements(scope,club_id,title,body,status) values ('club',$1,'Other club test','Body','approved') returning id", [turing])).rows[0].id;
+await denied(as(u2, `select edit_club_notice($1,'Hack','Body')`, [otherNotice]), 'head cannot edit another club post');
+await denied(as(u2, 'select delete_club_notice($1)', [otherNotice]), 'head cannot delete another club post');
+await db.query('delete from announcements where id=$1', [otherNotice]);
+await db.query("update announcements set status='rejected',reject_reason='Team moderation' where id=$1", [workshop]);
+await as(u2, `select edit_club_notice($1,'Workshop','Moderated content edit')`, [workshop]);
+assert.equal((await db.query('select status from announcements where id=$1', [workshop])).rows[0].status, 'rejected', 'content edit cannot undo moderation');
+await db.query("update announcements set status='approved',reject_reason=null where id=$1", [workshop]);
+await db.query("update announcements set publish_at=now()-interval '1 second' where id=$1", [workshop]);
+assert.equal((await as(viewer, 'select id from announcements where id=$1', [workshop])).length, 1, 'post visible after deadline without worker');
+await as(u2, `select edit_club_notice($1,'Workshop','Edited after publication',null,current_date+2)`, [workshop]);
+assert.equal((await as(viewer, 'select body from announcements where id=$1', [workshop]))[0].body, 'Edited after publication');
+await as(viewer, 'select set_event_going($1,true)', [workshop]);
+await as(u2, 'select delete_club_notice($1)', [workshop]);
+assert.equal((await db.query('select id from announcements where id=$1', [workshop])).rows.length, 0);
+assert.equal((await db.query('select * from event_going where notice_id=$1', [workshop])).rows.length, 0, 'deletion cascades RSVP');
+const cancelled = (await as(u2, `select create_club_notice($1,'Cancelled','Body') id`, [alankar]))[0].id;
+await as(u2, 'select delete_club_notice($1)', [cancelled]);
+assert.equal((await db.query('select id from announcements where id=$1', [cancelled])).rows.length, 0, 'scheduled posts can be cancelled');
+console.log('Club notice publish/edit/delete flow passed');
 
 await as(u2, `insert into club_edits (club_id, changes) values ($1, '{"time_commitment":"About 4 hours","register_url":"https://forms.gle/x","what_you_do":["Paint", ""],"data_label":"info_coming"}')`, [alankar]);
 const editId = (await db.query('select id from club_edits')).rows[0].id;
@@ -278,7 +332,7 @@ assert.equal((await as(clubUser, 'select heads_club($1) as h', [alankar]))[0].h,
 assert.equal((await db.query('select president_name from club_contacts where club_id = $1', [alankar])).rows[0].president_name, 'Riya Sharma');
 await denied(setupClub(clubUser), 'setup runs once');
 await denied(as(clubUser, 'select * from club_logins'), 'club_logins is private');
-await as(clubUser, `insert into announcements (scope, club_id, title, body, created_by) values ('club', $1, 'Auditions', 'Body', $2)`, [alankar, clubUser]);
+await as(clubUser, `select create_club_notice($1, 'Auditions', 'Body')`, [alankar]);
 await denied(db.query(`update auth.users set email = 'turing@clubs.campusconnect.invalid' where id = $1`, [u3]), 'nobody can move their login to another email');
 
 // Campus Voice: the team sees messages, never who sent them; students see only their own.
@@ -329,4 +383,10 @@ assert.equal((await as(u3, 'select * from event_going_info($1)', [diwali]))[0].m
 await as(u3, `select post_lost_found('found', 'bag', 'Black bag', '', '', null, $1)`, [`https://ubrabvsbvtkwktegbvhd.supabase.co/storage/v1/object/public/lost-found/${u3}/17-ab12.jpg`]);
 assert.equal((await as(u3, 'select lost_found_uploads_today() as n'))[0].n, 0);
 
+const { checkTeammates } = await import('./teammates_check.mjs');
+await checkTeammates({ db, signup, as, denied, admin: u1 });
+const { checkSms } = await import('./sms_check.mjs');
+await checkSms({ db, signup, as, denied, student: u3 });
+const { checkPush } = await import('./push_check.mjs');
+await checkPush({ db, signup, as, denied, admin: u1 });
 console.log('ALL SQL CHECKS PASSED');

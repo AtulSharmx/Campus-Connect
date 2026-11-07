@@ -3,6 +3,7 @@ import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
 
 import { Button } from '@/components/Button';
+import { AppText } from '@/components/AppText';
 import { DateField } from '@/components/DateField';
 import { ErrorState } from '@/components/ErrorState';
 import { FormScreen } from '@/components/FormScreen';
@@ -106,9 +107,11 @@ function EditForm({ club }: { club: Club }) {
   return (
     <>
       {!!formError && <InlineNotice tone="error" text={formError} />}
+      <AppText variant="heading">Recruitment</AppText>
       <SelectField label="Recruitment status" value={status} options={statusOptions} onChange={setStatus} />
       <DateField label="Last date to apply" value={lastDate} onChange={setLastDate} hint="After this date the club shows as Closed automatically." />
-      <TextField label="When you recruit" value={note} onChangeText={setNote} placeholder="For example: twice a year, after the fest" />
+      <TextField label="When you recruit" value={note} onChangeText={setNote} placeholder="For example: twice a year, after the fest" multiline />
+      <AppText variant="heading">About the club</AppText>
       {points.map((p, i) => (
         <TextField
           key={i}
@@ -121,6 +124,7 @@ function EditForm({ club }: { club: Club }) {
       <TextField label="Time needed" value={time} onChangeText={setTime} placeholder="For example: About 3-4 hours a week" />
       <TextField label="Who can join" value={eligibility} onChangeText={setEligibility} placeholder="For example: Open to anyone" />
       <TextField label="How selection works" value={selection} onChangeText={setSelection} placeholder="For example: Interview" />
+      <AppText variant="heading">Links and location</AppText>
       <TextField label="Instagram link" value={instagram} onChangeText={setInstagram} autoCapitalize="none" keyboardType="url" placeholder="https://www.instagram.com/..." error={urlErrors.instagram} />
       <TextField label="Registration link" value={register} onChangeText={setRegister} autoCapitalize="none" keyboardType="url" placeholder="https://forms.gle/..." error={urlErrors.register} />
       {places.length > 0 && <SelectField label="Where to find you" value={placeId} options={places} onChange={setPlaceId} optional placeholder="No place" />}

@@ -34,6 +34,7 @@ const NAV: { title: string; items: NavItem[] }[] = [
       { label: 'Campus Voice', href: '/admin/voice', icon: 'message-square', badge: 'newFeedback' },
       { label: 'Polls', href: '/admin/polls', icon: 'bar-chart-2', badge: 'reportedPolls' },
       { label: 'Lost & Found', href: '/admin/lost-found', icon: 'search', badge: 'reportedLostFound' },
+      { label: 'Find teammates', href: '/admin/teammates', icon: 'user-plus' },
     ],
   },
   {
@@ -77,7 +78,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
             accessibilityRole="link"
             accessibilityState={{ selected: active }}
             accessibilityLabel={`${item.label}${badge ? `, ${badge} waiting` : ''}`}
-            style={({ hovered }) => [styles.navItem, !wide && styles.navItemRow, (active || hovered) && styles.navItemOn]}>
+            style={({ hovered }) => [styles.navItem, !wide && styles.navItemRow, hovered && !active && styles.navItemHover, active && styles.navItemOn]}>
             {active && wide && <View style={styles.navAccent} />}
             <Feather name={item.icon} size={17} color={active ? colors.onPrimary : colors.adminSidebarText} />
             <AppText style={[styles.navLabel, active && styles.navLabelOn]} numberOfLines={1}>{item.label}</AppText>
@@ -451,6 +452,7 @@ const styles = StyleSheet.create({
   navItem: { flexDirection: 'row', alignItems: 'center', gap: space.sm + 2, minHeight: 38, paddingHorizontal: space.sm + 2, borderRadius: radius.sm, overflow: 'hidden' },
   navItemRow: { minHeight: 36 },
   navItemOn: { backgroundColor: colors.adminSidebarActive },
+  navItemHover: { backgroundColor: 'rgba(255,255,255,0.04)' },
   navAccent: { position: 'absolute', left: 0, top: 9, bottom: 9, width: 3, borderRadius: 2, backgroundColor: colors.blue },
   navLabel: { flexShrink: 1, fontFamily: fonts.medium, fontSize: 14, lineHeight: 18, color: colors.adminSidebarText },
   navLabelOn: { color: colors.onPrimary },

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 
 import { DevOtpService, OTP_LIMITS } from '../src/services/otpService.ts';
 import {
-  clubEmailToLogin, clubLoginId, isClubEmail, isClubLogin,
+  clubEmailToLogin, clubLoginId, emailToLoginId, isClubEmail, isClubLogin,
   maskPhone, normalizePhone, normalizeRegNo, passwordStrength, regNoToEmail, validatePhone, validateRegNo,
 } from '../src/features/auth/validation.ts';
 import { addDays, greeting, relativeDay, shortDate, timeAgo, todayIST } from '../src/lib/dates.ts';
@@ -11,6 +11,30 @@ import { PROGRAMMES, yearLabel, yearOptionsFor } from '../src/features/auth/opti
 import { detectLang, isDistress, isGreeting, isSmallTalk, personalize, pickOne, REPLIES, scrub, stripName } from '../src/features/ask/askText.ts';
 import { cleanHistory, isDistress as serverDistress, pickTone, scrub as serverScrub, TONES } from '../supabase/functions/ask/prompts.ts';
 import { closesLabel, percent, validatePoll } from '../src/features/polls/pollRules.ts';
+import { isHolidayNotice, noticeDateRange, noticeTitle } from '../src/features/notices/presentation.ts';
+import { placeGroup, placeMatches } from '../src/features/places/directory.ts';
+
+assert.equal(placeGroup({ category: 'Food', directions_note: 'Just outside Gate 1.' }), 'Nearby');
+assert.equal(placeGroup({ category: 'Food', directions_note: 'Outside the building, beside parking.' }), 'Food');
+assert.equal(placeGroup({ category: 'Nearby', directions_note: null }), 'Nearby');
+const tea = { name: 'Tea stall', category: 'Food', block: null, floor: null, room: null, directions_note: 'Beside the parking in front of A Block.' };
+assert.ok(placeMatches(tea, 'chai parking'));
+assert.ok(placeMatches(tea, 'A Block'));
+assert.ok(!placeMatches(tea, 'room 201'));
+const cr = { ...tea, name: 'Chocolate Room (CR)', directions_note: 'College cafeteria beside the small football ground.' };
+assert.ok(placeMatches(cr, 'CR'));
+assert.ok(!placeMatches({ ...tea, name: 'Office', directions_note: 'Across the road.' }, 'CR'));
+
+// Dated holidays are announcements, not events students RSVP to.
+assert.ok(isHolidayNotice('Holiday: Guru Nanak Jayanti, Tuesday 24 November'));
+assert.ok(!isHolidayNotice('Diwali celebration'));
+assert.equal(noticeTitle('Holiday: Guru Nanak Jayanti, Tuesday 24 November'), 'Guru Nanak Jayanti holiday');
+assert.equal(noticeTitle('Diwali'), 'Diwali');
+assert.equal(noticeDateRange('SGT Synergy 2026: 18 to 20 November', '2026-11-18'), '18–20 November');
+assert.equal(noticeDateRange('18 to 20 November', '2026-10-18'), null);
+assert.equal(noticeDateRange('18 to 32 November', '2026-11-18'), null);
+assert.equal(noticeDateRange('30 to 2 November', '2026-11-30'), null);
+assert.equal(noticeDateRange('Workshop 18 November', '2026-11-18'), null);
 
 // validation
 assert.equal(normalizeRegNo(' 23bca 001 '), '23BCA001');
@@ -19,12 +43,15 @@ assert.notEqual(validateRegNo('23_BCA'), null);
 assert.equal(regNoToEmail('sgt/23/001'), 'sgt_23_001@students.campusconnect.invalid');
 assert.equal(regNoToEmail(' sgt@cc '), 'team@admin.campusconnect.invalid', 'team username');
 assert.notEqual(validateRegNo('SGT@CC'), null, 'sign up cannot use the team username');
-assert.equal(clubLoginId('Film Talkies'), 'FILM-TALKIES@CLUB');
-assert.equal(clubLoginId('  The Majesty! '), 'THE-MAJESTY@CLUB');
+assert.equal(clubLoginId('Film Talkies'), 'film-talkies@club');
+assert.equal(clubLoginId('  The Majesty! '), 'the-majesty@club');
 assert.equal(regNoToEmail(' film-talkies@club '), 'film-talkies@clubs.campusconnect.invalid', 'club login');
 assert.ok(isClubLogin(normalizeRegNo('alankar@club')) && !isClubLogin('ALANKAR@CC'));
 assert.ok(isClubEmail('alankar@clubs.campusconnect.invalid') && !isClubEmail('alankar@students.campusconnect.invalid'));
-assert.equal(clubEmailToLogin('film-talkies@clubs.campusconnect.invalid'), 'FILM-TALKIES@CLUB');
+assert.equal(clubEmailToLogin('film-talkies@clubs.campusconnect.invalid'), 'film-talkies@club');
+assert.equal(emailToLoginId('team@admin.campusconnect.invalid'), 'SGT@CC');
+assert.equal(emailToLoginId('film-talkies@clubs.campusconnect.invalid'), 'film-talkies@club');
+assert.equal(emailToLoginId('sgt_23_001@students.campusconnect.invalid'), 'SGT/23/001');
 assert.notEqual(validateRegNo('ALANKAR@CLUB'), null, 'sign up cannot use a club login');
 assert.notEqual(validateRegNo('CLUB-1234'), null, 'CLUB- reg numbers are reserved');
 assert.equal(normalizePhone('+91 98765 43210'), '9876543210');

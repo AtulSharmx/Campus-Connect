@@ -37,6 +37,8 @@ export default function AdminDashboard() {
     { n: data.pending, label: 'club notices and detail changes waiting for approval', href: '/admin/queue', icon: 'check-square' as const },
     { n: data.inbox, label: 'unanswered questions and club suggestions in the inbox', href: '/admin/inbox', icon: 'inbox' as const },
     { n: data.reportedPolls, label: 'polls reported by students', href: '/admin/polls', icon: 'flag' as const },
+    { n: data.newFeedback, label: 'new Campus Voice messages', href: '/admin/voice', icon: 'message-square' as const },
+    { n: data.reportedLostFound, label: 'reported Lost & Found posts', href: '/admin/lost-found', icon: 'search' as const },
   ].filter((t) => t.n > 0) : [];
 
   return (

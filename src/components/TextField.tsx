@@ -44,11 +44,14 @@ export function TextField({ label, error, hint, secret, noPaste, style, ...rest 
           onChangeText={onChangeText}
           contextMenuHidden={noPaste || rest.contextMenuHidden}
           accessibilityLabel={label}
+          // Passwords are case-sensitive; stop the keyboard capitalising the first letter.
+          autoCapitalize={secret ? (rest.autoCapitalize ?? 'none') : rest.autoCapitalize}
+          autoCorrect={secret ? (rest.autoCorrect ?? false) : rest.autoCorrect}
           secureTextEntry={secret && hidden}
           placeholderTextColor={colors.textFaint}
           onFocus={(e) => { setFocused(true); rest.onFocus?.(e); }}
           onBlur={(e) => { setFocused(false); rest.onBlur?.(e); }}
-          style={[styles.input, style]}
+          style={[styles.input, rest.multiline && styles.multiline, style]}
         />
         {secret && (
           <Pressable
@@ -85,5 +88,6 @@ const styles = StyleSheet.create({
   boxFocused: { borderColor: colors.navy },
   boxError: { borderColor: colors.danger },
   input: { flex: 1, ...typeScale.body, color: colors.text, paddingVertical: space.sm + 4 },
+  multiline: { minHeight: 112, textAlignVertical: 'top' },
   eye: { paddingLeft: space.sm, minHeight: layout.minTouch, justifyContent: 'center' },
 });

@@ -1,8 +1,8 @@
 import { useFonts } from 'expo-font';
-import { Stack, type Href } from 'expo-router';
+import { Stack, router, type Href } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, StyleSheet, View } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
@@ -12,6 +12,7 @@ import { AuthProvider, useAuth } from '@/features/auth/AuthProvider';
 import { isClubEmail } from '@/features/auth/validation';
 import { isSupabaseConfigured } from '@/lib/supabase';
 import { IS_ADMIN_WEB } from '@/lib/platform';
+import { canUsePhonePush, enablePhonePush, pushDestination, setPushUser, watchPhonePush } from '@/services/pushNotifications';
 import { colors, fonts, layout, space } from '@/theme';
 
 SplashScreen.preventAutoHideAsync();
@@ -50,6 +51,25 @@ function RootNavigator() {
   // Where a blocked screen sends you. Explicit paths, because group names like "(auth)" are not URLs on the web.
   const home: Href = !session ? '/login' : clubSetup ? ('/club-setup' as Href) : !isWeb ? '/' : isAdmin ? ('/admin' as Href) : ('/team-only' as Href);
   const [opening, setOpening] = useState(true);
+  const finishOpening = useCallback(() => setOpening(false), []);
+  const contentReady = ready && profileReady;
+  const pushUser = app ? profile?.id ?? null : null;
+  const [pushCheckedFor, setPushCheckedFor] = useState<string | null>(null);
+  const pushReady = !canUsePhonePush || !pushUser || pushCheckedFor === pushUser;
+
+  useEffect(() => {
+    setPushUser(pushUser);
+    if (!pushUser || !canUsePhonePush) return;
+    let live = true;
+    const timeout = setTimeout(() => { if (live) setPushCheckedFor(pushUser); }, 12000);
+    // Account/profile creation has completed. Permission denial never blocks access.
+    void enablePhonePush(pushUser, true).finally(() => { clearTimeout(timeout); if (live) setPushCheckedFor(pushUser); });
+    const stop = watchPhonePush(pushUser, data => {
+      const destination = pushDestination(data, pushUser);
+      if (destination) router.push(destination as Href);
+    });
+    return () => { live = false; clearTimeout(timeout); setPushUser(null); stop(); };
+  }, [pushUser]);
 
   useEffect(() => {
     if (ready) SplashScreen.hideAsync();
@@ -57,13 +77,11 @@ function RootNavigator() {
 
   if (!isSupabaseConfigured) return <SetupMissing />;
   // The role (and whether a club account still needs setup) decides the first screen.
-  if (ready && !profileReady) {
-    return <View style={[styles.fill, styles.center]}><ActivityIndicator color={colors.navy} /></View>;
-  }
 
   return (
     <View style={styles.fill}>
-      {ready && (
+      {ready && !profileReady && <View style={[styles.fill, styles.center]}><ActivityIndicator color={colors.navy} /></View>}
+      {contentReady && (
         <Stack screenOptions={{ headerShown: false, animation: 'slide_from_right', contentStyle: { backgroundColor: colors.background } }}>
           <Stack.Protected guard={app} redirectTo={home}>
             <Stack.Screen name="(tabs)" />
@@ -77,6 +95,10 @@ function RootNavigator() {
             <Stack.Screen name="privacy" />
             <Stack.Screen name="change-password" />
             <Stack.Screen name="voice" />
+            <Stack.Screen name="teammates/index" />
+            <Stack.Screen name="teammates/post" />
+            <Stack.Screen name="teammates/requests" />
+            <Stack.Screen name="teammates/[id]" />
             <Stack.Screen name="most-asked" />
             <Stack.Screen name="lost-found/index" />
             <Stack.Screen name="lost-found/new" />
@@ -100,7 +122,8 @@ function RootNavigator() {
         </Stack>
       )}
       {/* Plays over the first screen; finishes only once the session check is done. */}
-      {opening && <OpeningAnimation ready={ready} onDone={() => setOpening(false)} />}
+      {!opening && !pushReady && <View style={[StyleSheet.absoluteFill, styles.center, { backgroundColor: colors.background }]}><ActivityIndicator color={colors.navy} /></View>}
+      {opening && <OpeningAnimation ready={contentReady && pushReady} onDone={finishOpening} />}
     </View>
   );
 }

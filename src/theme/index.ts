@@ -99,7 +99,7 @@ export const type = {
   bodyMedium: { fontFamily: fonts.medium, fontSize: 16, lineHeight: 23 },
   small: { fontFamily: fonts.regular, fontSize: 14, lineHeight: 20 },
   smallMedium: { fontFamily: fonts.medium, fontSize: 14, lineHeight: 20 },
-  caption: { fontFamily: fonts.medium, fontSize: 12, lineHeight: 16 },
+  caption: { fontFamily: fonts.medium, fontSize: 13, lineHeight: 18 },
   label: { fontFamily: fonts.medium, fontSize: 14, lineHeight: 20 },
 } as const;
 

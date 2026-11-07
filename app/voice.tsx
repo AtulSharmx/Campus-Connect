@@ -5,6 +5,7 @@ import Animated, { FadeInDown } from 'react-native-reanimated';
 
 import { AppText } from '@/components/AppText';
 import { Button } from '@/components/Button';
+import { ErrorState } from '@/components/ErrorState';
 import { FormScreen } from '@/components/FormScreen';
 import { InlineNotice } from '@/components/InlineNotice';
 import { SelectField } from '@/components/SelectField';
@@ -25,7 +26,7 @@ const TONE = {
 };
 
 export default function CampusVoiceScreen() {
-  const { data, loading, reload } = useLoader(loadMyFeedback);
+  const { data, error, loading, reload, retry } = useLoader(loadMyFeedback);
   const [category, setCategory] = useState<FeedbackCategory | null>(null);
   const [body, setBody] = useState('');
   const [errors, setErrors] = useState<{ category?: string; body?: string }>({});
@@ -60,7 +61,7 @@ export default function CampusVoiceScreen() {
   return (
     <FormScreen
       title="Campus Voice"
-      subtitle="Tell the team what should get better on campus. Your name is never shown, not even to the team."
+      subtitle="Tell the team what should get better on campus. Your name is hidden on the team's screens."
       back={{ label: 'Home', fallback: '/' }}>
       {notice && <InlineNotice tone={notice.tone} text={notice.text} />}
       <SelectField label="About" value={category} options={FEEDBACK_CATEGORIES} onChange={setCategory} placeholder="Choose a topic" error={errors.category} />
@@ -79,6 +80,8 @@ export default function CampusVoiceScreen() {
       <AppText variant="heading" style={styles.section}>Your messages</AppText>
       {loading ? (
         <Skeleton height={80} round={radius.lg} />
+      ) : error && !data ? (
+        <ErrorState message={error} onRetry={retry} />
       ) : !data?.length ? (
         <AppText color={colors.textMuted}>Nothing sent yet. What you send shows here with its status.</AppText>
       ) : (

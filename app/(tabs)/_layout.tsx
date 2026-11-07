@@ -36,9 +36,10 @@ export default function TabLayout() {
       screenOptions={{
         headerShown: false,
         tabBarActiveTintColor: colors.navy,
-        tabBarInactiveTintColor: colors.textFaint,
+        tabBarInactiveTintColor: colors.textMuted,
         tabBarLabelStyle: { fontFamily: fonts.medium, fontSize: 12 },
         tabBarStyle: { backgroundColor: colors.surface, borderTopColor: colors.border, overflow: 'visible' },
+        tabBarHideOnKeyboard: true,
         sceneStyle: { backgroundColor: colors.background },
       }}>
       <Tabs.Screen name="index" options={tab('Home', 'home')} />
@@ -61,20 +62,20 @@ export default function TabLayout() {
 const styles = StyleSheet.create({
   askWrap: { flex: 1, alignItems: 'center', justifyContent: 'flex-end', paddingBottom: 4 },
   askCircle: {
-    width: 56,
-    height: 56,
-    marginTop: -22, // rises above the bar
-    borderRadius: 28,
+    width: 48,
+    height: 48,
+    marginTop: -8,
+    borderRadius: 24,
     alignItems: 'center',
     justifyContent: 'center',
     backgroundColor: colors.navy,
     borderWidth: 4,
     borderColor: colors.surface,
     shadowColor: colors.navy,
-    shadowOpacity: 0.3,
-    shadowRadius: 8,
+    shadowOpacity: 0.12,
+    shadowRadius: 4,
     shadowOffset: { width: 0, height: 4 },
-    elevation: 6,
+    elevation: 2,
   },
   askCircleOn: { backgroundColor: colors.blue },
   askLabel: { fontFamily: fonts.medium, fontSize: 12, lineHeight: 16, marginTop: 2 },

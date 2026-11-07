@@ -111,7 +111,9 @@ export default function ClubScreen() {
             )}
           </View>
         </View>
-        <StatusPill status={club.recruitment_status} />
+        {club.recruitment_status === 'info_coming' ? (
+          <AppText variant="small" color={colors.textMuted}>Recruitment status has not been updated. Follow the club for its next notice.</AppText>
+        ) : <StatusPill status={club.recruitment_status} />}
 
         {isSparse(club) && (
           <View style={styles.card}>

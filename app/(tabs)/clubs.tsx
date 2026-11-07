@@ -5,6 +5,7 @@ import { FlatList, Pressable, RefreshControl, StyleSheet, TextInput, View } from
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { AppText } from '@/components/AppText';
+import { Button } from '@/components/Button';
 import { ErrorState } from '@/components/ErrorState';
 import { ClubRow, ClubRowSkeleton } from '@/features/clubs/ClubRow';
 import { SuggestClubSheet } from '@/features/clubs/SuggestClubSheet';
@@ -107,12 +108,16 @@ export default function ClubsScreen() {
             />
           )}
           ListHeaderComponent={header}
-          ListEmptyComponent={<AppText color={colors.textMuted} style={styles.empty}>{emptyText}</AppText>}
+          ListEmptyComponent={
+            <View style={styles.empty}>
+              <Feather name={filter === 'following' ? 'bookmark' : 'users'} size={28} color={colors.navy} />
+              <AppText variant="heading">{query ? 'No matching clubs' : filter === 'following' ? 'Follow your first club' : 'No clubs here yet'}</AppText>
+              <AppText color={colors.textMuted} style={styles.emptyText}>{emptyText}</AppText>
+              {filter !== 'all' && <Button variant="secondary" label="Explore all clubs" onPress={() => { setFilter('all'); setQuery(''); }} />}
+            </View>
+          }
           ListFooterComponent={
             <View style={styles.footer}>
-              <AppText variant="small" color={colors.textMuted}>
-                {data?.clubs.length ?? 0} clubs listed. More are being added.
-              </AppText>
               <Pressable onPress={() => setSuggesting(true)} accessibilityRole="button" hitSlop={8} style={styles.footerLink}>
                 <AppText variant="smallMedium" color={colors.blueText}>Know a club that is missing? Tell us</AppText>
               </Pressable>
@@ -147,7 +152,7 @@ const styles = StyleSheet.create({
   },
   searchInput: { flex: 1, ...typeScale.body, color: colors.text, paddingVertical: space.sm },
   segmented: { flexDirection: 'row', padding: 3, borderRadius: radius.md - 2, backgroundColor: colors.surfaceMuted },
-  segment: { flex: 1, minHeight: 38, alignItems: 'center', justifyContent: 'center', borderRadius: radius.sm + 2 },
+  segment: { flex: 1, minHeight: layout.minTouch, alignItems: 'center', justifyContent: 'center', borderRadius: radius.sm + 2 },
   segmentOn: {
     backgroundColor: colors.surface,
     shadowColor: colors.text,
@@ -156,7 +161,8 @@ const styles = StyleSheet.create({
     shadowOffset: { width: 0, height: 1 },
     elevation: 1,
   },
-  empty: { paddingVertical: space.xl, textAlign: 'center' },
+  empty: { paddingVertical: space.xl, alignItems: 'center', gap: space.md - 4 },
+  emptyText: { textAlign: 'center', maxWidth: 320 },
   footer: { alignItems: 'center', gap: 2, paddingTop: space.lg },
   footerLink: { minHeight: layout.minTouch, justifyContent: 'center' },
 });

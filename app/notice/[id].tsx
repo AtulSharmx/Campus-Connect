@@ -1,5 +1,4 @@
 import Feather from '@expo/vector-icons/Feather';
-import { Image } from 'expo-image';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useCallback } from 'react';
 import { Pressable, ScrollView, Share, StyleSheet, View } from 'react-native';
@@ -10,8 +9,10 @@ import { AppText } from '@/components/AppText';
 import { BackBar } from '@/components/BackBar';
 import { ErrorState } from '@/components/ErrorState';
 import { Monogram } from '@/components/Monogram';
+import { NoticeImage } from '@/components/NoticeImage';
 import { PressableScale } from '@/components/PressableScale';
 import { EventCard, NoticeSkeleton, PlaceCard } from '@/features/notices/NoticeDetailParts';
+import { isHolidayNotice, noticeDateRange, noticeTitle } from '@/features/notices/presentation';
 import { shortDate } from '@/lib/dates';
 import { useLoader } from '@/lib/useLoader';
 import { loadNotice } from '@/services/noticeService';
@@ -67,24 +68,18 @@ export default function NoticeScreen() {
               </View>
               {!!data.club_id && <Feather name="chevron-right" size={18} color={colors.textFaint} />}
             </PressableScale>
-            <AppText variant="display" accessibilityRole="header">{data.title}</AppText>
+            <AppText variant="display" accessibilityRole="header">{noticeTitle(data.title)}</AppText>
           </Animated.View>
 
           {data.event_date && (
             <Animated.View entering={enter(1)}>
-              <EventCard noticeId={data.id} date={data.event_date} source={data.source} />
+              <EventCard noticeId={data.id} date={data.event_date} source={data.source} allowGoing={!isHolidayNotice(data.title)} dateRange={noticeDateRange(data.title, data.event_date)} />
             </Animated.View>
           )}
 
           {!!data.image_url && (
             <Animated.View entering={enter(2)}>
-              <Image
-                source={data.image_url}
-                style={styles.image}
-                contentFit="cover"
-                transition={250}
-                accessibilityLabel={`Image for ${data.title}`}
-              />
+              <NoticeImage key={data.image_url} uri={data.image_url} title={data.title} />
             </Animated.View>
           )}
 

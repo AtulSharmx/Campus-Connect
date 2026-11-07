@@ -16,10 +16,11 @@ type Props = {
   footer?: ReactNode;
   refreshing?: boolean;
   onRefresh?: () => void;
+  showTitle?: boolean;
 };
 
 /** Layout for admin and club-portal screens: back bar, title, scrolling body, optional sticky footer. */
-export function FormScreen({ title, subtitle, back, children, footer, refreshing, onRefresh }: Props) {
+export function FormScreen({ title, subtitle, back, children, footer, refreshing, onRefresh, showTitle = true }: Props) {
   return (
     <SafeAreaView edges={['top', 'bottom']} style={styles.root}>
       {back ? <BackBar label={back.label} fallback={back.fallback} /> : <View style={styles.noBack} />}
@@ -28,10 +29,10 @@ export function FormScreen({ title, subtitle, back, children, footer, refreshing
           contentContainerStyle={styles.body}
           keyboardShouldPersistTaps="handled"
           refreshControl={onRefresh ? <RefreshControl refreshing={!!refreshing} onRefresh={onRefresh} tintColor={colors.navy} colors={[colors.navy]} /> : undefined}>
-          <View style={styles.head}>
-            <AppText variant="display" accessibilityRole="header" style={styles.center}>{title}</AppText>
+          {(showTitle || subtitle) && <View style={styles.head}>
+            {showTitle && <AppText variant="display" accessibilityRole="header" style={styles.center}>{title}</AppText>}
             {!!subtitle && <AppText color={colors.textMuted} style={styles.center}>{subtitle}</AppText>}
-          </View>
+          </View>}
           {children}
         </ScrollView>
         {footer && <View style={styles.footer}>{footer}</View>}

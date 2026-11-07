@@ -11,21 +11,24 @@ import { SelectField, type Option } from '@/components/SelectField';
 import { SwitchRow } from '@/components/SwitchRow';
 import { TextField } from '@/components/TextField';
 import { friendlyError } from '@/lib/useLoader';
-import { createNotice, loadPlaceOptions } from '@/services/portalService';
+import { createNotice, editClubNotice, loadPlaceOptions } from '@/services/portalService';
+import { updateNotice } from '@/services/adminService';
+import type { Announcement } from '@/types/database';
 import { space } from '@/theme';
 
 type Props =
-  | { mode: 'club'; clubId: string; onDone: () => void }
-  | { mode: 'university'; onDone: () => void };
+  | { mode: 'club'; clubId: string; initialNotice?: Announcement; onDone: () => void }
+  | { mode: 'university'; initialNotice?: Announcement; onDone: () => void };
 
-/** New notice or event. Club heads send it for approval; admins publish university notices directly. */
+/** New notice or event. Club heads and admins publish notices directly. */
 export function NoticeForm(props: Props) {
-  const [title, setTitle] = useState('');
-  const [body, setBody] = useState('');
-  const [imageUri, setImageUri] = useState<string | null>(null);
-  const [eventDate, setEventDate] = useState<string | null>(null);
-  const [placeId, setPlaceId] = useState<string | null>(null);
-  const [pinned, setPinned] = useState(false);
+  const existing = props.initialNotice;
+  const [title, setTitle] = useState(existing?.title ?? '');
+  const [body, setBody] = useState(existing?.body ?? '');
+  const [imageUri, setImageUri] = useState<string | null>(existing?.image_url ?? null);
+  const [eventDate, setEventDate] = useState<string | null>(existing?.event_date ?? null);
+  const [placeId, setPlaceId] = useState<string | null>(existing?.place_id ?? null);
+  const [pinned, setPinned] = useState(existing?.is_pinned ?? false);
   const [places, setPlaces] = useState<Option<string>[]>([]);
   const [errors, setErrors] = useState<{ title?: string; body?: string; form?: string }>({});
   const [busy, setBusy] = useState(false);
@@ -46,7 +49,10 @@ export function NoticeForm(props: Props) {
     if (e.title || e.body) return;
     setBusy(true);
     try {
-      await createNotice({
+      if (existing) {
+        const save = props.mode === 'club' ? editClubNotice : updateNotice;
+        await save(existing.id, { title, body, imageUri, eventDate, placeId, pinned }, existing.image_url);
+      } else await createNotice({
         scope: props.mode,
         clubId: props.mode === 'club' ? props.clubId : null,
         title,
@@ -70,11 +76,11 @@ export function NoticeForm(props: Props) {
     return (
       <MessageCard
         tone="success"
-        title={props.mode === 'club' ? 'Sent for approval' : 'Notice published'}
-        text={props.mode === 'club'
-          ? 'An admin will check it soon. You can follow its status in My submissions.'
+        title={existing ? 'Changes saved' : 'Notice published'}
+        text={existing ? 'Your changes are live now.' : props.mode === 'club'
+          ? 'Students can see your notice now. You can edit or delete it from Posts & edits.'
           : 'Students can see it in Notices now.'}>
-        <Button label="Done" onPress={props.onDone} />
+        <Button label={props.mode === 'club' ? 'Manage posts' : 'Done'} onPress={props.onDone} />
       </MessageCard>
     );
   }
@@ -99,11 +105,11 @@ export function NoticeForm(props: Props) {
         <SelectField label="Place" value={placeId} options={places} onChange={setPlaceId} optional placeholder="No place" />
       )}
       <ImageField label="Photo" uri={imageUri} onChange={setImageUri} />
-      {props.mode === 'university' && (
+      {props.mode === 'university' && (!existing || existing.status === 'approved') && (
         <SwitchRow label="Pin as important" hint="Pinned notices show at the top of Home (up to 2)." value={pinned} onChange={setPinned} />
       )}
-      {props.mode === 'club' && <InlineNotice text="Club notices are checked by an admin before students see them." />}
-      <Button label={props.mode === 'club' ? 'Send for approval' : 'Publish notice'} onPress={submit} loading={busy} />
+      {props.mode === 'club' && <InlineNotice text="Your notice publishes immediately. You can edit or delete it later in Posts & edits." />}
+      <Button label={existing ? 'Save changes' : 'Publish notice'} onPress={submit} loading={busy} />
     </View>
   );
 }

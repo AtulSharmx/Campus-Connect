@@ -1,0 +1,363 @@
+{
+  "source": "Campus directions described by Atul on 7 November 2026; relative directions use the stated viewpoint, not compass directions. Map review: older official campus map plus owner-supplied Google Maps screenshots; map-derived entries do not imply a current entrance, hours or in-person verification.",
+  "places": [
+    {
+      "name": "E Block (SOET)",
+      "category": "Blocks",
+      "block": "E",
+      "directions_note": "Enter through Gate 1 and follow the main campus road. E Block is the first block on the left. Facing the E Block entrance, the Law area is on your right and the shaded seating area is on your left."
+    },
+    {
+      "name": "A Block",
+      "category": "Blocks",
+      "block": "A",
+      "directions_note": "Follow the main road from Gate 1 towards Gate 3, past the hostel area. A Block is opposite the parking area, with the basketball court nearby. The local tea stall is beside the parking, outside A Block."
+    },
+    {
+      "name": "B Block",
+      "category": "Blocks",
+      "block": "B",
+      "directions_note": "From Gate 1, follow the main road to Gate 3 (double gate). The public road separates this side from the other university entrance. B, C and D Blocks are on the university side across that road. Exact directions between these three blocks are not yet recorded."
+    },
+    {
+      "name": "C Block",
+      "category": "Blocks",
+      "block": "C",
+      "directions_note": "From Gate 1, follow the main road to Gate 3 (double gate). Use the university entrance across the public road for the B, C and D Block side. The fee counter is on the ground floor of C Block."
+    },
+    {
+      "name": "D Block",
+      "category": "Blocks",
+      "block": "D",
+      "directions_note": "From Gate 1, follow the main road to Gate 3 (double gate). Use the university entrance across the public road for the B, C and D Block side. Exact directions from that entrance to D Block are not yet recorded."
+    },
+    {
+      "name": "Law department",
+      "aliases": [
+        "Law Block"
+      ],
+      "category": "Departments",
+      "block": null,
+      "directions_note": "Stand facing the main entrance of E Block: the Law area is on your right, along the connecting path. The small football ground is beside the Law area."
+    },
+    {
+      "name": "Chocolate Room (E Block cart / CR)",
+      "category": "Food",
+      "block": null,
+      "directions_note": "The Chocolate Room outlet/cart called CR on the E Block side, beside the football ground near the Law area. CR refers to this outlet, not the whole cafeteria area. The New Synergy Ground is opposite the football ground.",
+      "aliases": [
+        "Chocolate Room (CR)",
+        "Chocolate Room (CR, E Block side)"
+      ]
+    },
+    {
+      "name": "Small football ground (Law side)",
+      "category": "Sports",
+      "block": null,
+      "directions_note": "The football ground between the Law area and the E Block Chocolate Room (CR) outlet. The separate New Synergy Ground is opposite this football ground."
+    },
+    {
+      "name": "Large sports ground",
+      "category": "Sports",
+      "block": null,
+      "directions_note": "Continue along the main road from Gate 1, beyond the hostel area. The large ground is beside this road, before the A Block area. Football and other games are played here; the tennis court and sports room are by this ground."
+    },
+    {
+      "name": "Sports room",
+      "category": "Sports",
+      "block": null,
+      "directions_note": "By the large sports ground along the main road. The exact side of the ground and room entrance still need to be recorded."
+    },
+    {
+      "name": "Tennis court",
+      "category": "Sports",
+      "block": null,
+      "directions_note": "At the large sports ground along the main campus road."
+    },
+    {
+      "name": "Basketball court",
+      "category": "Sports",
+      "block": null,
+      "directions_note": "A little further along from the large sports ground, near A Block and the parking area."
+    },
+    {
+      "name": "Shaded seating area (E Block)",
+      "category": "Facilities",
+      "block": null,
+      "directions_note": "Stand facing the main entrance of E Block: the tree-shaded seating area is on your left."
+    },
+    {
+      "name": "Pizza Slice cafe (Nilgiri Hostel)",
+      "category": "Food",
+      "block": null,
+      "directions_note": "In the Nilgiri Hostel area on the E Block side, beside the walking path. The Transport Office is opposite the cafe across this path.",
+      "aliases": [
+        "Pizza Slice cafe (boys hostel side)"
+      ]
+    },
+    {
+      "name": "Transport office",
+      "category": "Transport",
+      "block": null,
+      "directions_note": "In the Nilgiri Hostel area on the E Block side, opposite Pizza Slice cafe across the walking path. Go here for bus passes and transport-related work."
+    },
+    {
+      "name": "Bus area / T-point",
+      "category": "Transport",
+      "block": null,
+      "directions_note": "Follow the main road from Gate 1 past Nilgiri Hostel to the T-point. The side road behind/by the hostel has buses and another gate. The gate number has not been confirmed."
+    },
+    {
+      "name": "Gate 3 (double gate)",
+      "category": "Gates",
+      "block": null,
+      "directions_note": "Reached by following the main road from Gate 1 past the hostel, sports ground and A Block area. A public road with cafes and shops separates the two university entrances here. The entrance across the road leads to the B, C and D Block side."
+    },
+    {
+      "name": "E L & N cafe",
+      "category": "Nearby",
+      "block": null,
+      "directions_note": "Outside Gate 1, just beside the main gate."
+    },
+    {
+      "name": "Tea stall",
+      "category": "Food",
+      "block": null,
+      "floor": null,
+      "room": null,
+      "directions_note": "The local tea stall beside the parking in front of A Block. It is outside the building."
+    },
+    {
+      "name": "ACIC room (E Block)",
+      "category": "Labs and centres",
+      "block": "E",
+      "floor": "Ground floor",
+      "room": "03",
+      "directions_note": "E Block, ground floor, room 03."
+    },
+    {
+      "name": "Student Section (E Block)",
+      "category": "Offices",
+      "block": "E",
+      "room": "201",
+      "directions_note": "E Block, room 201, for student-related queries."
+    },
+    {
+      "name": "Fee submission",
+      "category": "Offices",
+      "block": "C",
+      "floor": "Ground floor",
+      "room": null,
+      "directions_note": "The fee counter is on the ground floor of C Block, on the university side across the public road at Gate 3."
+    },
+    {
+      "name": "Library (A Block)",
+      "category": "Study",
+      "block": "A",
+      "directions_note": "A Block has its own library. Its floor and room have not yet been recorded."
+    },
+    {
+      "name": "Library (B Block)",
+      "category": "Study",
+      "block": "B",
+      "directions_note": "B Block has its own library. Its floor and room have not yet been recorded."
+    },
+    {
+      "name": "Library (C Block)",
+      "category": "Study",
+      "block": "C",
+      "directions_note": "C Block has its own library. Its floor and room have not yet been recorded."
+    },
+    {
+      "name": "Library (D Block)",
+      "category": "Study",
+      "block": "D",
+      "directions_note": "D Block has its own library. Its floor and room have not yet been recorded."
+    },
+    {
+      "name": "Nilgiri Hostel",
+      "aliases": [
+        "Boys hostel"
+      ],
+      "category": "Hostels",
+      "block": null,
+      "floor": null,
+      "room": null,
+      "directions_note": "In the hostel area on the E Block side, along the main road towards the T-point. Pizza Slice and the Transport Office are nearby landmarks."
+    },
+    {
+      "name": "Chocolate Room (B Block dine-in)",
+      "category": "Food",
+      "block": null,
+      "directions_note": "Behind B Block, in the cafeteria area on the C Block side with other food outlets. This is the dine-in Chocolate Room, separate from the E Block CR cart.",
+      "aliases": [
+        "Cafeteria area (C Block side)"
+      ]
+    },
+    {
+      "name": "New Synergy Ground",
+      "category": "Events and grounds",
+      "block": null,
+      "directions_note": "Opposite the football ground between the Law area and the E Block Chocolate Room (CR) outlet. This is a separate, newer ground; it is not the football ground itself."
+    },
+    {
+      "name": "Kanchanjanga Hostel",
+      "category": "Hostels",
+      "block": null,
+      "directions_note": "In the hostel area near E Block, neighbouring Nilgiri Hostel. The university campus map labels Kanchanjanga and Nilgiri separately. Pizza Slice and the Transport Office are nearby area landmarks."
+    },
+    {
+      "name": "Frame on Wheels",
+      "category": "Food",
+      "block": null,
+      "directions_note": "The Frame snack truck near the football field on the E Block side. This is separate from the Chocolate Room (CR) outlet."
+    },
+    {
+      "name": "The Frame Cafe",
+      "category": "Food",
+      "block": null,
+      "directions_note": "The dine-in Frame Cafe near the campus shopping complex. This is separate from the Frame on Wheels snack truck."
+    },
+    {
+      "name": "The Frame Juice Corner",
+      "category": "Food",
+      "block": null,
+      "directions_note": "In front of the campus gym. The exact gym entrance and block have not yet been recorded."
+    },
+    {
+      "name": "Nescafe",
+      "category": "Food",
+      "block": null,
+      "directions_note": "Near the girls hostel area. The specific hostel and walking route have not yet been recorded."
+    },
+    {
+      "name": "Amul ice cream parlour",
+      "category": "Food",
+      "block": null,
+      "directions_note": "Inside the campus shopping complex."
+    },
+    {
+      "name": "Indoor badminton court (D Block)",
+      "category": "Sports",
+      "block": "D",
+      "directions_note": "The indoor badminton court is in D Block. Its floor and room have not yet been recorded."
+    },
+    {
+      "name": "Punjab National Bank ATM",
+      "aliases": [
+        "ATM"
+      ],
+      "category": "Services",
+      "block": null,
+      "directions_note": "PNB ATM at the public-road crossing between the A/E Block side and the medical-campus side, beside Punjab National Bank. Online-delivery parcels are collected from the steps at the PNB/ATM location. Gate 3/6 references are map-based; exact gate numbering has not been independently checked.",
+      "floor": null,
+      "room": null,
+      "opening_hours": null,
+      "data_checked_at": "2026-11-07"
+    },
+    {
+      "name": "Girls hostel",
+      "category": "Hostels",
+      "block": null,
+      "directions_note": "Separate hostel buildings in the residential area on the B/C/D campus side, not inside C Block. The older official campus map labels Ganga, Kaveri, Godavari, Krishna, Yamuna, Narmada and Saraswati hostels. Confirm the allocated hostel and entrance with the hostel office.",
+      "floor": null,
+      "room": null,
+      "opening_hours": null,
+      "data_checked_at": null
+    },
+    {
+      "name": "Mess (hostel students)",
+      "category": "Hostels",
+      "block": null,
+      "directions_note": "The older official campus map marks a separate mess in the hostel residential area. It is not a room inside C Block. Confirm the applicable mess, access and timings with the hostel office.",
+      "floor": null,
+      "room": null,
+      "opening_hours": null,
+      "data_checked_at": null
+    },
+    {
+      "name": "SGT Hospital",
+      "category": "Health",
+      "block": null,
+      "directions_note": "The hospital is a separate complex on the medical-campus side, near the internal-road roundabout and Simulation Centre area. It is not inside B Block. Ask hospital reception for the required department, entrance and any applicable charges.",
+      "floor": null,
+      "room": null,
+      "opening_hours": null,
+      "data_checked_at": null
+    },
+    {
+      "name": "C.V. Raman P.G. Hostel",
+      "category": "Hostels",
+      "block": null,
+      "directions_note": "Marked on the official campus map and the supplied map screenshots in the medical-side residential area, near the university gym and faculty residences. Confirm the hostel entrance and accommodation allocation with the hostel office.",
+      "floor": null,
+      "room": null,
+      "opening_hours": null,
+      "data_checked_at": null
+    },
+    {
+      "name": "SGT University Gym",
+      "category": "Sports",
+      "block": null,
+      "directions_note": "The supplied map marks this gym near C.V. Raman P.G. Hostel in the medical-side residential area. University facilities include more than one gym; confirm access eligibility and timings before visiting.",
+      "floor": null,
+      "room": null,
+      "opening_hours": null,
+      "data_checked_at": null
+    },
+    {
+      "name": "B Canteen (hospital side)",
+      "category": "Food",
+      "block": null,
+      "floor": null,
+      "room": null,
+      "directions_note": "A separate canteen on the hospital side, identified by students as B Canteen and marked SGT Canteen in the supplied map. This is distinct from the Chocolate Room cafeteria behind B Block. The name does not establish that it is inside academic B Block.",
+      "opening_hours": null,
+      "data_checked_at": "2026-11-07"
+    },
+    {
+      "name": "Courier pickup (PNB / ATM steps)",
+      "category": "Services",
+      "block": null,
+      "floor": null,
+      "room": null,
+      "directions_note": "Collect online-delivery parcels from the steps at the PNB bank / ATM location by the public-road crossing between the A/E side and the medical-campus side. Delivery handlers keep parcels on these steps; this is a pickup spot rather than a separate courier shop.",
+      "opening_hours": null,
+      "data_checked_at": "2026-11-07"
+    }
+  ],
+  "hide": [
+    "Main canteen",
+    "Hostel side cafe",
+    "Sports office and ground",
+    "E Block washrooms"
+  ],
+  "questions": [
+    "What is the proper name of the shaded seating area beside E Block? Frame side, Flex side, or another name?",
+    "Confirm current locations of other named hostels from the official map; keep them unpublished until checked."
+  ],
+  "unpublished_notes": {},
+  "web_sources": {
+    "food_outlets": "https://www.sgtuniversity.ac.in/life-at-sgt/blogs/sgt-on-campus-spots-every-student-should-know",
+    "hostel_map": "https://sgtuniversity.ac.in/assets/docs/SGT-University-Map.pdf",
+    "indoor_badminton": "https://sgtuniversity.ac.in/life-at-sgt/blogs/sports-facilities-at-sgt-university",
+    "synergy_venue": "https://sgtuniversity.ac.in/synergy-2026"
+  },
+  "confirmed_clarifications": {
+    "date": "2026-11-07",
+    "cr": "Owner confirms CR means the Chocolate Room outlet, not the whole cafeteria area.",
+    "cafeteria": "Owner confirms the B Block-back dine-in site is the cafeteria area previously described as C Block side.",
+    "hostels": "Owner confirms the official-map Nilgiri/Kanchanjanga labels are the neighbouring buildings previously described.",
+    "ground": "Owner explicitly distinguishes New Synergy Ground from the football ground between CR and Law: the new ground is opposite it.",
+    "web_import": "Owner authorizes more official-website data after advance notice; the six additional outlet/court entries were named in commentary before publishing.",
+    "courier": "Owner confirms online-delivery parcels are kept on the steps at PNB/ATM; not a separate shop.",
+    "hospital_canteen": "Owner confirms SGT Canteen is the separate hospital-side B Canteen; no restriction to a particular group was stated.",
+    "gates": "Owner conditionally accepts Gate 3/6 based on the supplied image, not independent knowledge. Keep as map-based reference without exact gate claims."
+  },
+  "notice_links": [
+    {
+      "title": "SGT Synergy 2026: 18 to 20 November",
+      "place": "New Synergy Ground"
+    }
+  ]
+}

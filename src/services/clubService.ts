@@ -2,7 +2,8 @@ import { shortDate } from '@/lib/dates';
 import { unwrap } from '@/lib/db';
 import { supabase } from '@/lib/supabase';
 import type { ClubPublic, Place } from '@/types/database';
-import { NOTICE_FIELDS, type NoticeItem } from './homeService';
+import { publishedNotices } from './noticePublishing';
+import type { NoticeItem } from './homeService';
 
 export type ClubList = { clubs: ClubPublic[]; following: Set<string> };
 
@@ -21,14 +22,9 @@ export async function loadClub(id: string): Promise<ClubDetail | null> {
   const [club, follow, notices] = await Promise.all([
     supabase.from('clubs_public').select('*').eq('id', id).maybeSingle().then(unwrap),
     supabase.from('club_follows').select('club_id').eq('club_id', id).maybeSingle().then(unwrap),
-    supabase
-      .from('announcements')
-      .select(NOTICE_FIELDS)
-      .eq('club_id', id)
-      .eq('status', 'approved')
+    publishedNotices((q) => q.eq('club_id', id)
       .order('created_at', { ascending: false })
-      .limit(10)
-      .then(unwrap),
+      .limit(10)),
   ]);
   if (!club) return null;
 

@@ -44,18 +44,18 @@ export default function PlaceScreen() {
 
           {data.is_sample && <InlineNotice tone="warning" text="Sample place for testing. Real places are added after the team checks them." />}
 
-          <View style={styles.grid}>
-            {([['Block', data.block], ['Floor', data.floor], ['Room', data.room]] as const).map(([label, value]) => (
+          {!!(data.block || data.floor || data.room) && <View style={styles.grid}>
+            {([['Block', data.block], ['Floor', data.floor], ['Room', data.room]] as const).filter(([, value]) => !!value).map(([label, value]) => (
               <View key={label} style={styles.cell}>
                 <AppText variant="caption" color={colors.textMuted}>{label}</AppText>
                 <AppText variant="heading" color={value ? colors.text : colors.textFaint}>{value ?? 'Info coming'}</AppText>
               </View>
             ))}
-          </View>
+          </View>}
 
           {!!data.directions_note && (
             <View style={styles.section}>
-              <AppText variant="heading">How to get there</AppText>
+              <AppText variant="heading">{/^(Email|Toll-free|Placements\.)/i.test(data.directions_note) ? 'About this place' : 'Location and directions'}</AppText>
               <AppText>{data.directions_note}</AppText>
             </View>
           )}
@@ -69,9 +69,9 @@ export default function PlaceScreen() {
 
           {!!data.data_checked_at && (
             <View style={styles.checked}>
-              <Feather name="check-circle" size={15} color={colors.successText} />
-              <AppText variant="small" color={colors.successText}>
-                Last checked {shortDate(data.data_checked_at)} {data.data_checked_at.slice(0, 4)}
+              <Feather name="info" size={15} color={colors.textMuted} />
+              <AppText variant="small" color={colors.textMuted}>
+                Location info updated {shortDate(data.data_checked_at)} {data.data_checked_at.slice(0, 4)}
               </AppText>
             </View>
           )}
@@ -91,5 +91,5 @@ const styles = StyleSheet.create({
   cell: { flex: 1, gap: 2, padding: space.md - 4, borderRadius: radius.md, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border },
   section: { gap: space.xs + 2 },
   row: { flexDirection: 'row', alignItems: 'center', gap: space.sm + 2, padding: space.md - 4, borderRadius: radius.md, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border },
-  checked: { flexDirection: 'row', alignItems: 'center', gap: space.sm, padding: space.md - 4, borderRadius: radius.md, backgroundColor: colors.successTint },
+  checked: { flexDirection: 'row', alignItems: 'center', gap: space.sm, padding: space.md - 4, borderRadius: radius.md, backgroundColor: colors.surfaceMuted },
 });

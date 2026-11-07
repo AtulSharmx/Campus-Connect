@@ -59,11 +59,11 @@ export default function LoginScreen() {
           label="Registration number"
           value={regNo}
           onChangeText={setRegNo}
-          autoCapitalize="characters"
+          autoCapitalize="none"
           autoCorrect={false}
           autoComplete="username"
           error={errors.regNo}
-          hint={isWeb ? undefined : 'Club presidents: use your club ID, like ALANKAR@CLUB.'}
+          hint={isWeb ? undefined : 'Club presidents: use your club ID, like alankar@club.'}
         />
         <TextField
           label="Password"

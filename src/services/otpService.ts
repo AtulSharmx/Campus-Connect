@@ -87,20 +87,4 @@ export class DevOtpService implements OtpService {
   }
 }
 
-/**
- * Real SMS — not implemented. Indian SMS needs DLT registration (sender ID + template)
- * or a gateway (e.g. MSG91, Twilio Verify). Plan: a Supabase Edge Function that generates
- * the code, stores a hash with expiry, sends via the gateway, and enforces every limit in
- * OTP_LIMITS server-side. This class would then just call that function.
- */
-export class SmsOtpService implements OtpService {
-  readonly isTestMode = false;
-  async send(): Promise<{ resendAvailableAt: number }> {
-    throw new OtpError('not_configured', 'SMS codes are not available yet.');
-  }
-  async verify(): Promise<void> {
-    throw new OtpError('not_configured', 'SMS codes are not available yet.');
-  }
-}
-
-export const otpService: OtpService = new DevOtpService();
+// DevOtpService is an isolated test fixture. The app uses smsOtpService.ts.
