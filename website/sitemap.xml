@@ -1,4 +1,15 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+  <url><loc>https://campusconnets.in/about.html</loc></url>
+  <url><loc>https://campusconnets.in/accessibility.html</loc></url>
+  <url><loc>https://campusconnets.in/account-deletion.html</loc></url>
+  <url><loc>https://campusconnets.in/community-guidelines.html</loc></url>
+  <url><loc>https://campusconnets.in/contact.html</loc></url>
+  <url><loc>https://campusconnets.in/cookies.html</loc></url>
+  <url><loc>https://campusconnets.in/faq.html</loc></url>
   <url><loc>https://campusconnets.in/</loc></url>
+  <url><loc>https://campusconnets.in/install.html</loc></url>
+  <url><loc>https://campusconnets.in/privacy.html</loc></url>
+  <url><loc>https://campusconnets.in/report-problem.html</loc></url>
+  <url><loc>https://campusconnets.in/terms.html</loc></url>
 </urlset>

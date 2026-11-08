@@ -54,3 +54,6 @@ private/
 
 # Supabase CLI generated state
 /supabase/.temp/
+
+# Separate generated student web export
+/dist-student/

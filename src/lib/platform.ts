@@ -13,5 +13,9 @@ function phonePreview(): boolean {
   }
 }
 
-/** True on the admin website; false in the phone app and in the dev phone preview. */
-export const IS_ADMIN_WEB = Platform.OS === 'web' && !phonePreview();
+// Explicit build-time selection only. Existing admin builds stay admin; URL parameters
+// cannot switch a published admin website into the student app.
+export const IS_STUDENT_WEB = Platform.OS === 'web' && process.env.EXPO_PUBLIC_WEB_APP === 'student';
+
+/** Existing admin website stays the default; the student web build opts in separately. */
+export const IS_ADMIN_WEB = Platform.OS === 'web' && !IS_STUDENT_WEB && !phonePreview();
