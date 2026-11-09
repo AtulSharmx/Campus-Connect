@@ -5,16 +5,16 @@ Separate from the app: its own `package.json` and `node_modules`. The app's `tsc
 ```bash
 cd video
 npm install
-npm run studio   # preview and edit in the browser
-npm run render   # out/campus-connect-film.mp4 (1920x1080, 30 fps)
+npm run studio   # preview and edit in the browser (scenes still waiting for a recording are marked)
+npm run sample   # out/campus-connect-sample.mp4, 7 seconds
+npm run render   # out/campus-connect-film.mp4, the 30-second master (1920x1080, 30 fps)
+npm run render:web  # out/campus-connect-film-web.mp4, smaller file for the website
 npm run poster   # out/film-poster.jpg
 npm run share    # ../website/assets/share.jpg, the 1200x630 link preview
 ```
 
-## Adding the screen recordings
-1. Put each recording in `public/recordings/`, for example `public/recordings/ask-me.mp4`.
-2. In `src/Film.tsx`, point that scene's `media` at it (`'recordings/ask-me.mp4'`). Stills and videos can be mixed.
-3. Re-render.
+## Storyboard and recordings
+See STORYBOARD.md for the 30-second plan, the eight recordings it needs and how to record them. Put recordings in `public/recordings/` and set the matching entry in `R` in `src/Film.tsx`; until then the scene uses a screenshot.
 
 ## Putting the film on the website
 Copy `out/campus-connect-film.mp4` and `out/film-poster.jpg` into `website/assets/film/` (and captions as `.vtt` if you have them), then set in `website/site-config.js`:

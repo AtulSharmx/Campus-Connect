@@ -4,7 +4,9 @@
   "description": "Campus Connect product film (Remotion). Separate from the app: its own dependencies and node_modules.",
   "scripts": {
     "studio": "remotion studio",
-    "render": "remotion render CampusConnectFilm out/campus-connect-film.mp4 --codec=h264 --crf=20",
+    "sample": "remotion render FilmSample out/campus-connect-sample.mp4 --codec=h264 --crf=20 --color-space=bt709",
+    "render": "remotion render CampusConnectFilm out/campus-connect-film.mp4 --codec=h264 --crf=18 --color-space=bt709",
+    "render:web": "remotion render CampusConnectFilm out/campus-connect-film-web.mp4 --codec=h264 --crf=26 --color-space=bt709",
     "poster": "remotion still CampusConnectFilm out/film-poster.jpg --frame=45",
     "share": "remotion still ShareCard ../website/assets/share.jpg --jpeg-quality=85",
     "typecheck": "tsc --noEmit"

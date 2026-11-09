@@ -1,6 +1,6 @@
 import { AbsoluteFill, Img, staticFile } from 'remotion';
 
-import { useFonts } from './Film';
+import { useFonts } from './theme';
 
 // The link preview for WhatsApp and Instagram (1200x630). Render: npm run share
 export function ShareCard() {
