@@ -66,9 +66,9 @@
       "source": "clubs.mp4",
       "segments": [
         {
-          "in": 1.0,
-          "out": 4.2,
-          "why": "Clubs list: what each club does and the hours it takes"
+          "in": 4.3,
+          "out": 7.0,
+          "why": "scroll back up the Clubs list (what each club does, hours a week), tap Open now: Swarsidhhi"
         },
         {
           "in": 18.8,
@@ -89,13 +89,13 @@
         },
         {
           "in": 53.7,
-          "out": 54.9,
-          "why": "sent: Checking campus info"
+          "out": 54.45,
+          "why": "sent: Checking campus info (ends before the keyboard is hidden at 54.53 s, which makes the chat jump)"
         },
         {
-          "in": 55.45,
-          "out": 57.8,
-          "why": "the real answer with Show location (skips a scroll jump at 55.0 s; ends before a new question is typed at 57.83 s)"
+          "in": 55.85,
+          "out": 57.75,
+          "why": "the real answer with Show location, keyboard back up. Starts after the keyboard drops and returns and the chat jumps to older messages (55.0-55.8 s); ends before the next keypress at 57.8 s"
         }
       ]
     },
@@ -105,8 +105,8 @@
       "segments": [
         {
           "in": 12.85,
-          "out": 17.5,
-          "why": "Find a place with block A open, then tap B, C, D, E and back to A: each shows its directions and places (ends before a scroll at 17.56 s). Starts after the filter chips move down at 12.82 s: before that the recorder bubble sits on the Nearby chip and cannot be removed without damaging it, so the first view (5.0-7.0 s) is not used"
+          "out": 16.55,
+          "why": "Find a place with block A open, then tap B, C, D, E: each shows its directions and places. Starts after the filter chips move down at 12.82 s (before that the recorder bubble sits on the Nearby chip and cannot be removed without damaging it, so the first view, 5.0-7.0 s, is not used); ends before an accidental pull-to-refresh circle at 16.65 s"
         }
       ]
     },
@@ -121,8 +121,8 @@
         },
         {
           "in": 70.6,
-          "out": 72.8,
-          "why": "the published Hackathon post"
+          "out": 72.55,
+          "why": "the published Hackathon post (ends before Delete post is pressed and a pull-to-refresh circle appears at 72.6 s)"
         },
         {
           "in": 131.95,
@@ -141,9 +141,9 @@
       "source": "polls.mp4",
       "segments": [
         {
-          "in": 45.2,
+          "in": 47.3,
           "out": 49.9,
-          "why": "choose an answer, Vote, results 100% (recorder controls at 50.5 s are excluded)"
+          "why": "Hi chosen, Vote, results 100% (starts after the answer is switched Hi, Hello, Hi; recorder controls at 50.5 s are excluded)"
         }
       ]
     },
@@ -157,9 +157,9 @@
           "why": "Campus Voice: open About, the list of topics"
         },
         {
-          "in": 19.8,
+          "in": 19.95,
           "out": 23.6,
-          "why": "message written, Send to the team, Sent. The team will read it (recorder controls at 26 s are excluded)"
+          "why": "message written, Send to the team, \"Sent. The team will read it\" (starts after the keyboard has fully closed; recorder controls at 26 s are excluded)"
         }
       ]
     },
@@ -168,9 +168,9 @@
       "source": "lost-found.mp4",
       "segments": [
         {
-          "in": 0.9,
-          "out": 4.1,
-          "why": "Lost & Found, tap I lost something: the form"
+          "in": 1.3,
+          "out": 4.03,
+          "why": "Lost & Found, tap I lost something: the form (starts at 1.3 s: before that the recorder bubble sits on the intro text and cannot be filled cleanly; ends before the Android back-gesture arrow at 4.04 s)"
         }
       ]
     }

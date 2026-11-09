@@ -2,3 +2,4 @@ node_modules/
 out/
 public/recordings/
 public/clips/
+public/frames/

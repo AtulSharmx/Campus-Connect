@@ -1,27 +1,23 @@
-import { getRemotionEnvironment, Img, interpolate, OffthreadVideo, staticFile, useCurrentFrame, useVideoConfig } from 'remotion';
+import { Img, staticFile, useCurrentFrame } from 'remotion';
 
-import { C, SANS } from './theme';
+import { C } from './theme';
+import clipFrames from './clip-frames.json';
 
-// A real app screen in the same quiet frame the website uses: white border, soft navy shadow, no fake device.
-// `media` is a screen recording (.mp4, preferred) or a still from public/screens while the recording is missing.
-export function Phone({ media, width = 440 }: { media: string; width?: number }) {
-  const frame = useCurrentFrame();
-  const { durationInFrames } = useVideoConfig();
-  const src = staticFile(media);
-  const isVideo = media.endsWith('.mp4');
-  // Stills get a very slow push-in so the frame is not dead; recordings play as they are.
-  const scale = isVideo ? 1 : interpolate(frame, [0, durationInFrames], [1, 1.025]);
+export type ClipId = keyof typeof clipFrames;
+
+// A real app recording in the same quiet frame the website uses: white border, soft navy shadow, no fake
+// device. scripts/make-clips.py writes every clip as numbered stills (720 x 1514, status bar removed), one
+// per film frame, and the phone shows the still for the current frame. Video elements were not reliable
+// here: Html5Video seeks drifted by up to 3 frames, and OffthreadVideo needs Remotion's compositor, which
+// Windows Application Control blocks on the main dev PC. When the scene runs longer than the clip, the
+// last frame holds, so the screen never goes blank or loops.
+export function Phone({ clip, width = 460 }: { clip: ClipId; width?: number }) {
+  const frame = Math.min(useCurrentFrame(), clipFrames[clip] - 1);
   return (
-    <div style={{ position: 'relative', width, padding: 14, borderRadius: 60, background: C.paper, boxShadow: '0 60px 120px -60px rgba(22,59,94,.55)' }}>
-      <div style={{ borderRadius: 48, overflow: 'hidden', aspectRatio: '738 / 1600', background: C.mist }}>
-        {isVideo
-          ? <OffthreadVideo src={src} muted style={{ width: '100%', height: '100%', objectFit: 'cover', objectPosition: 'top' }} />
-          : <Img src={src} style={{ width: '100%', height: '100%', objectFit: 'cover', objectPosition: 'top', transform: `scale(${scale})`, transformOrigin: 'top center' }} />}
+    <div style={{ width, padding: 14, borderRadius: 60, background: C.paper, boxShadow: '0 60px 120px -60px rgba(22,59,94,.55)' }}>
+      <div style={{ borderRadius: 48, overflow: 'hidden', aspectRatio: '720 / 1514', background: C.mist }}>
+        <Img src={staticFile(`frames/${clip}/${String(frame).padStart(4, '0')}.jpg`)} style={{ width: '100%', height: '100%', display: 'block' }} />
       </div>
-      {!isVideo && getRemotionEnvironment().isStudio && (
-        // Studio only, never rendered: marks scenes still waiting for their real recording.
-        <div style={{ position: 'absolute', top: -34, left: 0, font: `600 18px ${SANS}`, color: '#b45309' }}>Still image: recording needed</div>
-      )}
     </div>
   );
 }

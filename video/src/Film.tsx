@@ -1,44 +1,50 @@
 import type { ReactNode } from 'react';
 import { AbsoluteFill, Sequence } from 'remotion';
 
-import { Closing, Feature, Montage, Opening, OVERLAP, Statement } from './scenes';
-import { C, FPS, useFonts } from './theme';
+import { C, FPS, SANS, SERIF, useFonts } from './theme';
+import { Closing, Cue, Feature, Opening, OVERLAP, Pair, Statement } from './scenes';
+import clipFrames from './clip-frames.json';
 
 export { FPS };
 
-// The address on the end card. Not confirmed live yet: check the domain before the final render.
-export const DOWNLOAD_URL = 'campusconnets.in/download';
+// The film: real recordings cut by edl.json (see EDL.md). A scene that shows a clip lasts the clip's
+// length plus a short hold on its last frame, so every line has time to be read; the next scene
+// fades in over the final OVERLAP frames. Scene content starts OVERLAP frames in (see FadeIn), so holds
+// must be at least OVERLAP.
+const hold = (clip: keyof typeof clipFrames, extra: number) => clipFrames[clip] + extra;
 
-// The 30-second storyboard (see STORYBOARD.md). Each scene names the recording it needs in
-// public/recordings; until a recording exists the matching still from public/screens stands in.
-const media = (recording: string, still: string) => recording || `screens/${still}.jpg`;
-const R = {
-  notices: '', // recordings/notices.mp4
-  clubs: '', // recordings/clubs.mp4
-  askMe: '', // recordings/ask-me.mp4
-  places: '', // recordings/places.mp4
-  teammates: '', // recordings/teammates.mp4
-  lostFound: '', // recordings/lost-found.mp4
-  polls: '', // recordings/polls.mp4
-  voice: '', // recordings/voice.mp4
-};
+// Ask Me: the question is sent at clip frame 109, where edl.json's first ask-me segment ends.
+const ASK_SENT = 112;
 
 type Scene = { frames: number; node: ReactNode };
 const SCENES: Scene[] = [
-  { frames: 96, node: <Opening /> },
-  { frames: 105, node: <Feature kicker="Notices" title="Know what's on." note="University and club notices, with the dates that matter." media={media(R.notices, 'notices')} /> },
-  { frames: 105, node: <Feature kicker="Clubs" title="Find your club." note="What each club does, and who is taking members." media={media(R.clubs, 'clubs')} /> },
-  { frames: 120, node: <Feature kicker="Ask Me" title="Ask like you'd ask a senior." note="In English, Hindi or Hinglish." media={media(R.askMe, 'ask-me')} /> },
-  { frames: 105, node: <Feature kicker="Places" title="Find your way." note="Blocks, offices, food and study spots." media={media(R.places, 'places')} /> },
-  { frames: 105, node: <Feature kicker="Find teammates" title="Find your team." note="For the hackathon, the project, the idea." media={media(R.teammates, 'teammates')} /> },
-  // Polls and Campus Voice have no screenshot yet: the home screen stands in until their recordings exist.
-  { frames: 78, node: <Montage title="And the everyday things." items={[
-    { media: media(R.lostFound, 'lost-found'), label: 'Lost & Found' },
-    { media: media(R.polls, 'home'), label: 'Polls' },
-    { media: media(R.voice, 'home'), label: 'Campus Voice' },
-  ]} /> },
-  { frames: 90, node: <Statement /> },
-  { frames: 96, node: <Closing url={DOWNLOAD_URL} /> },
+  { frames: 105, node: <Opening /> },
+  { frames: hold('opening', 20), node: <Feature kicker="Campus Connect" title="One app for campus." note="Notices, clubs, places and people at SGT, in one Android app." clip="opening" bg={C.paper} /> },
+  { frames: hold('notices', 20), node: <Feature kicker="Notices" title="Know what's on." note="University and club notices, with the dates and the place." clip="notices" flip /> },
+  { frames: hold('clubs', 20), node: <Feature kicker="Clubs" title="Find your club." note="What each club does, the time it takes, and who is open now." clip="clubs" /> },
+  {
+    frames: hold('ask-me', 55),
+    node: (
+      <Feature kicker="Ask Me" title="Ask like you'd ask a senior." note="In English or Hinglish." clip="ask-me" flip bg={C.paper}>
+        <Cue at={ASK_SENT}>
+          <p style={{ font: `italic 500 52px/1.2 ${SERIF}`, color: C.signalText, margin: '56px 0 0' }}>“Synergy kha pr hoga”</p>
+          <p style={{ font: `500 26px ${SANS}`, color: C.slate, margin: '14px 0 0' }}>A real question, asked in the app.</p>
+        </Cue>
+      </Feature>
+    ),
+  },
+  { frames: hold('places', 30), node: <Feature kicker="Places" title="Know where to go." note="Find the block, then the place you need." clip="places" /> },
+  { frames: hold('teammates', 20), node: <Feature kicker="Find teammates" title="Find your team." note="Post what you are building. See who wants in." clip="teammates" flip /> },
+  {
+    frames: hold('voice', 24),
+    node: <Pair title="Have a say." items={[
+      { clip: 'polls', label: 'Polls', line: 'Vote, and see the result.' },
+      { clip: 'voice', label: 'Campus Voice', line: 'Tell the team what should get better.' },
+    ]} />,
+  },
+  { frames: hold('lost-found', 35), node: <Feature kicker="Lost & Found" title="Lost it? Found it?" note="Post what you lost, or what you found." clip="lost-found" /> },
+  { frames: 110, node: <Statement /> },
+  { frames: 120, node: <Closing /> },
 ];
 
 /** Plays scenes back to back; each one after the first starts OVERLAP frames early and cross-fades in. */
@@ -61,13 +67,4 @@ export const filmFrames = SCENES.reduce((n, s) => n + s.frames, 0);
 export function Film() {
   useFonts();
   return <Timeline scenes={SCENES} />;
-}
-
-// The 7-second sample: the opening into Ask Me, made only from assets we have.
-const SAMPLE = [SCENES[0], { ...SCENES[3], frames: 114 }];
-export const sampleFrames = SAMPLE.reduce((n, s) => n + s.frames, 0);
-
-export function FilmSample() {
-  useFonts();
-  return <Timeline scenes={SAMPLE} />;
 }
