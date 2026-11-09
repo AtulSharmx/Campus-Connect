@@ -1,0 +1,46 @@
+{
+  "_about": "Edit decision list. Source times are seconds in public/recordings. scripts/make-clips.py turns each clip into public/clips/<id>.mp4 (30 fps, status bar removed, recorder bubble filled in); src/Film.tsx reads the same list for timing. Frames per segment = round((out - in) / speed * 30).",
+  "fps": 30,
+  "crop": { "top": 54 },
+  "bubble": { "x": 668, "y": 793, "w": 52, "h": 72 },
+  "clips": [
+    { "id": "opening", "source": "Camous connect opening from home screen and swipe to bottom.mp4", "segments": [
+      { "in": 0.0, "out": 2.1, "why": "tap the app icon on the phone, Campus Connect opens" },
+      { "in": 7.6, "out": 11.6, "why": "scroll Home: clubs recruiting, latest notices (skips the pull-to-refresh spinner at 2-7 s)" }
+    ] },
+    { "id": "notices", "source": "notices.mp4", "segments": [
+      { "in": 0.0, "out": 2.4, "why": "Notices list: Important, upcoming events" },
+      { "in": 6.9, "out": 9.6, "why": "open SGT Synergy, tap Where is this? to see the ground" },
+      { "in": 10.0, "out": 12.0, "why": "back on the notice, tap I'm going (count updates)" }
+    ] },
+    { "id": "clubs", "source": "clubs.mp4", "segments": [
+      { "in": 0.9, "out": 3.9, "why": "Clubs list: 22 clubs with time needed and checked details" },
+      { "in": 19.3, "out": 22.0, "why": "Open now filter, Swarsidhhi (open all year), tap Follow" }
+    ] },
+    { "id": "ask-me", "source": "ask-me.mp4", "segments": [
+      { "in": 48.6, "out": 53.9, "speed": 1.6, "why": "typing the Hinglish question 'Synergy kha pr hoga', sped up" },
+      { "in": 53.9, "out": 54.9, "why": "sent, Checking campus info" },
+      { "in": 56.0, "out": 60.5, "why": "the real answer with Show location (skips a scroll jump at 55 s; ends before recorder controls at 61 s)" }
+    ] },
+    { "id": "places", "source": "places.mp4", "segments": [
+      { "in": 4.7, "out": 6.2, "why": "Find a place: campus blocks and places with directions" },
+      { "in": 12.0, "out": 15.6, "why": "switch between blocks C, E and A; directions and the list change" }
+    ] },
+    { "id": "teammates", "source": "find-teammates.mp4", "segments": [
+      { "in": 5.9, "out": 7.6, "why": "Find teammates, tap Create a post" },
+      { "in": 70.4, "out": 73.3, "why": "the published Hackathon post" },
+      { "in": 130.4, "out": 133.0, "why": "notification: Atul is interested" },
+      { "in": 135.3, "out": 137.0, "why": "the request with Accept (stops before the contact field)" }
+    ] },
+    { "id": "polls", "source": "polls.mp4", "segments": [
+      { "in": 44.0, "out": 48.4, "why": "choose an answer, Vote, results appear" }
+    ] },
+    { "id": "voice", "source": "campus-voice.mp4", "segments": [
+      { "in": 2.0, "out": 4.2, "why": "Campus Voice: pick what it is about" },
+      { "in": 19.6, "out": 23.2, "why": "message written, Send to the team, Sent (ends before recorder controls at 23.5 s)" }
+    ] },
+    { "id": "lost-found", "source": "lost-found.mp4", "segments": [
+      { "in": 1.0, "out": 4.2, "why": "Lost & Found, tap I lost something, the form" }
+    ] }
+  ]
+}
