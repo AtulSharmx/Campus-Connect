@@ -1,46 +1,178 @@
 {
-  "_about": "Edit decision list. Source times are seconds in public/recordings. scripts/make-clips.py turns each clip into public/clips/<id>.mp4 (30 fps, status bar removed, recorder bubble filled in); src/Film.tsx reads the same list for timing. Frames per segment = round((out - in) / speed * 30).",
+  "_about": "Edit decision list. Source times are true presentation timestamps (seconds) in public/recordings, read by sequential decoding (scripts/contact-sheet.py); do not pick times by seeking, which lands on the wrong frame in these variable-frame-rate files. scripts/make-clips.py turns each clip into public/clips/<id>.mp4 (30 fps, status bar removed, recorder bubble filled in); scripts/make-clips.py also writes each clip's frame count to src/clip-frames.json for src/Film.tsx. Frames per segment = round((out - in) / speed * 30).",
   "fps": 30,
-  "crop": { "top": 54 },
-  "bubble": { "x": 668, "y": 793, "w": 52, "h": 72 },
+  "crop": {
+    "top": 54
+  },
+  "bubble": {
+    "x": 668,
+    "y": 793,
+    "w": 52,
+    "h": 72
+  },
   "clips": [
-    { "id": "opening", "source": "Camous connect opening from home screen and swipe to bottom.mp4", "segments": [
-      { "in": 0.0, "out": 2.1, "why": "tap the app icon on the phone, Campus Connect opens" },
-      { "in": 7.6, "out": 11.6, "why": "scroll Home: clubs recruiting, latest notices (skips the pull-to-refresh spinner at 2-7 s)" }
-    ] },
-    { "id": "notices", "source": "notices.mp4", "segments": [
-      { "in": 0.0, "out": 2.4, "why": "Notices list: Important, upcoming events" },
-      { "in": 6.9, "out": 9.6, "why": "open SGT Synergy, tap Where is this? to see the ground" },
-      { "in": 10.0, "out": 12.0, "why": "back on the notice, tap I'm going (count updates)" }
-    ] },
-    { "id": "clubs", "source": "clubs.mp4", "segments": [
-      { "in": 0.9, "out": 3.9, "why": "Clubs list: 22 clubs with time needed and checked details" },
-      { "in": 19.3, "out": 22.0, "why": "Open now filter, Swarsidhhi (open all year), tap Follow" }
-    ] },
-    { "id": "ask-me", "source": "ask-me.mp4", "segments": [
-      { "in": 48.6, "out": 53.9, "speed": 1.6, "why": "typing the Hinglish question 'Synergy kha pr hoga', sped up" },
-      { "in": 53.9, "out": 54.9, "why": "sent, Checking campus info" },
-      { "in": 56.0, "out": 60.5, "why": "the real answer with Show location (skips a scroll jump at 55 s; ends before recorder controls at 61 s)" }
-    ] },
-    { "id": "places", "source": "places.mp4", "segments": [
-      { "in": 4.7, "out": 6.2, "why": "Find a place: campus blocks and places with directions" },
-      { "in": 12.0, "out": 15.6, "why": "switch between blocks C, E and A; directions and the list change" }
-    ] },
-    { "id": "teammates", "source": "find-teammates.mp4", "segments": [
-      { "in": 5.9, "out": 7.6, "why": "Find teammates, tap Create a post" },
-      { "in": 70.4, "out": 73.3, "why": "the published Hackathon post" },
-      { "in": 130.4, "out": 133.0, "why": "notification: Atul is interested" },
-      { "in": 135.3, "out": 137.0, "why": "the request with Accept (stops before the contact field)" }
-    ] },
-    { "id": "polls", "source": "polls.mp4", "segments": [
-      { "in": 44.0, "out": 48.4, "why": "choose an answer, Vote, results appear" }
-    ] },
-    { "id": "voice", "source": "campus-voice.mp4", "segments": [
-      { "in": 2.0, "out": 4.2, "why": "Campus Voice: pick what it is about" },
-      { "in": 19.6, "out": 23.2, "why": "message written, Send to the team, Sent (ends before recorder controls at 23.5 s)" }
-    ] },
-    { "id": "lost-found", "source": "lost-found.mp4", "segments": [
-      { "in": 1.0, "out": 4.2, "why": "Lost & Found, tap I lost something, the form" }
-    ] }
+    {
+      "id": "opening",
+      "source": "Camous connect opening from home screen and swipe to bottom.mp4",
+      "segments": [
+        {
+          "in": 1.5,
+          "out": 4.0,
+          "why": "the app icon on the phone, tap, Campus Connect opens on Home (ends before the refresh spinner at 4.5 s)"
+        },
+        {
+          "in": 7.0,
+          "out": 11.0,
+          "why": "scroll Home: shortcuts, clubs recruiting, latest notices"
+        }
+      ],
+      "repair": [
+        {
+          "frames": [
+            28,
+            40
+          ],
+          "x": 630,
+          "y": 722,
+          "w": 90,
+          "h": 110,
+          "why": "while the app zooms open, the timer bubble sits on the strip of dark home screen still showing at the edge, where it cannot be told apart; fill that corner for these 13 frames (0.43 s)"
+        }
+      ]
+    },
+    {
+      "id": "notices",
+      "source": "notices.mp4",
+      "segments": [
+        {
+          "in": 0.0,
+          "out": 2.2,
+          "why": "Notices list: Important, upcoming events, this week"
+        },
+        {
+          "in": 7.4,
+          "out": 11.2,
+          "why": "open SGT Synergy 2026, tap Where is this?, the New Synergy Ground page"
+        },
+        {
+          "in": 11.8,
+          "out": 13.6,
+          "why": "back on the notice, tap I am going: 1 student is going"
+        }
+      ]
+    },
+    {
+      "id": "clubs",
+      "source": "clubs.mp4",
+      "segments": [
+        {
+          "in": 1.0,
+          "out": 4.2,
+          "why": "Clubs list: what each club does and the hours it takes"
+        },
+        {
+          "in": 18.8,
+          "out": 22.6,
+          "why": "Open now filter, Swarsidhhi (open all year), tap Follow: Following"
+        }
+      ]
+    },
+    {
+      "id": "ask-me",
+      "source": "ask-me.mp4",
+      "segments": [
+        {
+          "in": 47.9,
+          "out": 53.7,
+          "why": "typing the Hinglish question Synergy kha pr hoga, played 1.6x",
+          "speed": 1.6
+        },
+        {
+          "in": 53.7,
+          "out": 54.9,
+          "why": "sent: Checking campus info"
+        },
+        {
+          "in": 55.45,
+          "out": 57.8,
+          "why": "the real answer with Show location (skips a scroll jump at 55.0 s; ends before a new question is typed at 57.83 s)"
+        }
+      ]
+    },
+    {
+      "id": "places",
+      "source": "places.mp4",
+      "segments": [
+        {
+          "in": 12.85,
+          "out": 17.5,
+          "why": "Find a place with block A open, then tap B, C, D, E and back to A: each shows its directions and places (ends before a scroll at 17.56 s). Starts after the filter chips move down at 12.82 s: before that the recorder bubble sits on the Nearby chip and cannot be removed without damaging it, so the first view (5.0-7.0 s) is not used"
+        }
+      ]
+    },
+    {
+      "id": "teammates",
+      "source": "find-teammates.mp4",
+      "segments": [
+        {
+          "in": 6.0,
+          "out": 8.8,
+          "why": "Find teammates, tap Create a post: the form opens"
+        },
+        {
+          "in": 70.6,
+          "out": 72.8,
+          "why": "the published Hackathon post"
+        },
+        {
+          "in": 131.95,
+          "out": 133.8,
+          "why": "Home, open notifications: Atul is interested in Hackathon (the recorder controls stay on screen until 131.908 s and are excluded; ends before the bubble fades from dark at 133.85 s, where it cannot be found reliably)"
+        },
+        {
+          "in": 134.5,
+          "out": 137.0,
+          "why": "the interest request with Accept request (stops before the contact field)"
+        }
+      ]
+    },
+    {
+      "id": "polls",
+      "source": "polls.mp4",
+      "segments": [
+        {
+          "in": 45.2,
+          "out": 49.9,
+          "why": "choose an answer, Vote, results 100% (recorder controls at 50.5 s are excluded)"
+        }
+      ]
+    },
+    {
+      "id": "voice",
+      "source": "campus-voice.mp4",
+      "segments": [
+        {
+          "in": 1.4,
+          "out": 4.0,
+          "why": "Campus Voice: open About, the list of topics"
+        },
+        {
+          "in": 19.8,
+          "out": 23.6,
+          "why": "message written, Send to the team, Sent. The team will read it (recorder controls at 26 s are excluded)"
+        }
+      ]
+    },
+    {
+      "id": "lost-found",
+      "source": "lost-found.mp4",
+      "segments": [
+        {
+          "in": 0.9,
+          "out": 4.1,
+          "why": "Lost & Found, tap I lost something: the form"
+        }
+      ]
+    }
   ]
 }
