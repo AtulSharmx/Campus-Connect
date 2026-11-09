@@ -27,7 +27,7 @@ const PAPER = '#ffffff';
 const MIST = '#eef3f8';
 
 // Fonts must be loaded before a frame is captured, or the render falls back to a system font.
-function useFonts() {
+export function useFonts() {
   const [handle] = useState(() => delayRender('fonts'));
   useEffect(() => {
     const faces = [

@@ -8,6 +8,7 @@ npm install
 npm run studio   # preview and edit in the browser
 npm run render   # out/campus-connect-film.mp4 (1920x1080, 30 fps)
 npm run poster   # out/film-poster.jpg
+npm run share    # ../website/assets/share.jpg, the 1200x630 link preview
 ```
 
 ## Adding the screen recordings
@@ -16,7 +17,7 @@ npm run poster   # out/film-poster.jpg
 3. Re-render.
 
 ## Putting the film on the website
-Copy `out/campus-connect-film.mp4` and `out/film-poster.jpg` into `website/assets/film/`, then set in `website/site-config.js`:
+Copy `out/campus-connect-film.mp4` and `out/film-poster.jpg` into `website/assets/film/` (and captions as `.vtt` if you have them), then set in `website/site-config.js`:
 `filmUrl: '/assets/film/campus-connect-film.mp4'` and `filmPoster: '/assets/film/film-poster.jpg'`.
 
 Remotion is free for individuals and teams of up to three people; check remotion.dev/license if the team grows.

@@ -6,6 +6,7 @@
     "studio": "remotion studio",
     "render": "remotion render CampusConnectFilm out/campus-connect-film.mp4 --codec=h264 --crf=20",
     "poster": "remotion still CampusConnectFilm out/film-poster.jpg --frame=45",
+    "share": "remotion still ShareCard ../website/assets/share.jpg --jpeg-quality=85",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
