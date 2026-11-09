@@ -17,7 +17,7 @@ Primary navigation: Home, Inside, Our story, Download. Support and policies sit 
 - Motion: the hero text moves into place (movement only, so it is painted at once), the hero screens fade up, and screens cross-fade when a person picks one. All stop under reduced motion.
 
 ## Product film
-`site-config.js` → `filmUrl`, `filmPoster`, `filmCaptions` (WebVTT), `filmLength`. Without `filmUrl` the home page shows a contact sheet of five real screens and "Film coming soon", with no play button. With it, Play appears; nothing downloads until it is pressed; the player has native controls, a loading spinner, captions when supplied, and an error message with Try again. The film itself is built in `../video` (Remotion), which also renders the share image `assets/share.jpg` (`npm run share`).
+`site-config.js` → `filmUrl`, `filmPoster`, `filmCaptions` (WebVTT), `filmLength`. Without `filmUrl` the home page shows frames rendered from the film being edited (`assets/film-frames/`, re-render with `npx remotion still` in `../video`) and "Film in production", with no play button. With it, Play appears; nothing downloads until it is pressed; the player has native controls, a loading spinner, captions when supplied, and an error message with Try again. The film itself is built in `../video` (Remotion), which also renders the share image `assets/share.jpg` (`npm run share`).
 
 ## Measured (local server, Chrome, mobile emulation)
 Lighthouse: Accessibility, Best Practices and SEO 100 on `/`, `/inside/` and `/story/`. Trace with Slow 4G and 4x CPU on `/`: LCP 1.79 s, CLS 0.00. Page heights at 1440 px after the art-direction pass: home 4213 px (was 5846), Inside 2736 (was 6720), Story 2589 (was 3014). Real hosting and real phones still need checking after deploy.
