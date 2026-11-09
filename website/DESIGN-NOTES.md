@@ -1,5 +1,7 @@
 # Campus Connect website: design notes (editorial showcase, November 2026)
 
+**Design frozen on 9 November 2026 for Synergy.** Change only facts, copy corrections, broken behaviour, and the film or QR settings below. No layout, type or colour changes without a new decision from the team.
+
 Earlier versions are kept in git: tags `pre-website-rebuild` (the old landing page), `pre-editorial-v2` (the first rebuild) and `pre-refine-v3` (before the art-direction pass).
 
 ## Pages
@@ -21,3 +23,6 @@ Primary navigation: Home, Inside, Our story, Download. Support and policies sit 
 
 ## Measured (local server, Chrome, mobile emulation)
 Lighthouse: Accessibility, Best Practices and SEO 100 on `/`, `/inside/` and `/story/`. Trace with Slow 4G and 4x CPU on `/`: LCP 1.79 s, CLS 0.00. Page heights at 1440 px after the art-direction pass: home 4213 px (was 5846), Inside 2736 (was 6720), Story 2589 (was 3014). Real hosting and real phones still need checking after deploy.
+
+## Download QR
+`assets/qr-download.svg` opens `https://campusconnets.in/download/` (checked by decoding it). It stays hidden until `qrReady: true` in `site-config.js`. Turn it on, and print it, only after that address is live and the code has been scanned on a real phone. If the domain changes, run `python scripts/website-qr.py https://NEW-DOMAIN/download/` (it decodes the result and fails on a mismatch) together with `node scripts/website-meta.mjs https://NEW-DOMAIN/`.

@@ -8,4 +8,7 @@ window.CAMPUS_CONFIG = Object.freeze({
   filmCaptions: '', // WebVTT captions for the film
   filmLength: '', // shown next to Play, e.g. '0:30'
   siteUrl: 'https://campusconnets.in/',
+  // The home page QR (assets/qr-download.svg) opens https://campusconnets.in/download/.
+  // Keep false until that address is live and the printed code has been scanned on a real phone.
+  qrReady: false,
 });

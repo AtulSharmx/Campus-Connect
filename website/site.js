@@ -48,6 +48,9 @@ document.querySelectorAll('[data-play]').forEach((el) => {
 });
 document.querySelectorAll('[data-play-status]').forEach((el) => { if (play) el.textContent = 'Available'; });
 
+// The download QR shows only once the public /download address is confirmed (see site-config.js).
+if (config.qrReady === true) document.querySelectorAll('.qr').forEach((el) => { el.hidden = false; });
+
 /* ---------- Product film ---------- */
 // Frames from the film-in-progress stay until site-config.js has a filmUrl.
 // Nothing downloads until the visitor presses Play, and it never starts on its own.

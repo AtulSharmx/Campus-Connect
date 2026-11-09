@@ -12,8 +12,8 @@
   --night: #0e2a45;     /* the film and people bands */
   --signal: #0097ff;    /* logo blue: focus and "where in the app" only */
   --signal-text: #006fbd;
-  --slate: #55687b;     /* secondary text, 5.6:1 on white */
-  --on-night: #c5d6e8;  /* secondary text on night, 9:1 */
+  --slate: #475a6d;     /* secondary text, 7:1 on white, 6.3:1 on mist */
+  --on-night: #d3e1ef;  /* secondary text on night, 11:1 */
   --rule: #dce4ec;
   --serif: 'Newsreader', Georgia, 'Times New Roman', serif;
   --sans: 'General Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
@@ -29,7 +29,7 @@ body.menu-open { overflow: hidden; }
 img, video { max-width: 100%; display: block; }
 a { color: inherit; }
 p { margin: 0 0 1em; }
-h1, h2, h3 { font-family: var(--serif); font-weight: 600; color: var(--navy); margin: 0; text-wrap: balance; font-optical-sizing: auto; }
+h1, h2, h3 { font-family: var(--serif); font-weight: 600; color: var(--navy); margin: 0; text-wrap: balance; font-optical-sizing: auto; overflow-wrap: break-word; }
 h2 { font-size: clamp(30px, 3.6vw, 48px); line-height: 1.06; letter-spacing: -0.02em; }
 h3 { font-size: clamp(22px, 2.3vw, 30px); line-height: 1.15; letter-spacing: -0.01em; }
 :focus-visible { outline: 3px solid var(--signal); outline-offset: 3px; border-radius: 6px; }
@@ -38,7 +38,9 @@ h3 { font-size: clamp(22px, 2.3vw, 30px); line-height: 1.15; letter-spacing: -0.
 .wrap { width: 100%; max-width: calc(var(--wrap) + 2 * var(--gutter)); margin-inline: auto; padding-inline: var(--gutter); }
 .lede { font-size: clamp(18px, 1.6vw, 21px); line-height: 1.55; color: var(--slate); max-width: 33em; }
 .muted { color: var(--slate); }
-.small { font-size: 14px; line-height: 1.5; }
+.small { font-size: 14px; line-height: 1.5; font-weight: 500; }
+/* General Sans Regular is light at small sizes: supporting text below 16px uses Medium. */
+.hero .note, .film-note, .film-state, figcaption, .scenes button, .foot-base, .policy-date { font-weight: 500; }
 .kicker { font: 500 15px/1.4 var(--sans); color: var(--slate); margin: 0 0 18px; }
 .skip { position: absolute; left: 12px; top: -64px; z-index: 60; padding: 10px 14px; background: var(--navy); color: #fff; border-radius: 8px; }
 .skip:focus { top: 12px; }
@@ -156,12 +158,13 @@ p .link, li .link, dd .link, figcaption .link { display: inline; padding-block: 
 .get-grid h2 { margin-bottom: 14px; }
 .get-grid .lede { margin-bottom: 26px; }
 .qr { margin: 0; display: grid; gap: 12px; justify-items: center; width: 220px; padding: 16px; border: 1px solid var(--rule); border-radius: 20px; }
+.qr[hidden] { display: none; }
 .qr img { width: 188px; height: 188px; }
 .qr figcaption { margin: 0; text-align: center; font-size: 13px; line-height: 1.4; }
 
 /* ---------- Inside ---------- */
 .page-head { padding-block: clamp(40px, 5vw, 80px) clamp(28px, 4vw, 48px); }
-.page-head h1 { font-size: clamp(38px, 4.6vw, 64px); line-height: 1; letter-spacing: -0.03em; max-width: 12em; margin-bottom: 20px; }
+.page-head h1 { font-size: clamp(33px, 4.6vw, 64px); line-height: 1; letter-spacing: -0.03em; max-width: 12em; margin-bottom: 20px; }
 .page-head.compact { padding-bottom: clamp(20px, 3vw, 36px); }
 
 /* Showcase: one phone, six parts of the app, moved between by tabs, arrows, keys or a swipe. */
@@ -311,6 +314,7 @@ p .link, li .link, dd .link, figcaption .link { display: inline; padding-block: 
 
 /* ---------- Phone: compositions of their own, not a shrunk desktop ---------- */
 @media (max-width: 760px) {
+  .page-head h1 { font-size: clamp(33px, 9.4vw, 40px); }
   .site-nav { display: none; }
   .menu-btn { display: inline-flex; }
   .hero { grid-template-columns: 1fr; min-height: 0; padding-top: 28px; gap: 8px; }
