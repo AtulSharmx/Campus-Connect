@@ -20,6 +20,7 @@
   "exclude": [
     "scripts",
     "supabase",
+    "video",
     "node_modules"
   ]
 }

@@ -14,8 +14,11 @@ const server=http.createServer((req,res)=>{
   }
   let relative;
   try{relative=decodeURIComponent(new URL(req.url,'http://localhost').pathname);}catch{res.writeHead(400).end();return;}
-  const target=path.resolve(root,'.'+(relative==='/'?'/index.html':relative));
-  if(!target.startsWith(root)||!fs.existsSync(target)||!fs.statSync(target).isFile()){res.writeHead(404).end('Not found');return;}
+  const target=path.resolve(root,'.'+(relative.endsWith('/')?relative+'index.html':relative));
+  if(!target.startsWith(root)){res.writeHead(404).end('Not found');return;}
+  // Same as the host: /download serves /download/index.html after a redirect to the slash.
+  if(fs.existsSync(target)&&fs.statSync(target).isDirectory()){res.writeHead(301,{Location:relative+'/'}).end();return;}
+  if(!fs.existsSync(target)){res.writeHead(404,{'Content-Type':types['.html']}).end(fs.readFileSync(path.join(root,'404.html')));return;}
   const ext=path.extname(target);
   if(ext==='.apk'){
     res.writeHead(200,{'Content-Type':types[ext],'Content-Length':fs.statSync(target).size,'Content-Disposition':'attachment; filename="campus-connect.apk"','Cache-Control':'no-store','X-Content-Type-Options':'nosniff'});

@@ -15,7 +15,26 @@ services:
     staticPublishPath: .
     domains:
       - campusconnets.in
+    # Old page addresses (shared links, QR codes) move to the rebuilt pages.
+    routes:
+      - { type: redirect, source: /about.html, destination: /story/ }
+      - { type: redirect, source: /install.html, destination: /download/ }
+      - { type: redirect, source: /faq.html, destination: /support/ }
+      - { type: redirect, source: /contact.html, destination: /support/ }
+      - { type: redirect, source: /report-problem.html, destination: /support/ }
+      - { type: redirect, source: /privacy.html, destination: /privacy/ }
+      - { type: redirect, source: /terms.html, destination: /terms/ }
+      - { type: redirect, source: /community-guidelines.html, destination: /guidelines/ }
+      - { type: redirect, source: /cookies.html, destination: /cookies/ }
+      - { type: redirect, source: /account-deletion.html, destination: /data-requests/ }
+      - { type: redirect, source: /accessibility.html, destination: /accessibility/ }
     headers:
+      - path: /downloads/campus-connect.apk
+        name: Content-Disposition
+        value: attachment; filename="campus-connect.apk"
+      - path: /downloads/campus-connect.apk
+        name: Content-Type
+        value: application/vnd.android.package-archive
       - path: /*
         name: X-Content-Type-Options
         value: nosniff

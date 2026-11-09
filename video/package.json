@@ -1,0 +1,21 @@
+{
+  "name": "campus-connect-film",
+  "private": true,
+  "description": "Campus Connect product film (Remotion). Separate from the app: its own dependencies and node_modules.",
+  "scripts": {
+    "studio": "remotion studio",
+    "render": "remotion render CampusConnectFilm out/campus-connect-film.mp4 --codec=h264 --crf=20",
+    "poster": "remotion still CampusConnectFilm out/film-poster.jpg --frame=45",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@remotion/cli": "4.0.541",
+    "react": "19.3.0",
+    "react-dom": "19.3.0",
+    "remotion": "4.0.541"
+  },
+  "devDependencies": {
+    "@types/react": "~19.3.0",
+    "typescript": "~6.0.3"
+  }
+}
