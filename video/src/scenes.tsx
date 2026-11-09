@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
-import { AbsoluteFill, Img, Sequence, staticFile, useCurrentFrame } from 'remotion';
+import { AbsoluteFill, getRemotionEnvironment, Img, Sequence, staticFile, useCurrentFrame } from 'remotion';
 
-import { type ClipId, Phone } from './Phone';
+import { type ClipId, Phone, still } from './Phone';
 import { C, progress, rise, SANS, SERIF } from './theme';
 
 export const OVERLAP = 10; // frames each scene fades in over the previous one
@@ -37,6 +37,10 @@ export function Opening() {
   );
 }
 
+/** A moment worth seeing up close: from clip frame `from` until `to`, the film cuts to a band of the screen
+ *  (clip pixels `y` to `y + h`, full width) shown large, with one line saying what is happening. */
+export type CloseUp = { from: number; to: number; y: number; h: number; caption: string };
+
 export type FeatureProps = {
   kicker: string;
   title: string;
@@ -45,32 +49,55 @@ export type FeatureProps = {
   /** Phone on the left, words on the right. Alternating keeps the cut from feeling like a slideshow. */
   flip?: boolean;
   bg?: string;
-  /** Anything that belongs under the note, timed by the scene (Ask Me's real question). */
-  children?: ReactNode;
+  closeUps?: CloseUp[];
+  /** This scene's recording is due to be replaced (see RECORDINGS-NEEDED.md); marked in the Studio only. */
+  replace?: boolean;
 };
 
-/** One part of the app: its name and a short line beside the real recording. */
-export function Feature({ kicker, title, note, clip, flip = false, bg = C.mist, children }: FeatureProps) {
-  const frame = useCurrentFrame();
+/** One part of the app: its name and a short line beside the real recording, with matching cuts to
+ *  close-ups of the interactions that matter (same frame, same footage, just closer). */
+export function Feature(props: FeatureProps) {
+  return <FadeIn bg={props.bg ?? C.mist}><FeatureBody {...props} /></FadeIn>;
+}
+
+function FeatureBody({ kicker, title, note, clip, flip = false, closeUps = [], replace = false }: FeatureProps) {
+  const frame = useCurrentFrame(); // clip frame: FadeIn starts the content when the clip starts
+  const close = closeUps.find((c) => frame >= c.from && frame < c.to);
   return (
-    <FadeIn bg={bg}>
-      <AbsoluteFill style={{ flexDirection: flip ? 'row-reverse' : 'row', alignItems: 'center', gap: 140, padding: '0 190px' }}>
-        <div style={{ flex: 1 }}>
-          <div style={{ font: `600 34px ${SANS}`, color: C.signalText, marginBottom: 22, ...rise(frame, 6) }}>{kicker}</div>
-          <p style={{ ...headline(100), ...rise(frame, 10, 30) }}>{title}</p>
-          <p style={{ ...noteStyle, ...rise(frame, 18) }}>{note}</p>
-          {children}
-        </div>
-        <div style={rise(frame, 0, 60)}><Phone clip={clip} /></div>
-      </AbsoluteFill>
-    </FadeIn>
+    <>
+      {close ? <CloseUpShot clip={clip} shot={close} frame={frame} /> : (
+        <AbsoluteFill style={{ flexDirection: flip ? 'row-reverse' : 'row', alignItems: 'center', gap: 140, padding: '0 190px' }}>
+          <div style={{ flex: 1 }}>
+            <div style={{ font: `600 34px ${SANS}`, color: C.signalText, marginBottom: 22, ...rise(frame, 0) }}>{kicker}</div>
+            <p style={{ ...headline(100), ...rise(frame, 4, 30) }}>{title}</p>
+            <p style={{ ...noteStyle, ...rise(frame, 12) }}>{note}</p>
+          </div>
+          <div style={rise(frame, 0, 60)}><Phone clip={clip} /></div>
+        </AbsoluteFill>
+      )}
+      {replace && getRemotionEnvironment().isStudio && (
+        // Studio only, never rendered.
+        <div style={{ position: 'absolute', top: 24, left: 24, font: `600 22px ${SANS}`, color: '#b45309' }}>Replacement recording needed</div>
+      )}
+    </>
   );
 }
 
-/** A line that arrives at a given frame of its scene, e.g. when the recording reaches that moment. */
-export function Cue({ at, children }: { at: number; children: ReactNode }) {
-  const frame = useCurrentFrame();
-  return <div style={rise(frame, at, 16)}>{children}</div>;
+const CLOSE_W = 1240; // widest the screen band is shown
+const CLOSE_H = 760; // tallest
+
+function CloseUpShot({ clip, shot, frame }: { clip: ClipId; shot: CloseUp; frame: number }) {
+  const scale = Math.min(CLOSE_W / 720, CLOSE_H / shot.h);
+  return (
+    <AbsoluteFill style={{ alignItems: 'center', justifyContent: 'center', gap: 44 }}>
+      <div style={{ padding: 14, borderRadius: 52, background: C.paper, boxShadow: '0 60px 120px -60px rgba(22,59,94,.55)' }}>
+        <div style={{ width: 720 * scale, height: shot.h * scale, borderRadius: 40, overflow: 'hidden', position: 'relative' }}>
+          <Img src={still(clip, frame)} style={{ position: 'absolute', left: 0, top: -shot.y * scale, width: 720 * scale, height: 1514 * scale }} />
+        </div>
+      </div>
+      <p style={{ font: `600 38px ${SANS}`, color: C.navy, margin: 0, ...rise(frame, shot.from + 4, 16) }}>{shot.caption}</p>
+    </AbsoluteFill>
+  );
 }
 
 /** Two small parts of the app side by side, each with its own recording and line. */

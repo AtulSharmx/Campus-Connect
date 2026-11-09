@@ -15,6 +15,7 @@ npm run share       # ../website/assets/share.jpg, the 1200x630 link preview
 
 - `STORYBOARD.md`: the cut, scene by scene, and the motion language.
 - `EDL.md`: every shot with its exact source times, what was left out and why, and how the recorder bubble is removed.
+- `RECORDINGS-NEEDED.md`: the three scenes waiting for new recordings, and exactly what to record.
 - `edl.json`: the same list for the script. Source times are true timestamps; read them with
   `python scripts/contact-sheet.py <recording> <out.jpg> <step> <from>-<to>`, never by seeking (the recordings are
   variable frame rate and seeking lands on the wrong frame).

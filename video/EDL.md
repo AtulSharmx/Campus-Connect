@@ -41,6 +41,9 @@ frames, then its words and phone arrive; after its clip ends, the phone holds on
 | 1786–1906 | 0:59.53–1:03.53 | Statement | none | | | "Built by three SGT students." Atul, Ishan and Jatin; independent, not an official SGT University app |
 | 1896–2026 | 1:03.20–1:07.53 | Close | none | | | "Find your people. Find your way." / "Campus Connect for Android" |
 
+Close-ups (STORYBOARD.md) use the same clips and frames, so they add no source times.
+Find teammates, Polls and Lost & Found are marked for replacement (RECORDINGS-NEEDED.md).
+
 ## Not used, and why
 | Source | Time (s) | Why it is out |
 |---|---|---|

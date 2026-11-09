@@ -134,7 +134,8 @@
           "out": 137.0,
           "why": "the interest request with Accept request (stops before the contact field)"
         }
-      ]
+      ],
+      "replace": "Placeholder post text; the same account owns the post and sends the request; Accept is never completed. Replace with teammates-a/b.mp4 (see RECORDINGS-NEEDED.md)."
     },
     {
       "id": "polls",
@@ -145,7 +146,8 @@
           "out": 49.9,
           "why": "Hi chosen, Vote, results 100% (starts after the answer is switched Hi, Hello, Hi; recorder controls at 50.5 s are excluded)"
         }
-      ]
+      ],
+      "replace": "Placeholder poll (\"Hello Fresher\": Hi / Hello / What's up) with one vote. Replace with polls-a/b.mp4 (see RECORDINGS-NEEDED.md)."
     },
     {
       "id": "voice",
@@ -172,7 +174,8 @@
           "out": 4.03,
           "why": "Lost & Found, tap I lost something: the form (starts at 1.3 s: before that the recorder bubble sits on the intro text and cannot be filled cleanly; ends before the Android back-gesture arrow at 4.04 s)"
         }
-      ]
+      ],
+      "replace": "Empty list and empty form; nothing is posted or returned. Replace with lostfound-a/b.mp4 (see RECORDINGS-NEEDED.md)."
     }
   ]
 }
