@@ -1,6 +1,6 @@
 # Campus Connect film: edit decision list
 
-Master: `out/campus-connect-film.mp4`, 1920 × 1080, 30 fps, 2026 frames (67.53 s), silent.
+Master: `out/campus-connect-film.mp4`, 1920 × 1080, 30 fps, 2026 frames (67.53 s), with sound (AUDIO.md); silent fallback `out/campus-connect-film-silent.mp4`.
 Machine-readable source of truth: `edl.json` (read by `scripts/make-clips.py`). Scene timing: `src/Film.tsx`.
 
 **Source times are true presentation timestamps.** The recordings are variable frame rate (about 31 to 39 fps
@@ -10,7 +10,7 @@ clips are cut the same way. Each clip is resampled to constant 30 fps and writte
 (`public/frames/<id>/`), which the film shows one per frame.
 
 Every clip has the phone's status bar (top 54 px, with the recorder's icons) cropped off, and the screen
-recorder's floating timer bubble found and filled in frame by frame. Audio from the recordings is not used.
+recorder's floating timer bubble found and filled in frame by frame. Audio from the recordings is not used; the film's sound is mixed separately (AUDIO.md).
 
 ## Film timeline
 Record times are where the clip plays in the film (frames at 30 fps). Each scene's background fades in over 10

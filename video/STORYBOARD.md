@@ -1,6 +1,6 @@
 # Campus Connect film: final cut
 
-1920 × 1080, 30 fps, 2026 frames (67.5 s), silent. Code: `src/Film.tsx` (scene order and timing), `src/scenes.tsx`
+1920 × 1080, 30 fps, 2026 frames (67.5 s), with music and four UI sounds (AUDIO.md); a silent version is kept. Code: `src/Film.tsx` (scene order and timing), `src/scenes.tsx`
 (scenes), `src/Phone.tsx` (screen frame), `src/theme.ts` (colour, type, motion). Shot list with exact source
 times: `EDL.md`.
 
@@ -61,13 +61,12 @@ No web address is shown: `campusconnets.in` is not confirmed live. Add it to `Cl
 once it is.
 
 ## Audio
-None. There is no licensed music, so the film is silent and every scene is written to make sense with the sound
-off. If a licensed track is added later: calm instrumental, mixed around −18 LUFS integrated, peaks under −1 dBTP,
-resolving before the end card.
+One licensed instrumental track (Mixkit) whose own ending lands on the closing card, and four soft UI sounds, one
+per real tap seen up close (the app icon, I'm going, Follow, sending the question). No voice-over. Details, licences
+and the cue list: AUDIO.md. The film still makes sense with the sound off; a silent version is kept as a fallback.
 
 ## Outputs
-- `npm run render`: master, H.264 CRF 18, `out/campus-connect-film.mp4`.
-- `npm run render:web`: website version, H.264 CRF 26, `out/campus-connect-film-web.mp4`.
+- `npm run render`: silent master (H.264 CRF 18) and silent web version (CRF 26), then the sound mix: `out/campus-connect-film.mp4` (AAC 256 kb/s) and `out/campus-connect-film-web.mp4` (AAC 160 kb/s). The silent files end in `-silent.mp4`.
 - `npm run poster`: `out/film-poster.jpg`.
 - All renders use `--color-space=bt709` (yuv420p, TV range, BT.709) so colours match in browsers, and the index
   is at the start of the file, so a web player can start before the download finishes.

@@ -1,0 +1,66 @@
+{
+  "_about": "Sound for the film. scripts/mix-audio.py mixes this into the silent renders (video stream copied untouched). Cue times are film frames at 30 fps. Licences: see AUDIO.md.",
+  "fps": 30,
+  "music": {
+    "file": "public/audio/bg-music-of-mp4.mp3",
+    "offset": 26.4,
+    "why_offset": "Film 0 s = track 26.4 s (an onset), so the track's own ending (a stop at 91.5 s, then a 2.3 s tail) lands on the closing card at film 65.1 s and fades out by itself before the last frame.",
+    "fade_in": 1.5,
+    "fade_out": 0.4,
+    "highpass_hz": 35,
+    "low_shelf": {
+      "hz": 150,
+      "db": -4
+    },
+    "loudness_lufs": -17
+  },
+  "duck": {
+    "db": -2.5,
+    "before": 0.04,
+    "hold": 0.25,
+    "release": 0.3
+  },
+  "sfx": [
+    {
+      "at": 133,
+      "file": "public/audio/sfx-mixkit/mixkit-1120-modern-click-box-check.wav",
+      "why": "the Campus Connect icon is tapped on the phone's home screen (opening clip frame 28)",
+      "lead_db": 4,
+      "max_peak_db": -6
+    },
+    {
+      "at": 514,
+      "file": "public/audio/sfx-mixkit/mixkit-1120-modern-click-box-check.wav",
+      "why": "I'm going is tapped, close-up (notices clip frame 194)",
+      "lead_db": 4,
+      "max_peak_db": -6
+    },
+    {
+      "at": 745,
+      "file": "public/audio/sfx-mixkit/mixkit-1120-modern-click-box-check.wav",
+      "why": "Follow is tapped and turns to Following, close-up (clubs clip frame 171)",
+      "lead_db": 4,
+      "max_peak_db": -6
+    },
+    {
+      "at": 897,
+      "file": "public/audio/sfx-mixkit/mixkit-1109-select-click.wav",
+      "why": "the Hinglish question is sent, close-up (ask-me clip frame 108)",
+      "lead_db": 3,
+      "max_peak_db": -6
+    }
+  ],
+  "true_peak_ceiling_db": -1.5,
+  "outputs": [
+    {
+      "video": "out/campus-connect-film-silent.mp4",
+      "out": "out/campus-connect-film.mp4",
+      "aac_kbps": 256
+    },
+    {
+      "video": "out/campus-connect-film-web-silent.mp4",
+      "out": "out/campus-connect-film-web.mp4",
+      "aac_kbps": 160
+    }
+  ]
+}
