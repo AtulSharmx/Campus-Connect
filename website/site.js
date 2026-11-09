@@ -49,15 +49,15 @@ document.querySelectorAll('[data-play]').forEach((el) => {
 document.querySelectorAll('[data-play-status]').forEach((el) => { if (play) el.textContent = 'Available'; });
 
 /* ---------- Product film ---------- */
-// The contact sheet of real screens stays until site-config.js has a filmUrl.
+// Frames from the film-in-progress stay until site-config.js has a filmUrl.
 // Nothing downloads until the visitor presses Play, and it never starts on its own.
 const film = document.querySelector('.film');
 const filmUrl = config.filmUrl && safeUrl(config.filmUrl);
 if (film && filmUrl) {
   const playBtn = film.querySelector('.film-play');
-  const state = film.querySelector('.film-state');
   playBtn.hidden = false;
-  state.textContent = config.filmLength || '';
+  const state = document.querySelector('.film-state');
+  if (state) state.textContent = config.filmLength ? `The film, ${config.filmLength}` : 'The film';
 
   const start = () => {
     film.querySelector('.film-error')?.remove();
@@ -104,23 +104,81 @@ if (film && filmUrl) {
   playBtn.addEventListener('click', start);
 }
 
-/* ---------- Inside: screen viewer ---------- */
-const viewer = document.querySelector('.viewer');
-if (viewer) {
-  const img = viewer.querySelector('.viewer-stage img');
-  const buttons = [...viewer.querySelectorAll('.viewer-list button')];
-  const live = viewer.querySelector('[aria-live]');
-  const show = (btn) => {
-    buttons.forEach((b) => b.setAttribute('aria-pressed', String(b === btn)));
-    const { name, alt } = btn.dataset;
-    const srcset = `/assets/screens/${name}-400.webp 400w, /assets/screens/${name}-738.webp 738w`;
+// Before the film exists, the scene list swaps the frame on the board.
+const poster = document.querySelector('.film-poster img');
+document.querySelectorAll('.scenes button').forEach((btn, _, all) => btn.addEventListener('click', () => {
+  if (!poster || film.classList.contains('playing')) return;
+  all.forEach((b) => b.setAttribute('aria-pressed', String(b === btn)));
+  const { frame, alt } = btn.dataset;
+  poster.classList.add('fading');
+  const next = new Image();
+  next.src = `/assets/film-frames/${frame}-1280.webp`;
+  const swap = () => {
+    poster.srcset = `/assets/film-frames/${frame}-480.webp 480w, /assets/film-frames/${frame}-1280.webp 1280w`;
+    poster.src = next.src; poster.alt = alt; poster.classList.remove('fading');
+  };
+  next.decode().then(swap, swap);
+}));
+
+/* ---------- Inside: showcase ---------- */
+// One phone, six parts of the app. Tabs follow the ARIA tabs pattern; arrows, keys and a swipe also move.
+const showcase = document.querySelector('.showcase');
+if (showcase) {
+  const data = JSON.parse(document.getElementById('show-data').textContent);
+  const tabs = [...showcase.querySelectorAll('[role="tab"]')];
+  const panel = document.getElementById('show-panel');
+  const img = showcase.querySelector('.show-stage img');
+  const copy = showcase.querySelector('.show-copy');
+  let current = 0;
+  const go = (i, focusTab = false) => {
+    i = (i + data.length) % data.length;
+    if (i === current) return;
+    const dir = i > current ? 'left' : 'right';
+    current = i;
+    const d = data[i];
+    tabs.forEach((t, n) => { t.setAttribute('aria-selected', String(n === i)); t.tabIndex = n === i ? 0 : -1; });
+    if (focusTab) tabs[i].focus();
+    tabs[i].scrollIntoView({ block: 'nearest', inline: 'nearest' });
+    panel.setAttribute('aria-labelledby', tabs[i].id);
+    const srcset = `/assets/screens/${d.id}-400.webp 400w, /assets/screens/${d.id}-738.webp 738w`;
     const next = new Image();
     next.sizes = img.sizes;
     next.srcset = srcset;
-    img.classList.add('fading');
-    const swap = () => { img.srcset = srcset; img.src = `/assets/screens/${name}-738.webp`; img.alt = alt; img.classList.remove('fading'); };
-    (next.decode ? next.decode() : Promise.resolve()).then(() => setTimeout(swap, 150), swap);
-    live.textContent = `Showing ${btn.querySelector('.name').textContent}`;
+    img.classList.add(`out-${dir}`);
+    copy.classList.add('fading');
+    const swap = () => setTimeout(() => {
+      img.srcset = srcset; img.src = `/assets/screens/${d.id}-738.webp`; img.alt = d.alt;
+      copy.innerHTML = '';
+      const h = Object.assign(document.createElement('h2'), { textContent: d.h });
+      const p = Object.assign(document.createElement('p'), { className: 'lede', textContent: d.lede });
+      const ul = document.createElement('ul');
+      d.list.forEach((t) => ul.append(Object.assign(document.createElement('li'), { textContent: t })));
+      const count = Object.assign(document.createElement('p'), { className: 'show-count small muted', textContent: `${i + 1} of ${data.length}` });
+      copy.append(h, p, ul, count);
+      img.classList.remove('out-left', 'out-right');
+      copy.classList.remove('fading');
+    }, 180);
+    (next.decode ? next.decode() : Promise.resolve()).then(swap, swap);
   };
-  buttons.forEach((b) => b.addEventListener('click', () => show(b)));
+  tabs.forEach((t, n) => {
+    t.addEventListener('click', () => go(n));
+    t.addEventListener('keydown', (e) => {
+      const move = { ArrowRight: 1, ArrowLeft: -1 }[e.key];
+      if (move) { e.preventDefault(); go(current + move, true); }
+      if (e.key === 'Home') { e.preventDefault(); go(0, true); }
+      if (e.key === 'End') { e.preventDefault(); go(data.length - 1, true); }
+    });
+  });
+  showcase.querySelector('.show-step.prev').addEventListener('click', () => go(current - 1));
+  showcase.querySelector('.show-step.next').addEventListener('click', () => go(current + 1));
+  // A horizontal swipe on the phone moves to the next or previous part.
+  const stage = showcase.querySelector('.show-stage');
+  let startX = null;
+  stage.addEventListener('pointerdown', (e) => { startX = e.clientX; });
+  stage.addEventListener('pointerup', (e) => {
+    if (startX === null) return;
+    const dx = e.clientX - startX;
+    startX = null;
+    if (Math.abs(dx) > 40) go(current + (dx < 0 ? 1 : -1));
+  });
 }

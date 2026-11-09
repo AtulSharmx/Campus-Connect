@@ -1,6 +1,6 @@
 # Campus Connect website: design notes (editorial showcase, November 2026)
 
-Earlier versions are kept in git: tag `pre-website-rebuild` (the old landing page) and `pre-editorial-v2` (the first rebuild).
+Earlier versions are kept in git: tags `pre-website-rebuild` (the old landing page), `pre-editorial-v2` (the first rebuild) and `pre-refine-v3` (before the art-direction pass).
 
 ## Pages
 `/` home, `/inside/`, `/story/`, `/download/` (the permanent QR target), `/support/`, and the policies `/privacy/`, `/terms/`, `/guidelines/`, `/cookies/`, `/data-requests/`, `/accessibility/`. Each page is a folder with an `index.html`, so direct links and refreshes work on any static host. Old `.html` addresses redirect in `render.yaml`. Policy text is unchanged from the previous site.
@@ -10,11 +10,14 @@ Primary navigation: Home, Inside, Our story, Download. Support and policies sit 
 ## Visual system
 - Type: Newsreader (OFL, self-hosted variable woff2) for display and reading; General Sans (Fontshare FFL) for interface text. Headlines are set large with tight tracking and deliberate line breaks.
 - Colour: white paper; `#EEF3F8` behind app screens; ink `#102133`; logo navy `#163B5E`; `#0E2A45` for the dark moments (film, people); logo blue `#0097FF` only for focus and "where in the app".
-- Each section has its own composition: a type-only hero, a full-width film stage, an indented typographic statement, a staggered "one day, three screens" sequence (a swipe strip on phones), a dark band with the team's names, a centred close. Inside is organised by what students do, not by feature, and opens with a viewer of real screens.
-- Motion: the home headline arrives once; the screen viewer cross-fades when a person picks a screen. Both stop under reduced motion.
+- Scale: the big serif is kept for the hero and a few statements; section headings sit at 30 to 48 px, so pages read in rhythm instead of shouting. Section spacing tops out at 96 px.
+- Home: hero with headline, action and two real screens in one viewport; a navy film board showing frames rendered from the Remotion film (pick a scene to swap the frame); an indented typographic statement; one day in three screens (a swipe strip on phones); a byline-style team line; a practical close with a QR code to `/download` for the Synergy stall (hidden on phones).
+- Inside: one interactive showcase of six parts of the app (ARIA tabs, previous/next, arrow keys, swipe), then the question index and a short "also in the app" row.
+- Story: a pull quote beside the verified account, real Clubs and Notices screens as what it looks like now, and the team with what the project is and is not. No numbered timeline.
+- Motion: the hero text moves into place (movement only, so it is painted at once), the hero screens fade up, and screens cross-fade when a person picks one. All stop under reduced motion.
 
 ## Product film
 `site-config.js` → `filmUrl`, `filmPoster`, `filmCaptions` (WebVTT), `filmLength`. Without `filmUrl` the home page shows a contact sheet of five real screens and "Film coming soon", with no play button. With it, Play appears; nothing downloads until it is pressed; the player has native controls, a loading spinner, captions when supplied, and an error message with Try again. The film itself is built in `../video` (Remotion), which also renders the share image `assets/share.jpg` (`npm run share`).
 
 ## Measured (local server, Chrome, mobile emulation)
-Lighthouse: Accessibility, Best Practices and SEO 100 on `/` and `/inside/`. Trace with Slow 4G and 4x CPU on `/`: LCP 1.67 s, INP 12 ms, CLS 0.06. Real hosting and real phones still need checking after deploy.
+Lighthouse: Accessibility, Best Practices and SEO 100 on `/`, `/inside/` and `/story/`. Trace with Slow 4G and 4x CPU on `/`: LCP 1.79 s, CLS 0.00. Page heights at 1440 px after the art-direction pass: home 4213 px (was 5846), Inside 2736 (was 6720), Story 2589 (was 3014). Real hosting and real phones still need checking after deploy.

@@ -20,9 +20,9 @@
 <link rel="icon" href="/favicon.png">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <link rel="preload" href="/assets/fonts/Newsreader-latin.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/site.css?v=2">
-<script src="/site-config.js?v=2" defer></script>
-<script src="/site.js?v=2" defer></script>
+<link rel="stylesheet" href="/site.css?v=3">
+<script src="/site-config.js?v=3" defer></script>
+<script src="/site.js?v=3" defer></script>
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
@@ -37,34 +37,41 @@
 </div>
 <main id="main">
 <section class="wrap hero" aria-labelledby="hero-title">
-<div class="arrive">
-<p class="kicker">Campus Connect, for SGT University</p>
-<h1 id="hero-title"><span class="line">There's a lot </span><span class="line">happening at SGT. </span><span class="line">It shouldn't be </span><span class="line">hard to find.</span></h1>
-<div class="hero-foot">
-<p class="lede">Campus Connect is an Android app built by SGT students. Clubs, notices, campus places and the people you're looking for, in one place on your phone.</p>
-<div class="actions"><a class="btn" data-apk href="/download/"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></svg>Download for Android</a><a class="link" href="#film">Watch the film</a></div>
-<p class="note">Free. Android only for now. An independent student project, not an official university app.</p>
+<div class="hero-copy arrive">
+<p class="kicker">A student-built app for SGT University</p>
+<h1 id="hero-title">There's a lot happening at SGT. It shouldn't be hard to find.</h1>
+<p class="lede">Campus Connect brings clubs, notices, campus places and the people you're looking for into one Android app, made by SGT students.</p>
+<div class="actions"><a class="btn" data-apk href="/download/"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></svg>Download for Android</a><a class="link" href="/inside/">See inside the app</a></div>
+<p class="note">Free. Android only for now. Not an official university app.</p>
 </div>
+<div class="hero-visual" aria-hidden="true">
+<div class="screen back"><img src="/assets/screens/notices-738.webp" srcset="/assets/screens/notices-400.webp 400w, /assets/screens/notices-738.webp 738w" sizes="(max-width: 760px) 46vw, 260px" width="738" height="1600" alt="" loading="lazy" decoding="async"></div>
+<div class="screen front"><img src="/assets/screens/home-738.webp" srcset="/assets/screens/home-400.webp 400w, /assets/screens/home-738.webp 738w" sizes="(max-width: 760px) 52vw, 300px" width="738" height="1600" alt="" fetchpriority="high"></div>
 </div>
 </section>
 
-<section class="wrap film-wrap" id="film" aria-labelledby="film-title">
+<section class="wrap film-section" id="film" aria-labelledby="film-title">
+<div class="film-board on-night">
 <div class="film">
-<div class="film-sheet" aria-hidden="true"><img src="/assets/screens/notices-400.webp" width="400" height="867" alt="" loading="lazy" decoding="async"><img src="/assets/screens/clubs-400.webp" width="400" height="867" alt="" loading="lazy" decoding="async"><img src="/assets/screens/ask-me-400.webp" width="400" height="867" alt="" loading="lazy" decoding="async"><img src="/assets/screens/teammates-400.webp" width="400" height="867" alt="" loading="lazy" decoding="async"><img src="/assets/screens/places-400.webp" width="400" height="867" alt="" loading="lazy" decoding="async"></div>
-<div class="film-label"><p id="film-title">Campus Connect, in thirty seconds.</p><span class="film-state">Film coming soon</span></div>
+<div class="film-poster"><img src="/assets/film-frames/title-1280.webp" srcset="/assets/film-frames/title-480.webp 480w, /assets/film-frames/title-1280.webp 1280w" sizes="(max-width: 760px) 92vw, 760px" width="1280" height="720" alt="Opening frame of the Campus Connect film: the logo and the line Find your people. Find your way." loading="lazy" decoding="async"></div>
 <button class="film-play" type="button" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M8 5.5v13a1 1 0 0 0 1.5.86l10.6-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5Z"/></svg>Play the film</button>
 </div>
-<p class="film-caption"><span>Five real screens from the Android app.</span><span>It plays here, only when you press Play.</span></p>
+<div class="film-side">
+<p class="film-state">Film in production</p>
+<h2 id="film-title">Campus Connect, in thirty seconds.</h2>
+<p class="film-note">Frames from the film we're editing, made from real screens of the app. Pick one to look closer.</p>
+<ul class="scenes"><li><button type="button" aria-label="Opening: Find your people. Find your way." aria-pressed="true" data-frame="title" data-alt="Opening frame of the Campus Connect film: Find your people. Find your way."><img src="/assets/film-frames/title-480.webp" width="480" height="270" alt="" loading="lazy" decoding="async"><span><b>Opening</b>Find your people. Find your way.</span></button></li><li><button type="button" aria-label="Ask Me: Ask like you would ask a senior." aria-pressed="false" data-frame="ask-me" data-alt="Ask Me frame of the Campus Connect film: Ask like you would ask a senior."><img src="/assets/film-frames/ask-me-480.webp" width="480" height="270" alt="" loading="lazy" decoding="async"><span><b>Ask Me</b>Ask like you would ask a senior.</span></button></li><li><button type="button" aria-label="Notices: Notices worth knowing." aria-pressed="false" data-frame="notices" data-alt="Notices frame of the Campus Connect film: Notices worth knowing."><img src="/assets/film-frames/notices-480.webp" width="480" height="270" alt="" loading="lazy" decoding="async"><span><b>Notices</b>Notices worth knowing.</span></button></li><li><button type="button" aria-label="Clubs: Find your club." aria-pressed="false" data-frame="clubs" data-alt="Clubs frame of the Campus Connect film: Find your club."><img src="/assets/film-frames/clubs-480.webp" width="480" height="270" alt="" loading="lazy" decoding="async"><span><b>Clubs</b>Find your club.</span></button></li><li><button type="button" aria-label="Find teammates: Find your team." aria-pressed="false" data-frame="teammates" data-alt="Find teammates frame of the Campus Connect film: Find your team."><img src="/assets/film-frames/teammates-480.webp" width="480" height="270" alt="" loading="lazy" decoding="async"><span><b>Find teammates</b>Find your team.</span></button></li></ul>
+</div>
+</div>
 </section>
 
 <section class="wrap idea" aria-labelledby="idea-title">
 <h2 id="idea-title" class="visually-hidden">Why Campus Connect exists</h2>
 <p class="statement"><span>Recruitment in one group chat. A notice in another. Where the accounts office is, on a senior's phone.</span> Campus Connect puts the everyday part of SGT in one place, so you hear about things while you can still take part.</p>
-<p class="follow muted">Clubs share their own updates. Notices come with dates. Questions get answers from information the team has checked.</p>
 </section>
 
 <section class="glimpse" aria-labelledby="glimpse-title"><div class="wrap">
-<div class="glimpse-head"><h2 id="glimpse-title">One day, three screens.</h2><a class="link" href="/inside/">See everything inside the app</a></div>
+<div class="glimpse-head"><h2 id="glimpse-title">One day, three screens.</h2><a class="link" href="/inside/">Everything inside the app</a></div>
 <ol class="day">
 <li><time>Morning</time><p>See what's on this week, and which clubs are taking members.</p><div class="screen"><img src="/assets/screens/notices-738.webp" srcset="/assets/screens/notices-400.webp 400w, /assets/screens/notices-738.webp 738w" sizes="(max-width: 760px) 70vw, 300px" width="738" height="1600" alt="The Notices screen with SGT Synergy 2026 and upcoming events." loading="lazy" decoding="async"></div></li>
 <li><time>Afternoon</time><p>Ask where something is, the way you'd ask a senior.</p><div class="screen"><img src="/assets/screens/ask-me-738.webp" srcset="/assets/screens/ask-me-400.webp 400w, /assets/screens/ask-me-738.webp 738w" sizes="(max-width: 760px) 70vw, 300px" width="738" height="1600" alt="The Ask Me chat answering a question about campus." loading="lazy" decoding="async"></div></li>
@@ -72,16 +79,19 @@
 </ol>
 </div></section>
 
-<section class="people on-night" aria-labelledby="people-title"><div class="wrap people-grid">
-<ul class="names" aria-label="The team"><li>Atul</li><li>Ishan</li><li>Jatin</li></ul>
-<div><h2 id="people-title">Three classmates, one idea that kept growing.</h2><p>We kept missing things that were happening around us, so we started building the app we wanted. Campus Connect is an independent student project. It is not run by SGT University.</p><a class="link" href="/story/">Read our story</a></div>
-</div></section>
-
-<section class="wrap closing" aria-labelledby="closing-title">
-<img src="/assets/logo-96.png" width="56" height="68" alt="" loading="lazy">
-<h2 id="closing-title">Find your people.<br>Find your way.</h2>
-<div class="actions"><a class="btn" data-apk href="/download/"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></svg>Download for Android</a><a class="link" href="/inside/">Look inside first</a></div>
+<section class="wrap people" aria-labelledby="people-title">
+<p class="people-names">Atul, Ishan and Jatin</p>
+<div><h2 id="people-title">Three classmates who kept hearing about things too late.</h2><p class="muted">So we built the app we wanted. Campus Connect is an independent student project. It is not run by SGT University.</p><a class="link" href="/story/">Read our story</a></div>
 </section>
+
+<section class="get-it" aria-labelledby="get-title"><div class="wrap get-grid">
+<div>
+<h2 id="get-title">Get it on your phone.</h2>
+<p class="lede">Download the app file, open it, allow the install once, and sign up with your registration number.</p>
+<div class="actions"><a class="btn" data-apk href="/download/"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></svg>Download for Android</a><a class="link" href="/download/#install">Install help</a></div>
+</div>
+<figure class="qr"><img src="/assets/qr-download.svg" width="200" height="200" alt="QR code that opens campusconnets.in/download"><figcaption>On a laptop? Scan this with your phone to open the download page.</figcaption></figure>
+</div></section>
 </main>
 <footer class="site-foot"><div class="wrap">
 <div class="foot-grid">
