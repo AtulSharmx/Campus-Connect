@@ -40,21 +40,38 @@ h3 { font-size: clamp(22px, 2.3vw, 30px); line-height: 1.15; letter-spacing: -0.
 .muted { color: var(--slate); }
 .small { font-size: 14px; line-height: 1.5; font-weight: 500; }
 /* General Sans Regular is light at small sizes: supporting text below 16px uses Medium. */
-.hero .note, .film-note, .film-state, figcaption, .scenes button, .foot-base, .policy-date { font-weight: 500; }
+.hero .note, figcaption, .foot-base, .policy-date { font-weight: 500; }
 .kicker { font: 500 15px/1.4 var(--sans); color: var(--slate); margin: 0 0 18px; }
 .skip { position: absolute; left: 12px; top: -64px; z-index: 60; padding: 10px 14px; background: var(--navy); color: #fff; border-radius: 8px; }
 .skip:focus { top: 12px; }
 .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 
 /* Actions: one filled button for the action that matters; underlined links for the rest. */
-.btn { display: inline-flex; align-items: center; justify-content: center; gap: 10px; min-height: 52px; padding: 0 26px; border-radius: 999px; border: 0; background: var(--navy); color: #fff; font: 600 16px/1 var(--sans); text-decoration: none; cursor: pointer; transition: background-color .15s, transform .15s; }
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 10px; min-height: 52px; padding: 0 26px; border-radius: 999px; border: 0; background: var(--navy); color: #fff; font: 600 16px/1 var(--sans); text-decoration: none; cursor: pointer; transition: background-color .2s var(--ease), transform .16s var(--ease); }
 .btn:hover { background: #0f2c48; }
 .btn:active { transform: scale(.98); }
 .btn svg { width: 18px; height: 18px; flex: none; }
+/* The signature: the main Download buttons fill with the logo's blue from below, four blobs rising a beat apart
+   and merging (after Hilary's "Blobs button"). Transforms only, so no SVG goo filter repainting every frame.
+   White on #006fbd keeps 5:1. site.js adds the decorative spans, so without JS this is the plain button. */
+.btn-blob { position: relative; isolation: isolate; overflow: hidden; }
+.btn-blob .blobs { position: absolute; inset: 0; z-index: -1; pointer-events: none; }
+.btn-blob .blobs i { position: absolute; top: 0; left: 0; width: 25%; height: 100%; border-radius: 50%; background: var(--signal-text); transform: translateY(150%) scale(1.7); transition: transform .42s var(--ease); }
+.btn-blob .blobs i:nth-child(2) { left: 30%; transition-delay: .05s; }
+.btn-blob .blobs i:nth-child(3) { left: 60%; transition-delay: .1s; }
+.btn-blob .blobs i:nth-child(4) { left: 90%; transition-delay: .15s; }
+.btn-blob svg { transition: transform .2s var(--ease); }
+.btn-blob:focus-visible .blobs i { transform: scale(1.7); }
+@media (hover: hover) and (pointer: fine) {
+  .btn-blob:hover .blobs i { transform: scale(1.7); }
+  .btn-blob:hover svg { transform: translateY(2px); } /* the arrow nods toward the download */
+}
+/* Touch has no hover: a press fills the button at once instead. */
+@media (hover: none) { .btn-blob:active { background: var(--signal-text); } }
 .btn-light { background: #fff; color: var(--navy); }
 .btn-light:hover { background: var(--mist); }
 .btn[aria-disabled="true"] { background: var(--slate); cursor: not-allowed; }
-.link { color: var(--navy); font-weight: 500; text-decoration: underline; text-decoration-color: var(--rule); text-decoration-thickness: 2px; text-underline-offset: 5px; transition: text-decoration-color .15s; }
+.link { color: var(--navy); font-weight: 500; text-decoration: underline; text-decoration-color: var(--rule); text-decoration-thickness: 2px; text-underline-offset: 5px; transition: text-decoration-color .2s var(--ease); }
 .link:hover { text-decoration-color: var(--signal); }
 /* Links that stand alone get a full touch target; links inside sentences stay inline. */
 .link { display: inline-block; padding-block: 10px; }
@@ -103,27 +120,18 @@ p .link, li .link, dd .link, figcaption .link { display: inline; padding-block: 
 .hero-visual .front { left: 6%; bottom: 0; z-index: 2; }
 .hero-visual .back { right: 2%; top: 0; width: min(48%, 260px); opacity: .95; }
 
-/* Film: frames from the film being edited, in a navy board. Click a scene to look closer. */
+/* Film: the product film alone, full width in a navy frame, with one quiet play button. */
 .film-section { padding-bottom: clamp(56px, 7vw, 96px); }
-.film-board { display: grid; grid-template-columns: minmax(0, 9fr) minmax(0, 4fr); gap: clamp(20px, 3vw, 40px); padding: clamp(14px, 2vw, 24px); border-radius: clamp(18px, 2vw, 28px); background: var(--night); color: #fff; }
-.film { position: relative; aspect-ratio: 16 / 9; border-radius: clamp(10px, 1.2vw, 16px); overflow: hidden; background: #fff; align-self: start; }
-.film-poster img { width: 100%; height: 100%; object-fit: cover; transition: opacity .25s var(--ease); }
-.film-poster img.fading { opacity: 0; }
+.film-board { padding: clamp(10px, 1.4vw, 18px); border-radius: clamp(18px, 2vw, 28px); background: var(--night); }
+.film { position: relative; aspect-ratio: 16 / 9; border-radius: clamp(10px, 1.2vw, 16px); overflow: hidden; background: #fff; }
+.film-poster img { display: block; width: 100%; height: 100%; object-fit: cover; }
 .film video { position: absolute; inset: 0; width: 100%; height: 100%; background: #000; }
-.film-side { display: flex; flex-direction: column; padding: 6px 4px 4px; min-width: 0; }
-.film-state { margin: 0 0 10px; font: 500 14px/1.3 var(--sans); color: var(--on-night); }
-.film-side h2 { color: #fff; font-size: clamp(24px, 2.2vw, 32px); line-height: 1.1; margin-bottom: 10px; }
-.film-note { color: var(--on-night); font-size: 15px; line-height: 1.5; margin-bottom: 14px; }
-.scenes { list-style: none; margin: auto 0 0; padding: 0; display: grid; gap: 4px; }
-.scenes button { display: grid; grid-template-columns: 76px minmax(0, 1fr); gap: 12px; align-items: center; width: 100%; padding: 6px; border: 1px solid transparent; border-radius: 10px; background: none; color: var(--on-night); text-align: left; font: 400 13px/1.35 var(--sans); cursor: pointer; transition: background-color .2s, border-color .2s; }
-.scenes button img { width: 76px; height: auto; aspect-ratio: 16 / 9; border-radius: 6px; }
-.scenes button b { display: block; color: #fff; font-weight: 600; font-size: 14px; }
-.scenes button:hover { background: rgba(255, 255, 255, .06); }
-.scenes button[aria-pressed="true"] { border-color: rgba(255, 255, 255, .3); background: rgba(255, 255, 255, .08); }
-.film-play { position: absolute; z-index: 2; left: 50%; top: 50%; transform: translate(-50%, -50%); display: inline-flex; align-items: center; gap: 12px; min-height: 60px; padding: 0 28px 0 22px; border: 0; border-radius: 999px; background: var(--navy); color: #fff; font: 600 17px/1 var(--sans); cursor: pointer; box-shadow: 0 18px 40px rgba(0, 0, 0, .3); transition: transform .2s var(--ease); }
-.film-play:hover { transform: translate(-50%, -50%) scale(1.04); }
+.film-play { position: absolute; z-index: 2; left: 50%; top: 50%; transform: translate(-50%, -50%); display: grid; place-items: center; width: 64px; height: 64px; padding: 0; border: 1px solid rgba(255, 255, 255, .24); border-radius: 50%; background: rgba(14, 42, 69, .6); color: #fff; cursor: pointer; transition: background-color .18s var(--ease); }
+.film-play:hover { background: rgba(14, 42, 69, .82); }
+.film-play:focus-visible { outline: 3px solid var(--signal); outline-offset: 4px; border-radius: 50%; }
 .film-play[hidden] { display: none; }
-.film-play svg { width: 22px; height: 22px; }
+/* The triangle sits right of its box's centre, which centres it optically. */
+.film-play svg { width: 26px; height: 26px; }
 .film.playing .film-poster { display: none; }
 .film-error { position: absolute; z-index: 3; inset: auto 0 0; padding: 14px 20px; background: rgba(14, 42, 69, .94); color: #fff; display: flex; flex-wrap: wrap; gap: 8px 20px; align-items: center; }
 .film-error p { margin: 0; }
@@ -133,8 +141,16 @@ p .link, li .link, dd .link, figcaption .link { display: inline; padding-block: 
 
 /* The idea: type only, indented off the left axis. */
 .idea { padding-block: 0 clamp(56px, 7vw, 96px); }
-.idea .statement { margin: 0 0 0 auto; max-width: 22em; font: 500 clamp(24px, 2.9vw, 38px)/1.25 var(--serif); letter-spacing: -0.012em; color: var(--ink); }
-.idea .statement span { color: var(--slate); }
+.idea .statement { margin: 0 0 0 auto; max-width: 22em; font: 500 clamp(24px, 2.9vw, 38px)/1.25 var(--serif); letter-spacing: -0.012em; color: var(--ink); text-wrap: pretty; }
+.idea .statement .problem { color: var(--slate); }
+/* Focus shift: on a mouse, the sentence under the pointer takes the ink and the other steps back. Colour only,
+   so nothing reflows. The inline padding fills the gaps between lines without moving them, so the pointer
+   crossing from one line to the next does not flicker back to the default. */
+.idea .statement > span { padding-block: .15em; transition: color .32s var(--ease); }
+@media (hover: hover) and (pointer: fine) {
+  .idea .statement:has(.problem:hover) .problem { color: var(--ink); }
+  .idea .statement:has(.problem:hover) .solution { color: var(--slate); }
+}
 
 /* A glimpse inside: one day, three real screens on a gentle stagger. */
 .glimpse { padding-block: clamp(56px, 7vw, 96px); background: var(--mist); }
@@ -172,22 +188,20 @@ p .link, li .link, dd .link, figcaption .link { display: inline; padding-block: 
 .show-tabs { display: flex; flex-wrap: wrap; gap: 6px; padding: 6px; margin-bottom: clamp(24px, 3vw, 40px); border-radius: 999px; background: var(--mist); width: fit-content; max-width: 100%; }
 .show-tabs button { min-height: 44px; padding: 0 18px; border: 0; border-radius: 999px; background: none; color: var(--slate); font: 600 15px/1 var(--sans); cursor: pointer; white-space: nowrap; transition: background-color .2s, color .2s; }
 .show-tabs button:hover { color: var(--navy); }
+@media (hover: hover) and (pointer: fine) { .show-tabs button[aria-selected="false"]:hover { background: rgba(255, 255, 255, .6); } }
 .show-tabs button[aria-selected="true"] { background: #fff; color: var(--navy); box-shadow: 0 2px 10px rgba(22, 59, 94, .12); }
 .show-body { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: clamp(28px, 6vw, 96px); align-items: center; border-radius: 6px; }
 .show-stage { position: relative; display: flex; align-items: center; justify-content: center; gap: 12px; touch-action: pan-y; }
-.show-stage .screen { width: min(100%, 300px); }
-.show-stage img { transition: opacity .28s var(--ease), transform .28s var(--ease); }
-.show-stage img.out-left { opacity: 0; transform: translateX(-24px); }
-.show-stage img.out-right { opacity: 0; transform: translateX(24px); }
-.show-step { flex: none; width: 44px; height: 44px; border-radius: 50%; border: 1px solid var(--rule); background: #fff; color: var(--navy); font: 400 26px/1 var(--sans); cursor: pointer; }
+.show-stage .screen { width: min(100%, 300px); overflow: hidden; } /* the screen changes inside the phone's bezel */
+.show-step { flex: none; width: 44px; height: 44px; border-radius: 50%; border: 1px solid var(--rule); background: #fff; color: var(--navy); font: 400 26px/1 var(--sans); cursor: pointer; transition: border-color .2s var(--ease), transform .16s var(--ease); }
 .show-step:hover { border-color: var(--navy); }
+.show-step:active { transform: scale(.94); }
 .show-copy h2 { font-size: clamp(30px, 3.4vw, 46px); line-height: 1.04; margin-bottom: 14px; }
 .show-copy .lede { margin-bottom: 20px; }
 .show-copy ul { margin: 0 0 18px; padding: 0; list-style: none; border-top: 1px solid var(--rule); }
 .show-copy li { padding: 12px 0; border-bottom: 1px solid var(--rule); }
 .show-copy .show-count { margin: 0; }
-.show-copy > * { transition: opacity .2s var(--ease); }
-.show-copy.fading > * { opacity: 0; }
+/* Moving between parts is animated in site.js (Web Animations), so it can turn around mid-motion. */
 
 /* The question index: questions students ask, set like a book index. */
 .ask-section { display: grid; grid-template-columns: minmax(0, 4fr) minmax(0, 7fr); gap: clamp(28px, 5vw, 80px); padding-block: clamp(48px, 6vw, 88px); border-top: 1px solid var(--rule); }
@@ -275,13 +289,22 @@ p .link, li .link, dd .link, figcaption .link { display: inline; padding-block: 
 .foot-grid { display: grid; grid-template-columns: 1.5fr 1fr 1fr 1.2fr; gap: 32px; }
 .foot-grid h2 { font: 600 14px/1.4 var(--sans); color: var(--slate); margin-bottom: 14px; }
 .foot-grid nav { display: grid; gap: 9px; align-content: start; }
-.foot-grid nav a { text-decoration: none; color: var(--ink); }
-.foot-grid nav a:hover { text-decoration: underline; }
+.foot-grid nav a { color: var(--ink); text-decoration: underline transparent; transition: text-decoration-color .2s var(--ease); }
+.foot-grid nav a:hover { text-decoration-color: currentColor; }
 .tagline { font: 500 24px/1.2 var(--serif); color: var(--navy); margin: 18px 0 0; max-width: 11em; }
 .foot-base { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px; margin-top: 56px; padding-top: 20px; border-top: 1px solid var(--rule); color: var(--slate); font-size: 14px; }
 .foot-base p { margin: 0; }
 
-/* ---------- Motion: the home headline arrives once; everything else answers a person. ---------- */
+/* ---------- Motion: the home headline arrives once; a few chosen blocks (data-reveal) arrive as you reach them;
+   everything else answers a person. ---------- */
+/* Scroll arrivals (site.js adds .reveal-wait only to what is still below the fold, and only with motion allowed):
+   without JS, with reduced motion, or in print, nothing is ever hidden. */
+@media screen and (prefers-reduced-motion: no-preference) {
+  [data-reveal]:not([data-reveal="stagger"]).reveal-wait, [data-reveal="stagger"].reveal-wait > * { opacity: 0; transform: translateY(10px); }
+  [data-reveal]:not([data-reveal="stagger"]).revealed, [data-reveal="stagger"].revealed > * { transition: opacity .55s var(--ease), transform .55s var(--ease); }
+  [data-reveal="stagger"].revealed > :nth-child(2) { transition-delay: .07s; }
+  [data-reveal="stagger"].revealed > :nth-child(3) { transition-delay: .14s; }
+}
 @media (prefers-reduced-motion: no-preference) {
   .arrive > * { animation: arrive .7s var(--ease) both; }
   .arrive > :nth-child(2) { animation-delay: .06s; }
@@ -299,13 +322,7 @@ p .link, li .link, dd .link, figcaption .link { display: inline; padding-block: 
 
 /* ---------- Tablet ---------- */
 @media (max-width: 980px) {
-  .support-grid, .doc, .dl-hero, .film-board, .ask-section, .story, .team, .proof-grid, .people { grid-template-columns: 1fr; }
-  .scenes { grid-template-columns: repeat(5, minmax(0, 1fr)); }
-  .scenes button { grid-template-columns: 1fr; gap: 6px; }
-  .scenes button img { width: 100%; }
-  .scenes button span { display: none; }
-  .film-side { padding: 0; }
-  .film-note { margin-bottom: 14px; }
+  .support-grid, .doc, .dl-hero, .ask-section, .story, .team, .proof-grid, .people { grid-template-columns: 1fr; }
   .story-quote { position: static; }
   .doc-nav { position: static; border-left: 2px solid var(--rule); padding-left: 14px; }
   .foot-grid { grid-template-columns: 1fr 1fr; }
@@ -323,11 +340,9 @@ p .link, li .link, dd .link, figcaption .link { display: inline; padding-block: 
   .hero-visual { height: 300px; overflow: hidden; margin-inline: calc(-1 * var(--gutter)); }
   .hero-visual .front { left: 10%; bottom: auto; top: 28px; width: 52%; }
   .hero-visual .back { right: 6%; top: 0; width: 44%; }
-  .film-board { padding: 10px; gap: 16px; }
-  .film-side { padding: 0 6px 6px; }
-  .film-side h2 { font-size: 24px; }
-  .scenes { grid-template-columns: repeat(5, minmax(56px, 1fr)); gap: 6px; }
-  .scenes button { padding: 3px; }
+  .film-board { padding: 8px; }
+  .film-play { width: 52px; height: 52px; }
+  .film-play svg { width: 22px; height: 22px; }
   .idea .statement { margin-left: 0; }
   .day { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; gap: 16px; margin-inline: calc(-1 * var(--gutter)); padding: 4px var(--gutter) 20px; scrollbar-width: none; }
   .day::-webkit-scrollbar { display: none; }

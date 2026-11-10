@@ -105,7 +105,7 @@ export default function AdminClubsScreen() {
                   </Cell>
                   <Cell {...COLS.category}>
                     <AppText variant="small" color={c.category ? colors.textMuted : colors.textFaint} numberOfLines={1}>
-                      {c.category ?? 'None'}
+                      {c.category ?? 'Not set'}
                     </AppText>
                   </Cell>
                   <Cell {...COLS.recruitment}><StatusPill status={c.recruitment_status} /></Cell>

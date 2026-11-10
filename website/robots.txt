@@ -1,3 +1,3 @@
 User-agent: *
 Allow: /
-Sitemap: https://campusconnets.in/sitemap.xml
+Sitemap: https://www.campusconnets.in/sitemap.xml

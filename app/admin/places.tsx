@@ -1,7 +1,7 @@
 import Feather from '@expo/vector-icons/Feather';
 import { router, type Href } from 'expo-router';
 import { useState } from 'react';
-import { ScrollView, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import { AppText } from '@/components/AppText';
 import { ErrorState } from '@/components/ErrorState';
@@ -48,13 +48,13 @@ export default function AdminPlacesScreen() {
           <Toolbar>
             <SearchBox value={query} onChange={setQuery} placeholder="Search places, blocks or rooms" />
             {categories.length > 1 && (
-              <ScrollView horizontal showsHorizontalScrollIndicator style={{ flexBasis: '100%', minWidth: 0 }}>
+              // Every category stays in view: the tabs wrap onto a second line instead of scrolling sideways.
               <Tabs
+                wrap
                 value={category}
                 onChange={setCategory}
                 items={[{ key: 'all', label: 'All', count: data?.length }, ...categories.map((c) => ({ key: c, label: c, count: data?.filter((p) => p.category === c).length }))]}
               />
-              </ScrollView>
             )}
           </Toolbar>
         </View>

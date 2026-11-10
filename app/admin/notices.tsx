@@ -3,11 +3,10 @@ import { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { AppText } from '@/components/AppText';
-import { ConfirmDialog } from '@/components/ConfirmDialog';
 import { ErrorState } from '@/components/ErrorState';
 import { InlineNotice } from '@/components/InlineNotice';
 import {
-  AdminButton, AdminPage, Badge, Cell, EmptyState, LoadingRows, Panel, Row, SearchBox, Table, Tabs, Toolbar,
+  AdminConfirmDialog, AdminButton, AdminPage, Badge, Cell, EmptyState, LoadingRows, Panel, Row, SearchBox, Table, Tabs, Toolbar,
   type Column, type Tone,
 } from '@/features/admin/AdminUI';
 import { shortDate } from '@/lib/dates';
@@ -145,7 +144,7 @@ export default function AdminNoticesScreen() {
           )}
         </Panel>
       )}
-      <ConfirmDialog
+      <AdminConfirmDialog
         visible={!!deleting}
         title="Delete this notice?"
         message={`"${deleting?.title ?? ''}" will be removed for everyone. This cannot be undone.`}

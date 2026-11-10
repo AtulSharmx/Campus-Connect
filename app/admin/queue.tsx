@@ -5,12 +5,11 @@ import { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { AppText } from '@/components/AppText';
-import { ConfirmDialog } from '@/components/ConfirmDialog';
 import { ErrorState } from '@/components/ErrorState';
 import { InlineNotice } from '@/components/InlineNotice';
 import { statusLabel } from '@/components/StatusDot';
 import {
-  AdminButton, AdminPage, Badge, Cell, EmptyState, LoadingRows, Panel, Row, SearchBox, Table, Tabs, Toolbar, type Column,
+  AdminConfirmDialog, AdminButton, AdminPage, Badge, Cell, EmptyState, LoadingRows, Panel, Row, SearchBox, Table, Tabs, Toolbar, type Column,
 } from '@/features/admin/AdminUI';
 import { relativeDay, shortDate } from '@/lib/dates';
 import { friendlyError, useLoader } from '@/lib/useLoader';
@@ -109,7 +108,6 @@ export default function QueueScreen() {
     <AdminPage
       title="Approvals"
       description="Club notices and club detail changes waiting for the team."
-      crumbs={[{ label: 'Dashboard', href: '/admin' }]}
       refreshing={refreshing}
       onRefresh={refresh}>
       {!!actionError && <InlineNotice tone="error" text={actionError} />}
@@ -159,7 +157,7 @@ export default function QueueScreen() {
         </Panel>
       )}
 
-      <ConfirmDialog
+      <AdminConfirmDialog
         visible={!!rejecting}
         title="Reject this?"
         message={`"${rejecting?.title ?? ''}" will not be published. The club head will see your reason.`}

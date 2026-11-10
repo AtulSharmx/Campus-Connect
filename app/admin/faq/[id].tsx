@@ -4,7 +4,6 @@ import { useCallback, useEffect, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { Button } from '@/components/Button';
-import { ConfirmDialog } from '@/components/ConfirmDialog';
 import { DateField } from '@/components/DateField';
 import { ErrorState } from '@/components/ErrorState';
 import { InlineNotice } from '@/components/InlineNotice';
@@ -17,7 +16,7 @@ import { friendlyError, useLoader } from '@/lib/useLoader';
 import { deleteFaq, loadFaq, saveFaq } from '@/services/adminService';
 import { loadPlaceOptions } from '@/services/portalService';
 import type { FaqCard } from '@/types/database';
-import { AdminPage, Panel } from '@/features/admin/AdminUI';
+import { AdminConfirmDialog, AdminPage, Panel } from '@/features/admin/AdminUI';
 import { colors, radius, space } from '@/theme';
 
 export default function AdminFaqScreen() {
@@ -141,7 +140,7 @@ function FaqEditor({ card, aliases, fromQuestionId }: { card: FaqCard | null; al
       </View>
       <Button label={card ? 'Save changes' : 'Add answer'} onPress={save} loading={busy} />
       {card && <Button variant="ghost" label="Delete answer" onPress={() => setConfirmDelete(true)} />}
-      <ConfirmDialog
+      <AdminConfirmDialog
         visible={confirmDelete}
         title="Delete this answer?"
         message="Ask Me will stop using it straight away."

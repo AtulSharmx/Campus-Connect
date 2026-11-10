@@ -2,12 +2,11 @@ import { useMemo, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { AppText } from '@/components/AppText';
-import { ConfirmDialog } from '@/components/ConfirmDialog';
 import { ErrorState } from '@/components/ErrorState';
 import { InlineNotice } from '@/components/InlineNotice';
 import { SelectField } from '@/components/SelectField';
 import {
-  AdminPage, Badge, Cell, EmptyState, LoadingRows, Panel, Row, SearchBox, Table, Tabs, Toolbar, type Column, type Tone,
+  AdminConfirmDialog, AdminPage, Badge, Cell, EmptyState, LoadingRows, Panel, Row, SearchBox, Table, Tabs, Toolbar, type Column, type Tone,
 } from '@/features/admin/AdminUI';
 import { useAuth } from '@/features/auth/AuthProvider';
 import { yearLabel } from '@/features/auth/options';
@@ -122,7 +121,7 @@ export default function UsersScreen() {
           </Table>
         )}
       </Panel>
-      <ConfirmDialog
+      <AdminConfirmDialog
         visible={!!pending}
         title="Change role?"
         message={pending ? `${pending.name} will become ${role(pending.role).label.toLowerCase()}.${pending.role === 'admin' ? ' Admins can change everything in the app.' : ''}` : ''}

@@ -3,7 +3,7 @@
 # service-role key or AI keys here. AI keys live only in Supabase secrets.
 #
 # Domains (DNS at BigRock, see README "Domain"):
-#   campusconnets.in        landing page (Render also redirects www.campusconnets.in here)
+#   www.campusconnets.in    public website (Render adds campusconnets.in and redirects it to www)
 #   admin.campusconnets.in  admin website for the team
 services:
   # Landing page with the QR code and the APK download.
@@ -14,7 +14,7 @@ services:
     buildCommand: echo "Static site, nothing to build"
     staticPublishPath: .
     domains:
-      - campusconnets.in
+      - www.campusconnets.in
     # Old page addresses (shared links, QR codes) move to the rebuilt pages.
     routes:
       - { type: redirect, source: /about.html, destination: /story/ }

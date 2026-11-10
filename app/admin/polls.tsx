@@ -2,11 +2,10 @@ import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { AppText } from '@/components/AppText';
-import { ConfirmDialog } from '@/components/ConfirmDialog';
 import { ErrorState } from '@/components/ErrorState';
 import { InlineNotice } from '@/components/InlineNotice';
 import {
-  AdminButton, AdminPage, Badge, Cell, EmptyState, LoadingRows, Panel, Row, SearchBox, Table, Tabs, Toolbar, type Column,
+  AdminConfirmDialog, AdminButton, AdminPage, Badge, Cell, EmptyState, LoadingRows, Panel, Row, SearchBox, Table, Tabs, Toolbar, type Column,
 } from '@/features/admin/AdminUI';
 import { closesLabel, percent, REPORT_REASONS } from '@/features/polls/pollRules';
 import { shortDate } from '@/lib/dates';
@@ -161,7 +160,7 @@ export default function AdminPollsScreen() {
           </Table>
         )}
       </Panel>
-      <ConfirmDialog
+      <AdminConfirmDialog
         visible={!!confirm}
         title={confirm?.action === 'delete' ? 'Delete this poll?' : `Pause this creator for ${PAUSE_DAYS} days?`}
         message={

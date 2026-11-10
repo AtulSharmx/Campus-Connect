@@ -4,7 +4,6 @@ import { useCallback, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { Button } from '@/components/Button';
-import { ConfirmDialog } from '@/components/ConfirmDialog';
 import { DateField } from '@/components/DateField';
 import { ErrorState } from '@/components/ErrorState';
 import { InlineNotice } from '@/components/InlineNotice';
@@ -15,7 +14,7 @@ import { todayIST } from '@/lib/dates';
 import { friendlyError, useLoader } from '@/lib/useLoader';
 import { deletePlace, loadAdminPlace, savePlace } from '@/services/adminService';
 import type { Place } from '@/types/database';
-import { AdminPage, Panel } from '@/features/admin/AdminUI';
+import { AdminConfirmDialog, AdminPage, Panel } from '@/features/admin/AdminUI';
 import { colors, radius, space } from '@/theme';
 
 export default function AdminPlaceScreen() {
@@ -103,7 +102,7 @@ function PlaceEditor({ place }: { place: Place | null }) {
       </View>
       <Button label={place ? 'Save changes' : 'Add place'} onPress={save} loading={busy} />
       {place && <Button variant="ghost" label="Delete place" onPress={() => setConfirmDelete(true)} />}
-      <ConfirmDialog
+      <AdminConfirmDialog
         visible={confirmDelete}
         title="Delete this place?"
         message="Clubs and notices that point to it will lose their location."

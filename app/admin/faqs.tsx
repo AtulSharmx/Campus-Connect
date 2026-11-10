@@ -84,7 +84,8 @@ export default function AdminFaqsScreen() {
               <Row key={f.id} onPress={() => openFaq(f.id)} accessibilityLabel={f.question_en}>
                 <Cell {...COLS.question}>
                   <View style={[styles.q, !f.is_published && styles.muted]}>
-                    {f.is_most_asked && <Feather name="star" size={14} color={colors.warningText} accessibilityLabel="Most asked" />}
+                    {/* The star keeps its own slot in every row, so all questions start at the same line. */}
+                    <View style={styles.star}>{f.is_most_asked && <Feather name="star" size={14} color={colors.warningText} accessibilityLabel="Most asked" />}</View>
                     <View style={styles.flex}>
                       <AppText variant="smallMedium" numberOfLines={1}>{f.question_en}</AppText>
                       <AppText variant="caption" color={colors.textMuted} numberOfLines={1}>{f.answer}</AppText>
@@ -113,5 +114,6 @@ const styles = StyleSheet.create({
   toolbar: { padding: space.md - 4, borderBottomWidth: 1, borderBottomColor: colors.border },
   pad: { padding: space.lg - 4 },
   q: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
+  star: { width: 14, alignItems: 'center' },
   muted: { opacity: 0.6 },
 });

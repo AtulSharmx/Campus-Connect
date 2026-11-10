@@ -36,6 +36,15 @@ document.querySelectorAll('[data-apk]').forEach((a) => {
   if (apk) { a.href = apk; if (new URL(apk).origin === location.origin) a.setAttribute('download', 'campus-connect.apk'); }
   else { a.setAttribute('aria-disabled', 'true'); a.addEventListener('click', (e) => e.preventDefault()); }
 });
+// The main Download buttons get the blob fill (decorative spans, hidden from screen readers). The phone menu's
+// button is touch-only, and a disabled button gets nothing.
+document.querySelectorAll('.btn[data-apk]:not([aria-disabled])').forEach((a) => {
+  if (a.closest('.menu-sheet')) return;
+  const blobs = Object.assign(document.createElement('span'), { className: 'blobs', innerHTML: '<i></i><i></i><i></i><i></i>' });
+  blobs.setAttribute('aria-hidden', 'true');
+  a.classList.add('btn-blob');
+  a.append(blobs);
+});
 const size = config.apkSizeBytes ? `${Math.round(config.apkSizeBytes / 1048576)} MB` : '';
 document.querySelectorAll('[data-apk-size]').forEach((el) => { if (size) el.textContent = size; });
 
@@ -51,16 +60,37 @@ document.querySelectorAll('[data-play-status]').forEach((el) => { if (play) el.t
 // The download QR shows only once the public /download address is confirmed (see site-config.js).
 if (config.qrReady === true) document.querySelectorAll('.qr').forEach((el) => { el.hidden = false; });
 
+/* ---------- Quiet arrivals: a few chosen blocks on Home, Inside, Story and Download ---------- */
+// Only what is still below the fold waits, once; anything already on screen is never hidden.
+const reveals = document.querySelectorAll('[data-reveal]');
+if (reveals.length && 'IntersectionObserver' in window && matchMedia('(prefers-reduced-motion: no-preference)').matches) {
+  const show = (el) => { el.classList.replace('reveal-wait', 'revealed'); io.unobserve(el); };
+  const io = new IntersectionObserver((entries) => entries.forEach((e) => e.isIntersecting && show(e.target)), { rootMargin: '0px 0px -10% 0px' });
+  // Keyboard focus can land on a link inside a block that has not crossed the line yet: never focus something unseen.
+  document.addEventListener('focusin', (e) => { const el = e.target.closest?.('.reveal-wait'); if (el) show(el); });
+  reveals.forEach((el) => {
+    if (el.getBoundingClientRect().top < innerHeight) return;
+    el.classList.add('reveal-wait');
+    io.observe(el);
+  });
+}
+
 /* ---------- Product film ---------- */
-// Frames from the film-in-progress stay until site-config.js has a filmUrl.
+// The opening frame stays, with no Play, until site-config.js has a filmUrl.
 // Nothing downloads until the visitor presses Play, and it never starts on its own.
 const film = document.querySelector('.film');
 const filmUrl = config.filmUrl && safeUrl(config.filmUrl);
 if (film && filmUrl) {
   const playBtn = film.querySelector('.film-play');
   playBtn.hidden = false;
-  const state = document.querySelector('.film-state');
-  if (state) state.textContent = config.filmLength ? `The film, ${config.filmLength}` : 'The film';
+  // The board shows the film's own poster until Play.
+  const still = film.querySelector('.film-poster img');
+  const filmPoster = config.filmPoster && safeUrl(config.filmPoster);
+  if (still && filmPoster) {
+    still.removeAttribute('srcset');
+    still.src = filmPoster;
+    still.alt = 'Campus Connect film: One app for campus, beside the app\'s Home screen.';
+  }
 
   const start = () => {
     film.querySelector('.film-error')?.remove();
@@ -107,22 +137,6 @@ if (film && filmUrl) {
   playBtn.addEventListener('click', start);
 }
 
-// Before the film exists, the scene list swaps the frame on the board.
-const poster = document.querySelector('.film-poster img');
-document.querySelectorAll('.scenes button').forEach((btn, _, all) => btn.addEventListener('click', () => {
-  if (!poster || film.classList.contains('playing')) return;
-  all.forEach((b) => b.setAttribute('aria-pressed', String(b === btn)));
-  const { frame, alt } = btn.dataset;
-  poster.classList.add('fading');
-  const next = new Image();
-  next.src = `/assets/film-frames/${frame}-1280.webp`;
-  const swap = () => {
-    poster.srcset = `/assets/film-frames/${frame}-480.webp 480w, /assets/film-frames/${frame}-1280.webp 1280w`;
-    poster.src = next.src; poster.alt = alt; poster.classList.remove('fading');
-  };
-  next.decode().then(swap, swap);
-}));
-
 /* ---------- Inside: showcase ---------- */
 // One phone, six parts of the app. Tabs follow the ARIA tabs pattern; arrows, keys and a swipe also move.
 const showcase = document.querySelector('.showcase');
@@ -133,35 +147,85 @@ if (showcase) {
   const img = showcase.querySelector('.show-stage img');
   const copy = showcase.querySelector('.show-copy');
   let current = 0;
-  const go = (i, focusTab = false) => {
+  let turn = 0; // the latest move wins; an older one stops at its next await
+  // Moving on: the old part slides a little the way you're going and fades (180ms), the new one comes in from the
+  // other side, phone first, then heading, lede, list and count 40ms apart. Web Animations, so a quick second
+  // click picks up from wherever the motion is instead of snapping. Reduced motion: a plain swap.
+  const EASE = 'cubic-bezier(.2, .7, .2, 1)'; // the site's --ease
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)');
+  const running = new Set();
+  const run = (el, frames, opts) => {
+    const a = el.animate(frames, { easing: EASE, fill: 'both', ...opts });
+    running.add(a);
+    return a;
+  };
+  // Freeze every animation (finished or mid-flight) as inline style and drop it, so nothing piles up and the next
+  // motion starts from exactly what is on screen.
+  const settle = () => {
+    running.forEach((a) => { try { a.commitStyles(); } catch { /* element left the page */ } a.cancel(); });
+    running.clear();
+  };
+  const clear = (el) => { el.style.opacity = ''; el.style.transform = ''; };
+  const render = (d, i) => {
+    copy.innerHTML = '';
+    const h = Object.assign(document.createElement('h2'), { textContent: d.h });
+    const p = Object.assign(document.createElement('p'), { className: 'lede', textContent: d.lede });
+    const ul = document.createElement('ul');
+    d.list.forEach((t) => ul.append(Object.assign(document.createElement('li'), { textContent: t })));
+    const count = Object.assign(document.createElement('p'), { className: 'show-count small muted', textContent: `${i + 1} of ${data.length}` });
+    copy.append(h, p, ul, count);
+  };
+  const go = async (i, focusTab = false) => {
+    const sign = i > current ? 1 : -1; // decided before wrapping, so Next from the last part still slides forward
     i = (i + data.length) % data.length;
     if (i === current) return;
-    const dir = i > current ? 'left' : 'right';
     current = i;
+    const t = ++turn;
     const d = data[i];
-    tabs.forEach((t, n) => { t.setAttribute('aria-selected', String(n === i)); t.tabIndex = n === i ? 0 : -1; });
+    tabs.forEach((tab, n) => { tab.setAttribute('aria-selected', String(n === i)); tab.tabIndex = n === i ? 0 : -1; });
     if (focusTab) tabs[i].focus();
-    tabs[i].scrollIntoView({ block: 'nearest', inline: 'nearest' });
+    // Bring the chosen tab to the middle of the strip (it scrolls sideways on a phone) without moving the page:
+    // scrollIntoView would also jerk the whole page up when the tabs are above the screen.
+    const strip = tabs[i].parentElement;
+    if (strip.scrollWidth > strip.clientWidth) {
+      const tr = tabs[i].getBoundingClientRect(), sr = strip.getBoundingClientRect();
+      strip.scrollTo({ left: strip.scrollLeft + tr.left - sr.left - (sr.width - tr.width) / 2, behavior: reduce.matches ? 'auto' : 'smooth' });
+    }
     panel.setAttribute('aria-labelledby', tabs[i].id);
     const srcset = `/assets/screens/${d.id}-400.webp 400w, /assets/screens/${d.id}-738.webp 738w`;
     const next = new Image();
     next.sizes = img.sizes;
     next.srcset = srcset;
-    img.classList.add(`out-${dir}`);
-    copy.classList.add('fading');
-    const swap = () => setTimeout(() => {
-      img.srcset = srcset; img.src = `/assets/screens/${d.id}-738.webp`; img.alt = d.alt;
-      copy.innerHTML = '';
-      const h = Object.assign(document.createElement('h2'), { textContent: d.h });
-      const p = Object.assign(document.createElement('p'), { className: 'lede', textContent: d.lede });
-      const ul = document.createElement('ul');
-      d.list.forEach((t) => ul.append(Object.assign(document.createElement('li'), { textContent: t })));
-      const count = Object.assign(document.createElement('p'), { className: 'show-count small muted', textContent: `${i + 1} of ${data.length}` });
-      copy.append(h, p, ul, count);
-      img.classList.remove('out-left', 'out-right');
-      copy.classList.remove('fading');
-    }, 180);
-    (next.decode ? next.decode() : Promise.resolve()).then(swap, swap);
+    const ready = next.decode ? next.decode().catch(() => {}) : Promise.resolve();
+    const still = reduce.matches || !img.animate;
+    settle();
+    if (!still) {
+      // The leaving part eases out gently ('ease'): the site's front-loaded curve would drop it in one frame
+      // and read as a blink.
+      const out = [
+        run(img, [{ opacity: 0, transform: `translateX(${-sign * 20}px)` }], { duration: 180, easing: 'ease' }),
+        run(copy, [{ opacity: 0, transform: `translateX(${-sign * 12}px)` }], { duration: 180, easing: 'ease' }),
+      ];
+      await Promise.allSettled(out.map((a) => a.finished));
+    }
+    await ready;
+    if (t !== turn) return;
+    img.srcset = srcset; img.src = `/assets/screens/${d.id}-738.webp`; img.alt = d.alt;
+    if (img.decode) await img.decode().catch(() => {}); // never show a half-drawn screen
+    if (t !== turn) return;
+    render(d, i);
+    settle();
+    clear(copy);
+    if (still) { clear(img); return; }
+    const enter = [
+      run(img, [{ opacity: 0, transform: `translateX(${sign * 20}px)` }, { opacity: 1, transform: 'none' }], { duration: 320 }),
+      ...[...copy.children].map((el, n) =>
+        run(el, [{ opacity: 0, transform: `translateX(${sign * 12}px)` }, { opacity: 1, transform: 'none' }], { duration: 280, delay: n * 40 })),
+    ];
+    await Promise.allSettled(enter.map((a) => a.finished));
+    if (t !== turn) return;
+    settle();
+    [img, ...copy.children].forEach(clear);
   };
   tabs.forEach((t, n) => {
     t.addEventListener('click', () => go(n));
