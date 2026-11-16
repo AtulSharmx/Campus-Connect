@@ -83,20 +83,28 @@ const filmUrl = config.filmUrl && safeUrl(config.filmUrl);
 if (film && filmUrl) {
   const playBtn = film.querySelector('.film-play');
   playBtn.hidden = false;
-  // The board shows the film's own poster until Play.
-  const still = film.querySelector('.film-poster img');
-  const filmPoster = config.filmPoster && safeUrl(config.filmPoster);
-  if (still && filmPoster) {
-    still.removeAttribute('srcset');
-    still.src = filmPoster;
-    still.alt = 'Campus Connect film: One app for campus, beside the app\'s Home screen.';
-  }
+  // The board shows the film's own poster until Play. It is in the HTML (sized webp copies of filmPoster), so it
+  // is fetched once at the right size; swapping it here would download the large poster a second time.
+
+  // No browser controls: the round button and a click anywhere on the film play and pause it.
+  const icon = playBtn.querySelector('path');
+  const PLAY = icon.getAttribute('d');
+  const PAUSE = 'M7 5h3.2v14H7zm6.8 0H17v14h-3.2z';
+  const sync = (on) => {
+    film.classList.toggle('is-on', on);
+    icon.setAttribute('d', on ? PAUSE : PLAY);
+    playBtn.setAttribute('aria-label', `${on ? 'Pause' : 'Play'} Campus Connect film`);
+  };
 
   const start = () => {
     film.querySelector('.film-error')?.remove();
     const video = document.createElement('video');
-    video.controls = true;
     video.playsInline = true;
+    video.disablePictureInPicture = true;
+    video.addEventListener('contextmenu', (e) => e.preventDefault()); // no "Save video as"
+    video.addEventListener('play', () => sync(true));
+    video.addEventListener('pause', () => sync(false));
+    video.addEventListener('ended', () => sync(false));
     video.preload = 'auto';
     video.setAttribute('aria-label', 'Campus Connect film');
     if (config.filmPoster) video.poster = config.filmPoster;
@@ -123,18 +131,22 @@ if (film && filmUrl) {
       error.setAttribute('role', 'alert');
       error.innerHTML = '<p>The film could not load. Check your connection and try again.</p><button type="button">Try again</button>';
       film.classList.remove('playing');
+      sync(false);
       error.querySelector('button').addEventListener('click', start);
       film.append(error);
-      playBtn.hidden = false;
     });
-    playBtn.hidden = true;
     film.classList.add('playing');
     film.append(video);
     showBusy(true);
-    video.play().catch(() => showBusy(false)); // a blocked play still leaves the controls
-    video.focus();
+    video.play().catch(() => { showBusy(false); sync(false); }); // a blocked play leaves the Play button
   };
-  playBtn.addEventListener('click', start);
+  film.addEventListener('click', (e) => {
+    if (e.target.closest('.film-error')) return;
+    const video = film.querySelector('video');
+    if (!video) start();
+    else if (video.paused) video.play().catch(() => {});
+    else video.pause();
+  });
 }
 
 /* ---------- Inside: showcase ---------- */

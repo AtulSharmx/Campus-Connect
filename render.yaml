@@ -35,6 +35,24 @@ services:
       - path: /downloads/campus-connect.apk
         name: Content-Type
         value: application/vnd.android.package-archive
+      # The checksum reads as text in the browser instead of downloading as a file.
+      - path: /downloads/campus-connect.apk.sha256
+        name: Content-Type
+        value: text/plain; charset=utf-8
+      # Repeat visits: fonts never change name, so they cache for 30 days; images are not versioned in their
+      # names, so they cache for a day. HTML, CSS and JS keep Render's default (revalidate every visit).
+      - path: /assets/fonts/*
+        name: Cache-Control
+        value: public, max-age=2592000
+      - path: /assets/screens/*
+        name: Cache-Control
+        value: public, max-age=86400
+      - path: /assets/film-frames/*
+        name: Cache-Control
+        value: public, max-age=86400
+      - path: /assets/film/*
+        name: Cache-Control
+        value: public, max-age=86400
       - path: /*
         name: X-Content-Type-Options
         value: nosniff
@@ -46,7 +64,17 @@ services:
         value: strict-origin-when-cross-origin
       - path: /*
         name: Strict-Transport-Security
-        value: max-age=31536000
+        value: max-age=31536000; includeSubDomains
+      # Everything the site uses comes from itself; inline style attributes on two pages need 'unsafe-inline'.
+      - path: /*
+        name: Content-Security-Policy
+        value: "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self'; font-src 'self'; media-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; upgrade-insecure-requests"
+      - path: /*
+        name: Permissions-Policy
+        value: camera=(), microphone=(), geolocation=(), payment=()
+      - path: /*
+        name: Cross-Origin-Opener-Policy
+        value: same-origin
 
   # Admin website (the same Expo code built for the web; only the team account can use it).
   - type: web
@@ -80,7 +108,13 @@ services:
         value: no-referrer
       - path: /*
         name: Strict-Transport-Security
-        value: max-age=31536000
+        value: max-age=31536000; includeSubDomains
+      - path: /*
+        name: Permissions-Policy
+        value: camera=(), microphone=(), geolocation=(), payment=()
+      - path: /*
+        name: Cross-Origin-Opener-Policy
+        value: same-origin
       # Keep the team's login page out of Google.
       - path: /*
         name: X-Robots-Tag
