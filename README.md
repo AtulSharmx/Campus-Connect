@@ -221,16 +221,19 @@ sheet. Logins are never shown on the admin website.
 Only logins listed in `club_logins` can exist (migration 0013). Signing up through the public API with
 a club email fails, and registration numbers starting with `CLUB-` are reserved.
 
-## Domain (campusconnets.in, bought at BigRock)
+## Domain (campusconnets.in, bought at BigRock, DNS on Cloudflare)
 
-`render.yaml` already names the domains. After the Blueprint creates both sites, add these records in
-BigRock > Manage Orders > campusconnets.in > DNS Management. Use the values Render shows under each
-site's Settings > Custom Domains if they differ:
+The domain is registered at BigRock, but since 16 Nov 2026 its nameservers are Cloudflare's
+(`luke.ns.cloudflare.com`, `meg.ns.cloudflare.com`). BigRock's own nameservers refused queries under load.
+Edit records in Cloudflare > campusconnets.in > DNS, not in BigRock:
 
-| Type  | Host    | Value                              |
-|-------|---------|------------------------------------|
-| A     | `@`     | `216.24.57.1` (Render)             |
-| CNAME | `www`   | `campus-connect-site.onrender.com`  |
-| CNAME | `admin` | `campus-connect-admin.onrender.com` |
+| Type  | Host    | Value                                    | Proxy    |
+|-------|---------|------------------------------------------|----------|
+| CNAME | `@`     | `campus-connect-site-4n5f.onrender.com`  | DNS only |
+| CNAME | `www`   | `campus-connect-site-4n5f.onrender.com`  | DNS only |
+| CNAME | `admin` | `campus-connect-admin-fhwj.onrender.com` | DNS only |
 
-Render issues the HTTPS certificates by itself once DNS points at it, which can take up to a few hours.
+- Keep every record grey ("DNS only"). The orange proxy stops Render from renewing its HTTPS certificates.
+- The `-4n5f` and `-fhwj` suffixes matter: `campus-connect-site.onrender.com` without them belongs to
+  another Render account.
+- Render redirects the apex to `www`. The download QR opens `https://www.campusconnets.in/download/`.

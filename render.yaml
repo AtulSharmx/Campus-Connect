@@ -2,7 +2,7 @@
 # The Supabase URL and publishable key are public by design (the app ships them too); never add a
 # service-role key or AI keys here. AI keys live only in Supabase secrets.
 #
-# Domains (DNS at BigRock, see README "Domain"):
+# Domains (registered at BigRock, DNS on Cloudflare, see README "Domain"):
 #   www.campusconnets.in    public website (Render adds campusconnets.in and redirects it to www)
 #   admin.campusconnets.in  admin website for the team
 services:
