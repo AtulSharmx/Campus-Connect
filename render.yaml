@@ -28,17 +28,10 @@ services:
       - { type: redirect, source: /cookies.html, destination: /cookies/ }
       - { type: redirect, source: /account-deletion.html, destination: /data-requests/ }
       - { type: redirect, source: /accessibility.html, destination: /accessibility/ }
+      # The APK moved to its own public repo. Anything that saved the old direct link,
+      # or a printed QR pointing at it, still lands on the file.
+      - { type: redirect, source: /downloads/campus-connect.apk, destination: 'https://github.com/AtulSharmx/campus-connect-app/releases/download/v1.0.0/campus-connect.apk' }
     headers:
-      - path: /downloads/campus-connect.apk
-        name: Content-Disposition
-        value: attachment; filename="campus-connect.apk"
-      - path: /downloads/campus-connect.apk
-        name: Content-Type
-        value: application/vnd.android.package-archive
-      # The checksum reads as text in the browser instead of downloading as a file.
-      - path: /downloads/campus-connect.apk.sha256
-        name: Content-Type
-        value: text/plain; charset=utf-8
       # Repeat visits: fonts never change name, so they cache for 30 days; images are not versioned in their
       # names, so they cache for a day. HTML, CSS and JS keep Render's default (revalidate every visit).
       - path: /assets/fonts/*
