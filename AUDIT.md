@@ -1,6 +1,6 @@
 # Campus Connect launch audit
 
-Audited 5 Nov 2026 at commit `f3c3f8a`. No code, config or data was changed. Live numbers come from read-only SELECTs on Supabase project `ubrabvsbvtkwktegbvhd`. Website observations come from a real browser at `localhost:5500`, because `campusconnets.in` is not live yet. The app was judged from code; nothing was run on a phone.
+Audited 5 Nov 2026 at commit `f3c3f8a`. A review pass only; nothing in the app was changed to produce it. Live numbers come from read-only SELECTs on Supabase project `ubrabvsbvtkwktegbvhd`. Website observations come from a real browser at `localhost:5500`; the site was not yet live on campusconnets.in when this was written. The app was judged from code; nothing was run on a phone.
 
 ## 1. Verdict
 
