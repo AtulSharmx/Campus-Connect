@@ -1,6 +1,8 @@
 // Public release settings. Leave a value empty to hide what depends on it.
 window.CAMPUS_CONFIG = Object.freeze({
-  apkUrl: '/downloads/campus-connect.apk',
+  // The APK lives in its own public repo so this one does not carry 96 MB of binary
+  // in its history. site.js only adds the download attribute for same-origin files.
+  apkUrl: 'https://github.com/AtulSharmx/campus-connect-app/releases/download/v1.0.0/campus-connect.apk',
   apkSizeBytes: 100813749,
   playUrl: '', // Google Play listing; the Download page shows it once set
   // Film v2 with music and UI sounds, local preview (not yet approved: three demo scenes may be re-recorded).
