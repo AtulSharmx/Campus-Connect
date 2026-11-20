@@ -57,3 +57,8 @@ private/
 
 # Separate generated student web export
 /dist-student/
+
+# Local editor / agent config
+.claude/
+AGENTS.md
+CLAUDE.md
