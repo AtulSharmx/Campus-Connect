@@ -13,14 +13,14 @@ The team's project already exists: **campus-connect** (Mumbai, `ubrabvsbvtkwkteg
 1. Create a free project at [supabase.com](https://supabase.com).
 2. **Authentication → Sign In / Providers → Email**: keep Email enabled and turn **Confirm email OFF**.
    Accounts use an internal address that cannot receive mail (see [Why a synthetic email](#why-a-synthetic-email)).
-3. **SQL Editor**: run these files in order, each as a new query:
+3. **SQL Editor**: run every file in `supabase/migrations/` in filename order (0001 to 0024; there is no 0022), each as a new query. The first ones are:
    1. `supabase/migrations/0001_schema.sql`
    2. `supabase/migrations/0002_functions.sql`
    3. `supabase/migrations/0003_rls.sql`
    4. `supabase/migrations/0004_club_events.sql`
    5. `supabase/migrations/0005_ask_search.sql`
    6. `supabase/migrations/0006_admin_tools.sql`
-   7. `supabase/seed.sql`
+   Then run `supabase/seed.sql` as a new query.
 
    (With the Supabase CLI you can instead run `npx supabase link` then `npx supabase db push`, and then run `seed.sql` in the SQL Editor.)
 
