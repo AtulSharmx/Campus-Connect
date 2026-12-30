@@ -158,8 +158,8 @@ npx eas-cli@latest login
 npx eas-cli@latest init
 npx eas-cli@latest build -p android --profile preview
 ```
-When the build finishes, download the `.apk` from the link EAS prints, copy it to `website/campus-connect.apk`,
-and set `const APK_URL = 'campus-connect.apk';` in `website/main.js`. Raise `android.versionCode` in
+When the build finishes, download the `.apk` from the link EAS prints, publish it as a release in the public [campus-connect-app](https://github.com/AtulSharmx/campus-connect-app) repo instead of committing it here.
+The website download button points to that repo. Raise `android.versionCode` in
 `app.json` for every new APK you share.
 
 ## Before the pilot
@@ -179,8 +179,8 @@ deep links like `/admin/clubs` work on Netlify. Admins log in with their registr
 and the APK download. Preview it locally with `npx http-server website -p 5500` and open http://localhost:5500.
 Host it free on Netlify, Vercel or GitHub Pages by publishing the `website` folder.
 
-When the APK is ready, copy it into `website/` and set `APK_URL` at the top of `website/main.js`
-(for example `const APK_URL = 'campus-connect.apk';`). Until then, the main Download button does nothing and the hero button scrolls to "Get the app". Club notes on the page mirror `supabase/seed.sql`.
+Publish new APK builds as releases in the public [campus-connect-app](https://github.com/AtulSharmx/campus-connect-app) repo; the download button points there, so no APK is committed to this repo.
+The hero button scrolls to "Get the app". Club notes on the page mirror `supabase/seed.sql`.
 
 ## Team account (admin website)
 
