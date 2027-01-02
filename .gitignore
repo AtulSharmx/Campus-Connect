@@ -62,3 +62,10 @@ private/
 .claude/
 AGENTS.md
 CLAUDE.md
+
+
+# General Sans font files: the licence does not allow sharing them publicly.
+# Download them locally (see README decision 15); never commit them.
+assets/fonts/*.otf
+website/assets/fonts/GeneralSans-*.otf
+video/public/fonts/GeneralSans-*.otf
